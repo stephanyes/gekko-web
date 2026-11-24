@@ -1,5 +1,4 @@
 // src/pages/Geneticas.jsx
-import React from 'react';
 import { Link } from 'react-router-dom';
 import './Geneticas.css';
 import cogolloLight from '../assets/cogollo_light.jpeg';
@@ -11,12 +10,12 @@ const strainsData = [
   {
     id: 'frutilato',
     name: 'Frutilato',
-    badge: '● Híbrida Cítrica',
+    badge: 'Híbrida Cítrica',
     thcPill: 'THC 21.4%',
     imgLight: cogolloLight,
     imgDark: cogolloDark,
     altText: 'Flor de cannabis Frutilato',
-    terpenes: 'Limoneno • Mirceno • Cariofileno',
+    terpenes: 'Limoneno, Mirceno, Cariofileno',
     desc: 'Destaca por un aroma dulzón intenso a frutas maduras y notas cremosas. Brinda una experiencia equilibrada, óptima para aliviar tensiones diarias sin perder foco.',
     specs: [
       { label: 'Ratio CBD / THC', val: 'Equilibrado' },
@@ -26,13 +25,13 @@ const strainsData = [
   {
     id: 'king-juice',
     name: 'King Juice',
-    badge: '● Sativa Dominante',
+    badge: 'Sativa Dominante',
     thcPill: 'THC 23.0%',
     imgLight: foto1,
     imgDark: foto1,
     altText: 'Flor de cannabis King Juice',
-    terpenes: 'Terpinoleno • Pineno • Ocimeno',
-    desc: 'Genética vibrante caracterizada por un perfil cítrico punzante y tropical. Recomendada para momentos de estimulación creativa, claridad mental y energía.',
+    terpenes: 'Terpinoleno, Pineno, Ocimeno',
+    desc: 'Perfil cítrico intenso y tropical. Recomendada para estimulación creativa y claridad mental diurna.',
     specs: [
       { label: 'Aroma', val: 'Cítrico Tropical' },
       { label: 'Maduración', val: '9-10 Semanas' }
@@ -41,13 +40,13 @@ const strainsData = [
   {
     id: 'cuban-affair',
     name: 'Cuban Affair',
-    badge: '● Indica Dominante',
+    badge: 'Índica Dominante',
     thcPill: 'THC 24.2%',
     imgLight: foto2,
     imgDark: foto2,
     altText: 'Flor de cannabis Cuban Affair',
-    terpenes: 'Cariofileno • Linalool • Humuleno',
-    desc: 'Variedad caracterizada por su alta concentración de tricomas cristalinos y matices terrosos con especias. Brinda profunda relajación corporal y bienestar nocturno.',
+    terpenes: 'Cariofileno, Linalool, Humuleno',
+    desc: 'Alta densidad de tricomas y notas terrosas especiadas. Indicada para relajación corporal y descanso nocturno.',
     specs: [
       { label: 'Resina', val: 'Alta Densidad' },
       { label: 'Maduración', val: '8 Semanas' }
@@ -57,16 +56,12 @@ const strainsData = [
 
 export default function Geneticas() {
   return (
-    <main className="page-container">
+    <main className="page-container geneticas-page">
       {/* Page Header */}
       <section className="page-header">
-        <div className="eyebrow-badge">
-          <span className="amber-dot"></span>
-          <span>Perfil Terpénico &amp; Estabilidad</span>
-        </div>
         <h1 className="page-title">Genéticas Selectas</h1>
         <p className="page-subtitle">
-          Desarrolladas bajo estrictos controles fitoterapéuticos. Variedades con perfiles de cannabinoides y terpenos optimizados para el bienestar integral de nuestros socios.
+          Variedades con perfiles de cannabinoides y terpenos analizados por lote para tratamiento fitoterapéutico.
         </p>
       </section>
 
@@ -115,7 +110,7 @@ export default function Geneticas() {
       {/* Lab Traceability Banner */}
       <section className="lab-traceability-banner">
         <div className="lab-banner-copy">
-          <span className="lab-banner-eyebrow">● CONTROL CROMATOGRÁFICO POR LOTE</span>
+          <span className="lab-banner-eyebrow">CONTROL CROMATOGRÁFICO POR LOTE</span>
           <p className="lab-banner-text">
             Todas nuestras variedades cuentan con certificado analítico de potencia y ausencia de contaminantes.
           </p>

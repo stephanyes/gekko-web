@@ -1,5 +1,5 @@
 // src/pages/Cultivos.jsx
-import React, { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './Cultivos.css';
 import foto1 from '../assets/1.jpeg';
 import foto2 from '../assets/2.jpeg';
@@ -8,72 +8,111 @@ import cogolloLight from '../assets/cogollo_light.jpeg';
 const roomsData = [
   {
     id: 'sala-1',
-    tag: '● SALA 1 • VEGETACIÓN',
+    tag: 'SALA 1: VEGETACIÓN',
     name: 'Vegetación & Madres',
-    desc: 'Espacio optimizado para preservar genéticas madre selectas y promover un desarrollo radicular y vegetativo vigoroso antes de la etapa floral.',
+    desc: 'Espacio optimizado para preservar genéticas madre selectas y promover un desarrollo radicular vigoroso antes de la etapa floral.',
     specs: [
-      { label: 'Fotoperíodo', val: '18 / 6 hrs' },
-      { label: 'Iluminación', val: 'LED Spectrum Tech' },
-      { label: 'Riego', val: 'Automatizado por pulsos' }
+      { label: 'Fotoperíodo', val: '18 / 6 hs' },
+      { label: 'Iluminación', val: 'LED Spectrum' },
+      { label: 'Riego', val: 'Por pulsos' },
     ],
     slides: [
       {
         src: foto2,
         alt: 'Foto Sala 1 - Visión General',
-        caption: 'Vista general del dosel botánico en etapa vegetativa y nutrición controlada.'
+        caption: 'Dosel botánico en etapa vegetativa y nutrición controlada.',
       },
       {
         src: foto1,
         alt: 'Foto Sala 1 - Sistema de Riego',
-        caption: 'Detalle de nutrición orgánica y control de humedad relativa.'
+        caption: 'Nutrición orgánica y control de humedad relativa.',
       },
       {
         src: cogolloLight,
         alt: 'Foto Sala 1 - Desarrollo Genético',
-        caption: 'Estabilidad genética y selección fenotípica bajo espectro LED.'
-      }
-    ]
+        caption: 'Estabilidad genética y selección fenotípica bajo espectro LED.',
+      },
+    ],
   },
   {
     id: 'sala-2',
-    tag: '● SALA 2 • FLORACIÓN',
+    tag: 'SALA 2: FLORACIÓN',
     name: 'Floración High-Density',
-    desc: 'Ambiente de floración intensiva con control de temperatura, flujo de aire unidireccional y máxima intensidad fotónica para la maduración óptima de tricomas.',
+    desc: 'Ambiente de floración con control de temperatura, flujo de aire unidireccional y espectro fotónico para maduración óptima de tricomas.',
     specs: [
-      { label: 'Fotoperíodo', val: '12 / 12 hrs' },
+      { label: 'Fotoperíodo', val: '12 / 12 hs' },
       { label: 'Temperatura', val: '21°C - 24°C' },
-      { label: 'Extracción', val: 'Filtrado carbón activo' }
+      { label: 'Extracción', val: 'Carbón activo' },
     ],
     slides: [
       {
         src: foto1,
         alt: 'Foto Sala 2 - Floración',
-        caption: 'Estructura de floración avanzada en entorno controlado y maduración de resina.'
+        caption: 'Estructura floral en entorno controlado y maduración de resina.',
       },
       {
         src: foto2,
         alt: 'Foto Sala 2 - Macro de flores',
-        caption: 'Maduración de pistilos y densidad de tricomas botánicos.'
+        caption: 'Maduración de pistilos y densidad de tricomas botánicos.',
       },
       {
         src: cogolloLight,
         alt: 'Foto Sala 2 - Cosecha Selecta',
-        caption: 'Curado hermético y monitoreo térmico continuo.'
-      }
-    ]
-  }
+        caption: 'Curado hermético y monitoreo térmico continuo.',
+      },
+    ],
+  },
 ];
 
 function RoomCarousel({ slides, roomName, isFirstRoom }) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const trackRef = useRef(null);
 
-  const prevSlide = () => {
-    setCurrentIndex((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+  const goToSlide = (rawIndex) => {
+    const idx = (rawIndex + slides.length) % slides.length;
+    setCurrentIndex(idx);
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollTo({
+      left: idx * track.clientWidth,
+      behavior: 'smooth',
+    });
   };
 
-  const nextSlide = () => {
-    setCurrentIndex((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
-  };
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+
+    const findClosestIndex = () => {
+      const width = track.clientWidth;
+      if (!width) return 0;
+      const idx = Math.round(track.scrollLeft / width);
+      return Math.max(0, Math.min(idx, slides.length - 1));
+    };
+
+    if ('onscrollsnapchange' in HTMLElement.prototype) {
+      const onSnap = (event) => {
+        const idx = [...track.children].indexOf(event.snapTargetInline);
+        setCurrentIndex(idx >= 0 ? idx : findClosestIndex());
+      };
+      track.addEventListener('scrollsnapchange', onSnap);
+      return () => track.removeEventListener('scrollsnapchange', onSnap);
+    }
+
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        setCurrentIndex(findClosestIndex());
+      });
+    };
+    track.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      track.removeEventListener('scroll', onScroll);
+    };
+  }, [slides.length]);
 
   return (
     <section
@@ -82,8 +121,10 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
       aria-label={`Galería de ${roomName}`}
     >
       <div
+        ref={trackRef}
         className="carousel-track"
-        style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+        tabIndex={0}
+        aria-label={`Deslizar fotos de ${roomName}`}
       >
         {slides.map((slide, index) => {
           const isInitialLcp = isFirstRoom && index === 0;
@@ -98,6 +139,7 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
               <img
                 src={slide.src}
                 alt={slide.alt}
+                draggable={false}
                 fetchPriority={isInitialLcp ? 'high' : index > 0 ? 'low' : undefined}
                 loading={isInitialLcp ? undefined : 'lazy'}
                 decoding="async"
@@ -111,18 +153,22 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
       <button
         type="button"
         className="carousel-btn prev"
-        onClick={prevSlide}
+        onClick={() => goToSlide(currentIndex - 1)}
         aria-label="Imagen anterior"
       >
-        ❮
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
       </button>
       <button
         type="button"
         className="carousel-btn next"
-        onClick={nextSlide}
+        onClick={() => goToSlide(currentIndex + 1)}
         aria-label="Siguiente imagen"
       >
-        ❯
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
       </button>
 
       <div className="carousel-dots" role="group" aria-label="Elegir imagen">
@@ -133,7 +179,7 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
             className={`dot ${index === currentIndex ? 'active' : ''}`}
             aria-label={`Ir a imagen ${index + 1}: ${slide.alt}`}
             aria-current={index === currentIndex ? 'true' : undefined}
-            onClick={() => setCurrentIndex(index)}
+            onClick={() => goToSlide(index)}
           />
         ))}
       </div>
@@ -143,15 +189,11 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
 
 export default function Cultivos() {
   return (
-    <main className="page-container">
+    <main className="page-container cultivos-page">
       <section className="page-header">
-        <div className="eyebrow-badge">
-          <span className="amber-dot"></span>
-          <span>Infraestructura Indoor</span>
-        </div>
-        <h1 className="page-title">Salas de Cultivo &amp; Parámetros</h1>
+        <h1 className="page-title">Salas de cultivo</h1>
         <p className="page-subtitle">
-          Espacios diseñados con atmósfera controlada, nutrición precisa e iluminación de última generación para asegurar la máxima estabilidad botánica y fitoterapéutica.
+          Espacios con atmósfera controlada, nutrición precisa e iluminación LED para asegurar estabilidad botánica y fitoterapéutica.
         </p>
       </section>
 

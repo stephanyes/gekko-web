@@ -35,10 +35,11 @@ export default function Footer() {
                     Inicio
                   </Link>
                 </li>
-                <li><Link to="/#asociacion" className="footer-nav-link">La Asociación</Link></li>
+                <li><Link to="/#pilares" className="footer-nav-link">Pilares</Link></li>
                 <li><Link to="/geneticas" className="footer-nav-link">Genéticas</Link></li>
                 <li><Link to="/cultivos" className="footer-nav-link">Cultivo</Link></li>
                 <li><Link to="/#faq" className="footer-nav-link">Preguntas Frecuentes</Link></li>
+                <li><Link to="/portal/login" className="footer-nav-link">Portal Socios</Link></li>
               </ul>
             </div>
 

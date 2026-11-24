@@ -1,33 +1,46 @@
 // src/pages/Asociarse.jsx
-import React, { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useAdmin } from '../data/adminContext';
 import './Asociarse.css';
 
+const MOBILE_TABS = ['FORMULARIO', 'REQUISITOS'];
+
 export default function Asociarse() {
-  const formSectionRef = useRef(null);
-  const location = useLocation();
+  const { solicitarAltaPortal } = useAdmin();
+  const [mobileTab, setMobileTab] = useState('FORMULARIO');
+  const [isCompactLayout, setIsCompactLayout] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false,
+  );
 
   useEffect(() => {
-    if (window.innerWidth <= 1024 && formSectionRef.current) {
-      const timer = setTimeout(() => {
-        if (!formSectionRef.current) return;
-        const headerOffset = 92;
-        const elementPosition = formSectionRef.current.getBoundingClientRect().top + window.scrollY;
-        window.scrollTo({
-          top: Math.max(0, elementPosition - headerOffset),
-          behavior: 'smooth',
-        });
-      }, 120);
-      return () => clearTimeout(timer);
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e) => setIsCompactLayout(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const handleTabKeyDown = (e, idx) => {
+    let nextIdx = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % MOBILE_TABS.length;
+    else if (e.key === 'ArrowLeft')
+      nextIdx = (idx - 1 + MOBILE_TABS.length) % MOBILE_TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = MOBILE_TABS.length - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const key = MOBILE_TABS[nextIdx];
+      setMobileTab(key);
+      document.getElementById(`asociarse-tab-${key}`)?.focus();
     }
-  }, [location.key]);
+  };
 
   const [formData, setFormData] = useState({
     nombre: '',
     codigoArea: '',
     celular: '',
     email: '',
-    reprocann: '',
+    reprocann: 'aprobado',
     asunto: '',
     consulta: ''
   });
@@ -59,31 +72,44 @@ export default function Asociarse() {
     e.preventDefault();
     setStatus('submitting');
 
-    // Simulación de envío de formulario
+    const telefonoCompleto = [formData.codigoArea, formData.celular].filter(Boolean).join(' ').trim();
+    const reprocannEstado =
+      formData.reprocann === 'aprobado'
+        ? 'Trámite aprobado'
+        : formData.reprocann === 'en_curso'
+        ? 'Trámite en curso'
+        : 'Sin trámite';
+
     setTimeout(() => {
+      solicitarAltaPortal({
+        nombre: formData.nombre,
+        email: formData.email,
+        telefono: telefonoCompleto || 'A confirmar',
+        reprocann: reprocannEstado,
+        patologia: formData.asunto || formData.consulta,
+        origen: 'Web /asociarse',
+      });
       setStatus('submitted');
       setFormData({
         nombre: '',
         codigoArea: '',
         celular: '',
         email: '',
-        reprocann: '',
+        reprocann: 'aprobado',
         asunto: '',
-        consulta: ''
+        consulta: '',
       });
 
-      // Restaurar estado del botón a los 3 segundos
       setTimeout(() => {
         setStatus('idle');
-      }, 3000);
-    }, 800);
+      }, 3500);
+    }, 500);
   };
   return (
     <main className="admissions-main">
       <div className="admissions-container">
-        <div className="admissions-grid">
-          {/* Columna Izquierda: Copys de la marca + 3 Pasos de Admisión */}
-          <section className="admissions-copy">
+        {isCompactLayout && (
+          <div className="admissions-mobile-top">
             <div className="admissions-eyebrow">
               <span className="eyebrow-dot"></span>
               <span className="eyebrow-text">ADMISIÓN DE SOCIOS</span>
@@ -92,6 +118,55 @@ export default function Asociarse() {
             <h1 className="admissions-headline">
               Hablemos de acceso <span className="headline-accent">medicinal responsable.</span>
             </h1>
+
+            <div className="admissions-tablist" role="tablist" aria-label="Admisión de socios">
+              {[
+                { key: 'FORMULARIO', label: 'Formulario de Ingreso' },
+                { key: 'REQUISITOS', label: 'Cómo funciona (3)' },
+              ].map((tab, idx) => {
+                const selected = mobileTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    id={`asociarse-tab-${tab.key}`}
+                    type="button"
+                    role="tab"
+                    className="admissions-tab-btn"
+                    aria-selected={selected}
+                    aria-controls={`asociarse-panel-${tab.key}`}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => setMobileTab(tab.key)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="admissions-grid">
+          {/* Columna Izquierda: Copys de la marca + 3 Pasos de Admisión */}
+          <section
+            id="asociarse-panel-REQUISITOS"
+            role={isCompactLayout ? 'tabpanel' : undefined}
+            aria-labelledby={isCompactLayout ? 'asociarse-tab-REQUISITOS' : undefined}
+            hidden={isCompactLayout && mobileTab !== 'REQUISITOS'}
+            className="admissions-copy"
+          >
+            {!isCompactLayout && (
+              <>
+                <div className="admissions-eyebrow">
+                  <span className="eyebrow-dot"></span>
+                  <span className="eyebrow-text">ADMISIÓN DE SOCIOS</span>
+                </div>
+
+                <h1 className="admissions-headline">
+                  Hablemos de acceso <span className="headline-accent">medicinal responsable.</span>
+                </h1>
+              </>
+            )}
 
             <p className="admissions-paragraph">
               Escribinos para consultas sobre requisitos de ingreso, vinculación en REPROCANN y disponibilidad de cupos en nuestra Asociación Civil. Te responderemos a la brevedad con información clara y trazable.
@@ -124,8 +199,10 @@ export default function Asociarse() {
 
           {/* Columna Derecha: Tarjeta con Formulario */}
           <section
-            id="formulario-admision"
-            ref={formSectionRef}
+            id="asociarse-panel-FORMULARIO"
+            role={isCompactLayout ? 'tabpanel' : undefined}
+            aria-labelledby={isCompactLayout ? 'asociarse-tab-FORMULARIO' : undefined}
+            hidden={isCompactLayout && mobileTab !== 'FORMULARIO'}
             className="admissions-form-section"
           >
             <div className="form-card">
@@ -154,7 +231,7 @@ export default function Asociarse() {
                     onBlur={handleInvalidSync}
                   />
                   <div id="nombre-error" className="form-error-msg">
-                    <span role="img" aria-label="Error">❌</span> Ingresá tu nombre y apellido completo.
+                    Ingresá tu nombre y apellido completo.
                   </div>
                 </div>
 
@@ -215,30 +292,36 @@ export default function Asociarse() {
                     onBlur={handleInvalidSync}
                   />
                   <div id="email-error" className="form-error-msg">
-                    <span role="img" aria-label="Error">❌</span> Ingresá un correo válido (ej: tuemail@ejemplo.com).
+                    Ingresá un correo válido (ejemplo: tuemail@ejemplo.com).
                   </div>
                 </div>
 
-                {/* Fila 4: Estado REPROCANN */}
+                {/* Fila 4: Estado REPROCANN (Pills táctiles sin dropdown nativo) */}
                 <div className="form-group">
-                  <label htmlFor="reprocann" className="form-label">
+                  <span id="reprocann-label" className="form-label">
                     ESTADO REPROCANN
-                  </label>
-                  <select
-                    id="reprocann"
-                    name="reprocann"
-                    className="form-select"
-                    required
-                    value={formData.reprocann}
-                    onChange={handleChange}
-                  >
-                    <option value="" disabled>
-                      Seleccioná tu estado actual
-                    </option>
-                    <option value="aprobado">Trámite aprobado</option>
-                    <option value="en_curso">Trámite en curso</option>
-                    <option value="no_tengo">No tengo</option>
-                  </select>
+                  </span>
+                  <div className="form-choice-row" role="radiogroup" aria-labelledby="reprocann-label">
+                    {[
+                      { value: 'aprobado', label: 'Aprobado' },
+                      { value: 'en_curso', label: 'En curso' },
+                      { value: 'no_tengo', label: 'No tengo' },
+                    ].map((opt) => {
+                      const active = formData.reprocann === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          className={`form-choice-btn ${active ? 'is-selected' : ''}`}
+                          onClick={() => setFormData((prev) => ({ ...prev, reprocann: opt.value }))}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Fila 5: Asunto */}
@@ -277,7 +360,7 @@ export default function Asociarse() {
                 {/* Botón Submit + Nota de Confidencialidad */}
                 <div className="form-footer">
                   <span className="form-privacy-note">
-                    🔒 Datos resguardados bajo confidencialidad médica (Ley 25.326).
+                    Datos resguardados bajo confidencialidad médica (Ley 25.326).
                   </span>
                   <button
                     type="submit"

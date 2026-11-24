@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
+import { useAdmin } from '../data/adminContext';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { socioActual, carrito, authSession, logout } = useAdmin();
 
   const toggleMobileMenu = () => {
     setMobileOpen(prev => !prev);
@@ -26,13 +29,31 @@ export default function Navbar() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [mobileOpen]);
 
-  // Helper para detectar la ruta activa
+  // Helper para detectar la ruta activa (solo expone menú interno si corresponde al rol autenticado)
   const isActive = (path) => location.pathname === path;
+  const isAdminRoute =
+    location.pathname.startsWith('/admin') &&
+    location.pathname !== '/admin/login' &&
+    authSession?.role === 'ADMIN';
+  const isPortalRoute =
+    location.pathname.startsWith('/portal') &&
+    location.pathname !== '/portal/login' &&
+    authSession?.role === 'SOCIO';
+  const isSociosAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/socios');
+  const isStockAdmin = location.pathname.startsWith('/admin/stock');
+  const isLogisticaAdmin = location.pathname.startsWith('/admin/logistica');
+  const isOperativoAdmin = location.pathname.startsWith('/admin/operativo');
+
+  const handleLogout = (destino) => {
+    closeMobileMenu();
+    logout();
+    navigate(destino);
+  };
 
   return (
     <>
       <header className="site-header" id="siteHeader">
-        {/* Logo Desktop (Horizontal Master Lockup) & Logo Mobile (Monograma Gota + g) */}
+        {/* Logo Gekko Oficial (Isotipo Gota + Wordmark Gekko en Desktop y Mobile) */}
         <Link to="/" className="brand-logo" onClick={closeMobileMenu} aria-label="Gekko Club Social Inicio">
           <svg
             className="brand-logo-desktop"
@@ -53,69 +74,160 @@ export default function Navbar() {
               <path d="M723.8,128.4h0c-26.5.6-47.5,22-46.8,47.7s22.6,46,49.1,45.3h0c26.5-.6,47.5-22,46.8-47.7s-22.6-46-49.1-45.3ZM725.9,196.3c-11.4.5-21-8.7-21.6-20.5-.5-11.9,8.3-21.9,19.6-22.4,11.4-.5,21,8.7,21.6,20.5.5,11.9-8.3,21.9-19.6,22.4Z" />
             </g>
           </svg>
-
-          <svg
-            className="brand-logo-mobile"
-            viewBox="0 0 328.3 233.2"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <path
-              className="logo-droplet"
-              d="M90.7,0c32.7,28,59.2,61.4,78.1,99.6,5.2,10.4,9,21,11.4,31.9,3.8,16.9.5,35.5-7.2,50.8-16.1,31.9-48.1,52.2-83.9,50.9-9-.3-16.5-3.9-16.6-14.2,0-2.4.8-5.9,2.3-10.3,4.3-12.3,9.6-22.1,15.9-29.6,8.1-9.6,21.3-15,33.6-16.8,4.8-.7,8.9,3.4,12.9,4,16.2,2.1,19.6-20.7,4.8-24-8.4-1.9-10.8,3-16.4,8.1-4.3,1.4-13.9,3-17.1-1.3-2.4-3.2-1.4-6.4.6-9.9,2.9-4.8,6.9-10.1,12.1-15.9,2-2.2,4.2-3.5,6.7-4,5.1-1,8.6-3.2,10.9-7.9,5.6-11.7-9.4-22.8-19.2-14.3-4.6,4-5,9.2-4.1,15-.6,1.8-2.1,4.3-4.7,7.6-2.7,3.6-13.1,17.3-18.3,13.9-5.4-3.6-4.6-12.3-4.2-18.7.1-2.3.2-5.8,1.3-8.4.2-.5,1.5-1.9,3.7-4.4.4-.4.7-.8.9-1.3,2.3-4.8,2.1-9.2-.8-13.2-5.4-7.8-17.3-6.3-21.1,2.1-1.4,3-1.3,6.5.3,10.4,2.5,3.2,4.6,4.6,4.8,8.1.5,8.3-.4,16-2.6,23-3.3,10.5-13.4,4-17.9-2.5-.7-1.1-1.2-2.3-1.4-3.6-.5-2.7-.7-5.4-1.6-7.4-4.3-9-16.2-9.7-21.6-1-4.3,7-.5,15.9,7.6,18,.8.2,2.6.5,5.4,1,2.4,1.1,5.1,3.5,8.2,7.2,6.7,7.9,8.7,16.3,6.1,25.2-3.5,11.8-15.7,22.9-27.8,24.4-12.8,1.6-22.1-8-26.6-19.2-5-12.7-6.4-25.7-4.2-38.9,1.3-7.8,4.2-16.9,8.6-27.1,5.2-12.1,11.3-23.4,18.2-34C46.1,45.1,65.8,21.3,90.7,0Z"
-            />
-            <path
-              className="logo-wordmark"
-              d="M328.3,53.4h-32.3v8.9c-7.1-5.9-16.4-9.6-25.7-10.6-29.2-3-54.1,15.9-60.5,44.3-4.4,19.8-.2,42,13.7,56.8,15.2,16.2,37.5,22,58.1,14.2,4.8-1.8,9.5-4.9,14.3-9.4.1,7.6.1,12.4,0,14.3-1.3,15.1-12.2,23.3-27,24.4-9.3.7-18.1-1.8-26.5-7.3-2.3-1.5-5.5-4.5-9.5-9l-22.5,21.1c8.5,11.9,23,19.9,37.3,23.1,31.2,6.9,66.4-2.5,77.3-35.6,2.2-6.7,3.3-12.7,3.3-18.1-.1-39.1-.1-78.2,0-117.4ZM270.9,139.9c-17.1.9-28.1-11.5-28.9-27.8-.8-16.3,8.9-29.7,26-30.5,17.1-.8,28.1,11.5,28.9,27.8.8,16.3-8.9,29.7-26,30.5Z"
-            />
-          </svg>
         </Link>
 
-        {/* Center Links (Navegación Desktop) */}
-        <nav className="main-nav" aria-label="Navegación principal">
-          <Link
-            to="/#asociacion"
-            className={`nav-item ${isActive('/') ? 'active' : ''}`}
-            aria-current={isActive('/') && !location.hash ? 'page' : undefined}
-          >
-            La Asociación
-          </Link>
-          <Link
-            to="/geneticas"
-            className={`nav-item ${isActive('/geneticas') ? 'active' : ''}`}
-            aria-current={isActive('/geneticas') ? 'page' : undefined}
-          >
-            Genéticas
-          </Link>
-          <Link
-            to="/cultivos"
-            className={`nav-item ${isActive('/cultivos') ? 'active' : ''}`}
-            aria-current={isActive('/cultivos') ? 'page' : undefined}
-          >
-            Cultivo
-          </Link>
-          <Link to="/#faq" className={`nav-item ${location.hash === '#faq' ? 'active' : ''}`}>
-            Preguntas Frecuentes
-          </Link>
-          <Link to="/#contacto" className={`nav-item ${location.hash === '#contacto' ? 'active' : ''}`}>
-            Contacto
-          </Link>
+        {/* Center Links (Navegación Desktop: Pública vs Admin vs Portal Socios) */}
+        <nav
+          className="main-nav"
+          aria-label={
+            isAdminRoute
+              ? 'Navegación Backoffice Admin'
+              : isPortalRoute
+              ? 'Navegación Portal Socios'
+              : 'Navegación principal'
+          }
+        >
+          {isAdminRoute ? (
+            <>
+              <Link
+                to="/admin"
+                className={`nav-item ${isSociosAdmin ? 'active' : ''}`}
+                aria-current={isSociosAdmin ? 'page' : undefined}
+              >
+                Socios &amp; Altas
+              </Link>
+              <Link
+                to="/admin/stock"
+                className={`nav-item ${isStockAdmin ? 'active' : ''}`}
+                aria-current={isStockAdmin ? 'page' : undefined}
+              >
+                Stock &amp; Lotes
+              </Link>
+              <Link
+                to="/admin/logistica"
+                className={`nav-item ${isLogisticaAdmin ? 'active' : ''}`}
+                aria-current={isLogisticaAdmin ? 'page' : undefined}
+              >
+                Pedidos &amp; Despacho
+              </Link>
+              <Link
+                to="/admin/operativo"
+                className={`nav-item ${isOperativoAdmin ? 'active' : ''}`}
+                aria-current={isOperativoAdmin ? 'page' : undefined}
+              >
+                Operativo QR
+              </Link>
+              <Link to="/" className="nav-item">
+                Web Pública ↗
+              </Link>
+            </>
+          ) : isPortalRoute ? (
+            <>
+              <Link
+                to="/portal/resumen"
+                className={`nav-item ${isActive('/portal/resumen') ? 'active' : ''}`}
+                aria-current={isActive('/portal/resumen') ? 'page' : undefined}
+              >
+                Mi Resumen
+              </Link>
+              <Link
+                to="/portal/dispensario"
+                className={`nav-item ${location.pathname.startsWith('/portal/dispensario') ? 'active' : ''}`}
+                aria-current={location.pathname.startsWith('/portal/dispensario') ? 'page' : undefined}
+              >
+                Solicitar Pedido {carrito.length > 0 ? `(${carrito.length})` : ''}
+              </Link>
+              <Link
+                to="/portal/historial"
+                className={`nav-item ${isActive('/portal/historial') ? 'active' : ''}`}
+                aria-current={isActive('/portal/historial') ? 'page' : undefined}
+              >
+                Mis Pedidos
+              </Link>
+              <Link
+                to="/portal/membresia"
+                className={`nav-item ${isActive('/portal/membresia') ? 'active' : ''}`}
+                aria-current={isActive('/portal/membresia') ? 'page' : undefined}
+              >
+                Mi Membresía
+              </Link>
+              <Link to="/" className="nav-item">
+                Web Pública ↗
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/#pilares"
+                className={`nav-item ${isActive('/') && location.hash === '#pilares' ? 'active' : ''}`}
+              >
+                Pilares
+              </Link>
+              <Link
+                to="/geneticas"
+                className={`nav-item ${isActive('/geneticas') ? 'active' : ''}`}
+                aria-current={isActive('/geneticas') ? 'page' : undefined}
+              >
+                Genéticas
+              </Link>
+              <Link
+                to="/cultivos"
+                className={`nav-item ${isActive('/cultivos') ? 'active' : ''}`}
+                aria-current={isActive('/cultivos') ? 'page' : undefined}
+              >
+                Cultivo
+              </Link>
+              <Link to="/#faq" className={`nav-item ${location.hash === '#faq' ? 'active' : ''}`}>
+                Preguntas Frecuentes
+              </Link>
+              <Link to="/#contacto" className={`nav-item ${location.hash === '#contacto' ? 'active' : ''}`}>
+                Contacto
+              </Link>
+            </>
+          )}
         </nav>
 
-        {/* Right Header Actions (ThemeToggle + CTA Asociarse + Burger agrupados) */}
+        {/* Right Header Actions (ThemeToggle + CTA + Burger agrupados) */}
         <div className="header-actions">
           <ThemeToggle />
 
-          <Link
-            to="/asociarse"
-            className={`pill-btn pill-primary ${isActive('/asociarse') ? 'active' : ''}`}
-            aria-current={isActive('/asociarse') ? 'page' : undefined}
-          >
-            Asociarse
-          </Link>
+          {isAdminRoute ? (
+            <>
+              <button
+                type="button"
+                className="pill-btn pill-secondary"
+                onClick={() => handleLogout('/admin/login')}
+              >
+                Salir
+              </button>
+              <Link to="/admin/operativo" className="pill-btn pill-primary">
+                ADMIN • SEDE CABA
+              </Link>
+            </>
+          ) : isPortalRoute ? (
+            <>
+              <button
+                type="button"
+                className="pill-btn pill-secondary"
+                onClick={() => handleLogout('/portal/login')}
+              >
+                Salir
+              </button>
+              <Link to="/portal/membresia" className="pill-btn pill-primary">
+                SOCIO #{socioActual.id}
+              </Link>
+            </>
+          ) : (
+            <Link
+              to="/asociarse"
+              className={`pill-btn pill-primary ${isActive('/asociarse') ? 'active' : ''}`}
+              aria-current={isActive('/asociarse') ? 'page' : undefined}
+            >
+              Asociarse
+            </Link>
+          )}
 
-          {/* Hamburguesa Mobile */}
+          {/* Hamburguesa Mobile (3 líneas horizontales) */}
           <button
             type="button"
             className="burger-btn"
@@ -124,6 +236,7 @@ export default function Navbar() {
             aria-expanded={mobileOpen}
             aria-controls="mobileMenuDrawer"
           >
+            <span className="burger-line" aria-hidden="true"></span>
             <span className="burger-line" aria-hidden="true"></span>
             <span className="burger-line" aria-hidden="true"></span>
           </button>
@@ -138,36 +251,88 @@ export default function Navbar() {
         aria-hidden={!mobileOpen}
         inert={!mobileOpen ? '' : undefined}
       >
-        <Link to="/#asociacion" className="mobile-nav-link" onClick={closeMobileMenu}>
-          La Asociación
-        </Link>
-        <Link to="/geneticas" className="mobile-nav-link" onClick={closeMobileMenu}>
-          Genéticas
-        </Link>
-        <Link to="/cultivos" className="mobile-nav-link" onClick={closeMobileMenu}>
-          Cultivo
-        </Link>
-        <Link to="/#faq" className="mobile-nav-link" onClick={closeMobileMenu}>
-          Preguntas Frecuentes
-        </Link>
-        <Link to="/#contacto" className="mobile-nav-link" onClick={closeMobileMenu}>
-          Contacto
-        </Link>
-        
-        <div className="mobile-actions">
-          <a
-            href="https://wa.me/5491199999999?text=Hola%20Gekko%2C%20soy%20socio%20y%20deseo%20acceder"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pill-btn pill-secondary"
-            onClick={closeMobileMenu}
-          >
-            Acceso Socios
-          </a>
-          <Link to="/asociarse" className="pill-btn pill-primary" onClick={closeMobileMenu}>
-            Asociarse
-          </Link>
-        </div>
+        {isAdminRoute ? (
+          <>
+            <Link to="/admin" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Socios &amp; Altas
+            </Link>
+            <Link to="/admin/stock" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Stock &amp; Lotes
+            </Link>
+            <Link to="/admin/logistica" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Pedidos &amp; Logística CABA
+            </Link>
+            <Link to="/admin/operativo" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Escáner QR &amp; Alertas
+            </Link>
+            <div className="mobile-actions">
+              <button
+                type="button"
+                className="pill-btn pill-secondary"
+                onClick={() => handleLogout('/admin/login')}
+              >
+                Cerrar Sesión Admin
+              </button>
+              <Link to="/" className="pill-btn pill-primary" onClick={closeMobileMenu}>
+                Volver a Web Pública
+              </Link>
+            </div>
+          </>
+        ) : isPortalRoute ? (
+          <>
+            <Link to="/portal/resumen" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Mi Resumen
+            </Link>
+            <Link to="/portal/dispensario" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Solicitar Pedido
+            </Link>
+            <Link to="/portal/historial" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Mis Pedidos
+            </Link>
+            <Link to="/portal/membresia" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Mi Membresía
+            </Link>
+            <div className="mobile-actions">
+              <button
+                type="button"
+                className="pill-btn pill-secondary"
+                onClick={() => handleLogout('/portal/login')}
+              >
+                Cerrar Sesión
+              </button>
+              <Link to="/" className="pill-btn pill-primary" onClick={closeMobileMenu}>
+                Volver a Web Pública
+              </Link>
+            </div>
+          </>
+        ) : (
+          <>
+            <Link to="/#pilares" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Pilares
+            </Link>
+            <Link to="/geneticas" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Genéticas
+            </Link>
+            <Link to="/cultivos" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Cultivo
+            </Link>
+            <Link to="/#faq" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Preguntas Frecuentes
+            </Link>
+            <Link to="/#contacto" className="mobile-nav-link" onClick={closeMobileMenu}>
+              Contacto
+            </Link>
+
+            <div className="mobile-actions">
+              <Link to="/portal/login" className="pill-btn pill-secondary" onClick={closeMobileMenu}>
+                Portal Socios
+              </Link>
+              <Link to="/asociarse" className="pill-btn pill-primary" onClick={closeMobileMenu}>
+                Asociarse
+              </Link>
+            </div>
+          </>
+        )}
       </nav>
     </>
   );

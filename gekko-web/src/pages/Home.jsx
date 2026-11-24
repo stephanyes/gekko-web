@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import cogolloLight from '../assets/cogollo_light.jpeg';
 import cogolloDark from '../assets/cogollo_dark.jpeg';
@@ -9,7 +9,9 @@ import './Home.css';
 export default function Home() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isShowcasePaused, setIsShowcasePaused] = useState(false);
-  const { hash } = useLocation();
+  const showcaseTrackRef = useRef(null);
+  const activeSlideRef = useRef(0);
+  const { hash, key } = useLocation();
 
   const heroSlides = [
     {
@@ -44,15 +46,71 @@ export default function Home() {
     }
   ];
 
-  // Auto-advance hero showcase carousel every 4.5s (respects reduced motion & hover/focus pause)
+  const goToShowcaseSlide = useCallback(
+    (rawIdx) => {
+      const nextIdx = ((rawIdx % heroSlides.length) + heroSlides.length) % heroSlides.length;
+      activeSlideRef.current = nextIdx;
+      setActiveSlide(nextIdx);
+      const track = showcaseTrackRef.current;
+      if (track) {
+        track.scrollTo({
+          left: nextIdx * track.clientWidth,
+          behavior: 'smooth',
+        });
+      }
+    },
+    [heroSlides.length]
+  );
+
+  // Sync activeSlide when the user swipes horizontally on touch/trackpad
   useEffect(() => {
-    if (isShowcasePaused) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const track = showcaseTrackRef.current;
+    if (!track) return undefined;
+
+    const findClosestIndex = () => {
+      const width = track.clientWidth;
+      if (!width) return 0;
+      const idx = Math.round(track.scrollLeft / width);
+      return Math.max(0, Math.min(idx, heroSlides.length - 1));
+    };
+
+    if ('onscrollsnapchange' in HTMLElement.prototype) {
+      const onSnap = (event) => {
+        const idx = [...track.children].indexOf(event.snapTargetInline);
+        const resolved = idx >= 0 ? idx : findClosestIndex();
+        activeSlideRef.current = resolved;
+        setActiveSlide(resolved);
+      };
+      track.addEventListener('scrollsnapchange', onSnap);
+      return () => track.removeEventListener('scrollsnapchange', onSnap);
+    }
+
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        const resolved = findClosestIndex();
+        activeSlideRef.current = resolved;
+        setActiveSlide(resolved);
+      });
+    };
+    track.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      track.removeEventListener('scroll', onScroll);
+    };
+  }, [heroSlides.length]);
+
+  // Auto-advance hero showcase carousel every 4.5s (respects reduced motion & hover/focus/touch pause)
+  useEffect(() => {
+    if (isShowcasePaused) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % heroSlides.length);
+      goToShowcaseSlide(activeSlideRef.current + 1);
     }, 4500);
     return () => clearInterval(timer);
-  }, [heroSlides.length, isShowcasePaused]);
+  }, [goToShowcaseSlide, isShowcasePaused]);
 
   // Fallback for mutually exclusive <details name="faq-gekko"> if unsupported
   useEffect(() => {
@@ -72,23 +130,22 @@ export default function Home() {
   // 1. Scroll suave según Hash
   useEffect(() => {
     if (hash) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         const element = document.getElementById(hash.replace('#', ''));
         if (element) {
-          element.scrollIntoView({ behavior: 'smooth' });
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 100);
-    } else {
-      window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+      return () => clearTimeout(timer);
     }
-  }, [hash]);
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    return undefined;
+  }, [hash, key]);
 
   // 2. Animación de Entrada Web Animations API (WAAPI)
   useEffect(() => {
     const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (isReduced) return;
-
-    const easeOutExpo = 'cubic-bezier(0.16, 1, 0.3, 1)';
+    const easeOut = 'cubic-bezier(0.23, 1, 0.32, 1)';
     const animations = [];
 
     const trackingDot = document.getElementById('trackingDot');
@@ -101,54 +158,69 @@ export default function Home() {
     const card2 = document.getElementById('card2');
     const card3 = document.getElementById('card3');
 
+    if (isReduced) {
+      [eyebrowLabel, heroSummary, heroCta, card1, card2, card3].forEach((el) => {
+        if (el) {
+          animations.push(
+            el.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: 180,
+              easing: 'ease',
+              fill: 'backwards',
+            })
+          );
+        }
+      });
+      return () => animations.forEach((anim) => anim.cancel());
+    }
+
     if (trackingDot) {
       animations.push(trackingDot.animate([
-        { clipPath: 'circle(0% at 50% 50%)', opacity: 0 },
-        { clipPath: 'circle(100% at 50% 50%)', opacity: 1 }
-      ], { duration: 500, delay: 200, easing: 'ease-out', fill: 'backwards' }));
+        { opacity: 0, transform: 'scale(0.92)' },
+        { opacity: 1, transform: 'scale(1)' }
+      ], { duration: 240, delay: 40, easing: easeOut, fill: 'backwards' }));
     }
 
     if (eyebrowLabel) {
       animations.push(eyebrowLabel.animate([
-        { transform: 'translateX(-12px)', opacity: 0 },
+        { transform: 'translateX(-8px)', opacity: 0 },
         { transform: 'translateX(0)', opacity: 1 }
-      ], { duration: 600, delay: 280, easing: easeOutExpo, fill: 'backwards' }));
+      ], { duration: 280, delay: 40, easing: easeOut, fill: 'backwards' }));
     }
 
     if (line1) {
       animations.push(line1.animate([
-        { transform: 'translateY(110%)' },
+        { transform: 'translateY(105%)' },
         { transform: 'translateY(0%)' }
-      ], { duration: 850, delay: 380, easing: easeOutExpo, fill: 'backwards' }));
+      ], { duration: 380, delay: 80, easing: easeOut, fill: 'backwards' }));
     }
 
     if (line2) {
       animations.push(line2.animate([
-        { transform: 'translateY(110%)' },
+        { transform: 'translateY(105%)' },
         { transform: 'translateY(0%)' }
-      ], { duration: 850, delay: 500, easing: easeOutExpo, fill: 'backwards' }));
+      ], { duration: 380, delay: 130, easing: easeOut, fill: 'backwards' }));
     }
 
     if (heroSummary) {
       animations.push(heroSummary.animate([
-        { transform: 'translateY(24px)', opacity: 0 },
+        { transform: 'translateY(12px)', opacity: 0 },
         { transform: 'translateY(0)', opacity: 1 }
-      ], { duration: 750, delay: 650, easing: easeOutExpo, fill: 'backwards' }));
+      ], { duration: 340, delay: 180, easing: easeOut, fill: 'backwards' }));
     }
 
     if (heroCta) {
       animations.push(heroCta.animate([
-        { transform: 'translateY(20px)', opacity: 0 },
+        { transform: 'translateY(10px)', opacity: 0 },
         { transform: 'translateY(0)', opacity: 1 }
-      ], { duration: 700, delay: 780, easing: easeOutExpo, fill: 'backwards' }));
+      ], { duration: 300, delay: 220, easing: easeOut, fill: 'backwards' }));
     }
 
     [card1, card2, card3].forEach((card, index) => {
       if (card) {
         animations.push(card.animate([
-          { transform: 'translateY(38px)', opacity: 0 },
+          { transform: 'translateY(16px)', opacity: 0 },
           { transform: 'translateY(0)', opacity: 1 }
-        ], { duration: 800, delay: 600 + (index * 130), easing: easeOutExpo, fill: 'backwards' }));
+        ], { duration: 360, delay: 140 + (index * 55), easing: easeOut, fill: 'backwards' }));
       }
     });
 
@@ -220,7 +292,7 @@ export default function Home() {
               <Link to="/asociarse" className="pill-btn pill-primary hero-cta">
                 Solicitar Admisión
               </Link>
-              <a href="#asociacion" className="pill-btn pill-secondary hero-cta-secondary">
+              <a href="#pilares" className="pill-btn pill-secondary hero-cta-secondary">
                 Conocer el Club ↗
               </a>
             </div>
@@ -238,22 +310,45 @@ export default function Home() {
             aria-label="Vitrina Botánica"
             onMouseEnter={() => setIsShowcasePaused(true)}
             onMouseLeave={() => setIsShowcasePaused(false)}
+            onTouchStart={() => setIsShowcasePaused(true)}
+            onTouchEnd={() => setIsShowcasePaused(false)}
             onFocusCapture={() => setIsShowcasePaused(true)}
             onBlurCapture={() => setIsShowcasePaused(false)}
           >
             <div className="hero-showcase-card" id="card1">
-              <img
-                className="showcase-bg-img light-only"
-                src={currentSlide.imgLight}
-                alt={currentSlide.alt}
-                fetchPriority="high"
-              />
-              <img
-                className="showcase-bg-img dark-only"
-                src={currentSlide.imgDark}
-                alt={currentSlide.alt}
-                fetchPriority="high"
-              />
+              <div
+                ref={showcaseTrackRef}
+                className="showcase-bg-track"
+                tabIndex={0}
+                aria-label="Deslizar lotes de vitrina botánica"
+              >
+                {heroSlides.map((slide, idx) => (
+                  <div
+                    key={slide.title}
+                    className="showcase-bg-slide"
+                    role="group"
+                    aria-roledescription="slide"
+                    aria-label={`${idx + 1} de ${heroSlides.length}: ${slide.title}`}
+                  >
+                    <img
+                      className="showcase-bg-img light-only"
+                      src={slide.imgLight}
+                      alt={slide.alt}
+                      draggable={false}
+                      fetchPriority={idx === 0 ? 'high' : 'low'}
+                      loading={idx === 0 ? undefined : 'lazy'}
+                    />
+                    <img
+                      className="showcase-bg-img dark-only"
+                      src={slide.imgDark}
+                      alt={slide.alt}
+                      draggable={false}
+                      fetchPriority={idx === 0 ? 'high' : 'low'}
+                      loading={idx === 0 ? undefined : 'lazy'}
+                    />
+                  </div>
+                ))}
+              </div>
 
               <div className="showcase-top-bar">
                 <span className="showcase-pill">● {currentSlide.loteTag}</span>
@@ -261,7 +356,7 @@ export default function Home() {
                   <button
                     type="button"
                     aria-label="Lote anterior"
-                    onClick={() => setActiveSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+                    onClick={() => goToShowcaseSlide(activeSlide - 1)}
                   >
                     ‹
                   </button>
@@ -273,7 +368,7 @@ export default function Home() {
                         className={`s-dot ${idx === activeSlide ? 'active' : ''}`}
                         aria-label={`Ver ${slide.title}`}
                         aria-current={idx === activeSlide ? 'true' : undefined}
-                        onClick={() => setActiveSlide(idx)}
+                        onClick={() => goToShowcaseSlide(idx)}
                       />
                     ))}
                   </div>
@@ -283,7 +378,7 @@ export default function Home() {
                   <button
                     type="button"
                     aria-label="Siguiente lote"
-                    onClick={() => setActiveSlide((prev) => (prev + 1) % heroSlides.length)}
+                    onClick={() => goToShowcaseSlide(activeSlide + 1)}
                   >
                     ›
                   </button>
@@ -316,23 +411,22 @@ export default function Home() {
       </section>
 
       {/* SECTION 2: NUESTROS PILARES DE EXCELENCIA */}
-      <section className="pillars-section" id="asociacion">
+      <section className="pillars-section" id="pilares">
         <header className="pillars-header">
-          <div className="section-eyebrow-plain">NUESTROS PILARES DE EXCELENCIA</div>
-          <h2 className="pillars-title">Medicina botánica con trazabilidad médica y cultivo sustentable</h2>
+          <h2 className="pillars-title">Cultivo sustentable con trazabilidad clínica</h2>
         </header>
 
         <div className="pillars-grid">
           <article className="pillar-card">
-            <span className="pillar-tag">01 • CULTIVO AEROPÓNICO</span>
-            <h3 className="pillar-card-title">Ambiente Estéril &amp; Control Total</h3>
+            <span className="pillar-tag">CULTIVO AEROPÓNICO</span>
+            <h3 className="pillar-card-title">Ambiente Estéril y Control Total</h3>
             <p className="pillar-card-desc">
               Fotoperiodo y espectro lumínico balanceado en cámaras cerradas con nutrición bio-orgánica y sin pesticidas sintéticos.
             </p>
           </article>
 
           <article className="pillar-card">
-            <span className="pillar-tag">02 • TRAZABILIDAD FARMACÉUTICA</span>
+            <span className="pillar-tag">TRAZABILIDAD FARMACÉUTICA</span>
             <h3 className="pillar-card-title">Cromatografías por Cosecha</h3>
             <p className="pillar-card-desc">
               Análisis de laboratorio independientes para certificar la potencia cannabinoide y el perfil terpénico exacto de cada lote.
@@ -340,7 +434,7 @@ export default function Home() {
           </article>
 
           <article className="pillar-card">
-            <span className="pillar-tag">03 • MARCO LEGAL REPROCANN</span>
+            <span className="pillar-tag">MARCO LEGAL REPROCANN</span>
             <h3 className="pillar-card-title">Seguridad y Acompañamiento</h3>
             <p className="pillar-card-desc">
               Asistencia médica integral y dispensación a puertas cerradas con logística propia y discreta exclusivamente en CABA.
@@ -352,8 +446,7 @@ export default function Home() {
       {/* SECTION 3: FAQ & PROTOCOLO */}
       <section className="faq-section" id="faq" aria-labelledby="faq-heading">
         <header className="section-header">
-          <div className="section-eyebrow">Transparencia y Seguridad</div>
-          <h2 className="section-title" id="faq-heading">Preguntas Frecuentes y Protocolo</h2>
+          <h2 className="section-title" id="faq-heading">Preguntas frecuentes</h2>
         </header>
 
         <div className="faq-grid">

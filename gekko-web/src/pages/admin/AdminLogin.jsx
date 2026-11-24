@@ -1,0 +1,140 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAdmin } from '../../data/adminContext';
+import '../Asociarse.css';
+import '../portal/Portal.css';
+
+export default function AdminLogin() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { loginAdmin } = useAdmin();
+
+  const [showPass, setShowPass] = useState(false);
+  const [formData, setFormData] = useState({
+    email: 'admin@gekkoclub.org',
+    password: 'GekkoAdmin2026',
+  });
+
+  const redirectTo = location.state?.from?.pathname || '/admin';
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    loginAdmin(formData.email);
+    navigate(redirectTo, { replace: true });
+  };
+
+  return (
+    <main className="portal-auth-main">
+      <div className="admissions-container">
+        <div className="portal-auth-grid">
+          <section className="admissions-copy portal-auth-copy">
+            <div className="admissions-eyebrow">
+              <span className="eyebrow-text">BACKOFFICE INTERNO</span>
+            </div>
+
+            <h1 className="admissions-headline">
+              Gestión de socios y <span className="headline-accent">stock del club.</span>
+            </h1>
+
+            <p className="admissions-paragraph">
+              Acceso restringido para comisión directiva, responsables de sede y equipo médico vinculado bajo Ley 27.350.
+            </p>
+
+            <div className="admissions-steps">
+              <div className="step-card">
+                <div className="step-content">
+                  <h3>Control por roles y auditoría</h3>
+                  <p>Padrón REPROCANN, stock del club, remitos QR y bitácora clínica protegidos.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="admissions-form-section" aria-label="Acceso administrativo">
+            <div className="form-card portal-auth-card">
+              <div className="form-header">
+                <h2 className="form-header-title">Acceso del equipo</h2>
+                <span className="form-header-pill">USO INTERNO</span>
+              </div>
+
+              <form className="admissions-form" onSubmit={handleSubmit}>
+                <div className="form-group">
+                  <label htmlFor="admin-email" className="form-label">
+                    CORREO INSTITUCIONAL *
+                  </label>
+                  <input
+                    id="admin-email"
+                    name="email"
+                    type="email"
+                    className="form-input"
+                    required
+                    autoComplete="username"
+                    value={formData.email}
+                    onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="admin-pass" className="form-label">
+                    CONTRASEÑA *
+                  </label>
+                  <div className="portal-password-wrap">
+                    <input
+                      id="admin-pass"
+                      name="password"
+                      type={showPass ? 'text' : 'password'}
+                      className="form-input"
+                      required
+                      minLength={6}
+                      autoComplete="current-password"
+                      style={{ paddingInlineEnd: '96px' }}
+                      value={formData.password}
+                      onChange={(e) => setFormData((p) => ({ ...p, password: e.target.value }))}
+                    />
+                    <button
+                      type="button"
+                      className="portal-password-toggle"
+                      aria-pressed={showPass}
+                      aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      onClick={() => setShowPass((v) => !v)}
+                    >
+                      {showPass ? 'Ocultar' : 'Mostrar'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="form-footer">
+                  <span className="form-privacy-note">
+                    Accesos auditados • Doble factor previsto en Fase 5.
+                  </span>
+                  <button type="submit" className="pill-btn pill-primary form-submit-btn">
+                    INGRESAR AL BACKOFFICE
+                  </button>
+                </div>
+              </form>
+
+              <div className="portal-demo-strip">
+                <span className="form-label">Acceso rápido demo (prototipo):</span>
+                <div className="portal-demo-actions">
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-dark admin-btn-sm"
+                    onClick={() => {
+                      loginAdmin('admin@gekkoclub.org');
+                      navigate(redirectTo, { replace: true });
+                    }}
+                  >
+                    Entrar como Admin Sede Palermo
+                  </button>
+                  <Link to="/" className="admin-btn admin-btn-outline admin-btn-sm">
+                    Volver al sitio
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}

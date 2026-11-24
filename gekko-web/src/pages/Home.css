@@ -96,7 +96,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 0.8s ease-in-out;
+  transition: opacity 450ms ease;
 }
 
 .crossfade-video {
@@ -246,6 +246,33 @@
   padding: 24px;
 }
 
+.showcase-bg-track {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.showcase-bg-track::-webkit-scrollbar {
+  display: none;
+}
+
+.showcase-bg-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  position: relative;
+}
+
 .showcase-bg-img {
   position: absolute;
   inset: 0;
@@ -310,12 +337,12 @@
 .showcase-dots {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 button.s-dot {
   position: relative;
-  width: 6px;
+  width: 16px;
   height: 6px;
   padding: 0;
   border: none;
@@ -323,7 +350,8 @@ button.s-dot {
   background-color: rgba(245, 230, 204, 0.35);
   cursor: pointer;
   touch-action: manipulation;
-  transition: width 0.25s ease, background-color 0.25s ease;
+  transform: scaleX(0.375);
+  transition: transform 180ms var(--ease-out), background-color 180ms ease;
 }
 
 button.s-dot::before {
@@ -334,7 +362,7 @@ button.s-dot::before {
 
 button.s-dot.active,
 button.s-dot[aria-current="true"] {
-  width: 18px;
+  transform: scaleX(1);
   background-color: var(--accent);
 }
 
@@ -348,6 +376,7 @@ button.s-dot[aria-current="true"] {
 .showcase-specs-overlay {
   position: relative;
   z-index: 3;
+  pointer-events: none;
   background-color: var(--glass-fill);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -413,6 +442,7 @@ button.s-dot[aria-current="true"] {
 }
 
 .showcase-link {
+  pointer-events: auto;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.10em;
@@ -444,7 +474,28 @@ button.s-dot[aria-current="true"] {
   }
 
   .showcase-top-bar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .showcase-pill {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 6px 10px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+
+  .showcase-carousel-ctrl {
+    flex-shrink: 0;
+    gap: 6px;
+    padding: 5px 10px;
+  }
+
+  .showcase-dots {
+    display: none;
   }
 
   .hero-cta-row {
@@ -479,12 +530,18 @@ button.s-dot[aria-current="true"] {
   text-decoration: none;
   color: inherit;
   cursor: pointer;
-  transition: border-color 0.25s ease, transform 0.25s ease, background-color 0.25s ease;
+  transition: border-color 180ms var(--ease-out), transform 160ms var(--ease-out), background-color 180ms var(--ease-out);
 }
 
-.glass-card-link:hover {
-  border-color: var(--accent);
-  transform: translateY(-3px);
+.glass-card-link:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-card-link:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
 }
 
 .card-top {
@@ -573,7 +630,7 @@ button.s-dot[aria-current="true"] {
   .hero-summary {
     font-size: 14px;
     line-height: 1.45;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
 
   .hero-cta {
@@ -757,6 +814,7 @@ button.s-dot[aria-current="true"] {
   max-width: 1344px;
   margin: 0 auto;
   padding: 1.5rem 0 3.5rem;
+  scroll-margin-top: 108px;
 }
 
 .pillars-header {
@@ -796,12 +854,14 @@ button.s-dot[aria-current="true"] {
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  transition: border-color 0.25s ease, transform 0.25s ease;
+  transition: border-color 180ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
-.pillar-card:hover {
-  border-color: rgba(212, 163, 89, 0.55);
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .pillar-card:hover {
+    border-color: rgba(212, 163, 89, 0.55);
+    transform: translateY(-2px);
+  }
 }
 
 .pillar-tag {
@@ -835,6 +895,12 @@ button.s-dot[aria-current="true"] {
 }
 
 @media (max-width: 960px) {
+  .pillars-section,
+  .faq-section,
+  .contact-panel {
+    scroll-margin-top: 88px;
+  }
+
   .pillars-grid {
     grid-template-columns: 1fr;
   }
@@ -972,6 +1038,7 @@ button.s-dot[aria-current="true"] {
   margin: 0 auto;
   padding: 2rem 0 1.5rem;
   background-color: var(--bg-page);
+  scroll-margin-top: 108px;
 }
 
 .section-header {
@@ -1234,6 +1301,7 @@ button.s-dot[aria-current="true"] {
   justify-content: space-between;
   gap: 2.5rem;
   margin-bottom: 2rem;
+  scroll-margin-top: 108px;
 }
 
 .contact-text {
@@ -1281,14 +1349,20 @@ button.s-dot[aria-current="true"] {
   text-transform: uppercase;
   padding: 0.95rem 1.6rem;
   border-radius: 9999px;
-  transition: background-color 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
+  transition: background-color 180ms var(--ease-out), transform 160ms var(--ease-out), border-color 180ms var(--ease-out);
   white-space: nowrap;
 }
 
-.btn-ghost-luxury:hover {
-  background-color: var(--ghost-hover);
-  border-color: #e5b974;
-  transform: translateY(-1px);
+.btn-ghost-luxury:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost-luxury:hover {
+    background-color: var(--ghost-hover);
+    border-color: #e5b974;
+    transform: translateY(-1px);
+  }
 }
 
 .btn-ghost-luxury svg {
@@ -1319,8 +1393,35 @@ button.s-dot[aria-current="true"] {
 }
 
 @media (max-width: 768px) {
+  .copy-zone {
+    align-items: center;
+    text-align: center;
+  }
+
+  .eyebrow-pill {
+    align-self: center;
+  }
+
+  .hero-trust-strip {
+    justify-content: center;
+  }
+
+  .pillars-header,
+  .section-header {
+    text-align: center;
+  }
+
+  .pillar-card {
+    align-items: center;
+    text-align: center;
+  }
+
   .faq-section {
-    padding: 4.5rem 1.5rem 4rem;
+    padding: 3rem 0 2.5rem;
+  }
+
+  .section-header {
+    margin-bottom: 2rem;
   }
 
   .accordion-header {
@@ -1345,10 +1446,10 @@ button.s-dot[aria-current="true"] {
 
   .contact-panel {
     flex-direction: column;
-    align-items: stretch;
-    padding: 2.5rem 1.5rem;
-    gap: 1.75rem;
-    text-align: left;
+    align-items: center;
+    padding: 2rem 1.25rem;
+    gap: 1.5rem;
+    text-align: center;
   }
 
   .contact-buttons {
@@ -1373,8 +1474,13 @@ button.s-dot[aria-current="true"] {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation: none !important;
-    transition: none !important;
+    transition-duration: 150ms !important;
+  }
+
+  .glass-card-link:hover,
+  .pillar-card:hover,
+  .btn-ghost-luxury:hover {
+    transform: none !important;
   }
 
   .hero-video-wrap {
