@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import cogolloLight from '../assets/cogollo_light.webp';
 import cogolloDark from '../assets/cogollo_dark.webp';
 import fotoVertical from '../assets/2.webp';
-import fotoHorizontal from '../assets/1.webp';
+import salaFloracionGeneral from '../assets/sala_floracion_general.webp';
 import aceite from '../assets/aceite.webp';
 import { GEKKO_FAQS } from '../data/faqs';
 import { useActiveTheme } from '../utils/useActiveTheme';
@@ -345,10 +345,10 @@ export default function Home() {
         <div className="bento-inner">
           <div className="bento-photo-card">
             <img
-              src={fotoHorizontal}
-              alt="Sala de cultivo equipada de Gekko Club Social en CABA"
-              width={820}
-              height={1458}
+              src={salaFloracionGeneral}
+              alt="Sala de cultivo equipada de Gekko Club Social"
+              width={1400}
+              height={1050}
               loading="lazy"
               decoding="async"
               className="bento-photo-img"

@@ -1,76 +1,108 @@
-// src/pages/Cultivos.jsx
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import './Cultivos.css';
-import foto1 from '../assets/1.webp';
-import foto2 from '../assets/2.webp';
-import cogolloLight from '../assets/cogollo_light.webp';
+import salaCanopyLed from '../assets/sala_canopy_led.webp';
+import salaRiegoPulsos from '../assets/sala_riego_pulsos.webp';
+import salaVegetacionPanoramica from '../assets/sala_vegetacion_panoramica.webp';
+import salaFloracionGeneral from '../assets/sala_floracion_general.webp';
+import salaLedEspectro from '../assets/sala_led_espectro.webp';
+import salaFloresDetalle from '../assets/sala_flores_detalle.webp';
+import {
+  ClimateLeafIcon,
+  LeafAeroIcon,
+  BadgeCheckIcon,
+  FlaskLabIcon,
+} from '../components/GekkoIcons';
 
-const roomsData = [
+const MEASURED_PARAMS = [
+  {
+    icon: <ClimateLeafIcon size={30} />,
+    title: 'Clima y VPD',
+    desc: 'Temperatura, humedad relativa y flujo de aire medidos en cada etapa.',
+  },
+  {
+    icon: <LeafAeroIcon size={26} body="#1A382B" detail="#D4A359" />,
+    title: 'Espectro LED parejo',
+    desc: 'Barras de espectro completo calibradas sobre toda la superficie de cultivo.',
+  },
+  {
+    icon: <BadgeCheckIcon size={26} body="#0D8A5E" detail="#F8F9F6" />,
+    title: 'Riego por pulsos',
+    desc: 'Mesas elevadas de drenaje con riego automatizado y nutrición orgánica.',
+  },
+  {
+    icon: <FlaskLabIcon size={26} body="#0D8A5E" detail="#F8F9F6" />,
+    title: 'Lotes testeados',
+    desc: 'Testeamos cada cosecha para compartir datos reales de potencia y terpenos.',
+  },
+];
+
+const ROOMS_DATA = [
   {
     id: 'sala-1',
-    tag: 'SALA 1: VEGETACIÓN',
-    name: 'Vegetación & Madres',
-    desc: 'Espacio optimizado para preservar genéticas madre selectas y promover un desarrollo radicular vigoroso antes de la etapa floral.',
+    tag: 'SALA 1 • VEGETACIÓN Y DESARROLLO',
+    name: 'Vegetación & Estructura',
+    desc: 'Salas cerradas sobre mesas de drenaje con riego automatizado por líneas, malla de contención y control diario de parámetros para formar un dosel sano y parejo antes de pasar a floración.',
     specs: [
       { label: 'Fotoperíodo', val: '18 / 6 hs' },
-      { label: 'Iluminación', val: 'LED Spectrum' },
-      { label: 'Riego', val: 'Por pulsos' },
+      { label: 'Iluminación', val: 'LED Barras' },
+      { label: 'Riego', val: 'Automatizado' },
     ],
     slides: [
       {
-        src: foto2,
-        width: 820,
-        height: 1458,
-        alt: 'Foto Sala 1 - Visión General',
-        caption: 'Dosel botánico en etapa vegetativa y nutrición controlada.',
-      },
-      {
-        src: foto1,
-        width: 820,
-        height: 1458,
-        alt: 'Foto Sala 1 - Sistema de Riego',
-        caption: 'Nutrición orgánica y control de humedad relativa.',
-      },
-      {
-        src: cogolloLight,
+        src: salaCanopyLed,
         width: 1400,
-        height: 782,
-        alt: 'Foto Sala 1 - Desarrollo Genético',
-        caption: 'Estabilidad genética y selección fenotípica bajo espectro LED.',
+        height: 1050,
+        alt: 'Dosel vegetal parejo bajo barras LED de espectro completo en sala cerrada',
+        caption: 'Dosel uniforme bajo barras LED de espectro completo y malla de soporte.',
+      },
+      {
+        src: salaRiegoPulsos,
+        width: 1400,
+        height: 1050,
+        alt: 'Mesas elevadas de drenaje y sistema de riego por goteo automatizado',
+        caption: 'Mesas elevadas de drenaje con riego automatizado y control de nutrición.',
+      },
+      {
+        src: salaVegetacionPanoramica,
+        width: 1400,
+        height: 1050,
+        alt: 'Vista panorámica de la sala de vegetación equipada en ambiente limpio',
+        caption: 'Ambiente cerrado de fácil higienización y circulación de aire controlada.',
       },
     ],
   },
   {
     id: 'sala-2',
-    tag: 'SALA 2: FLORACIÓN',
-    name: 'Floración High-Density',
-    desc: 'Ambiente de floración con control de temperatura, flujo de aire unidireccional y espectro fotónico para maduración óptima de tricomas.',
+    tag: 'SALA 2 • FLORACIÓN CONTROLADA',
+    name: 'Floración & Maduración',
+    desc: 'Entorno dedicado a la etapa floral con control térmico y de humedad, espectro optimizado y seguimiento de maduración para expresar el perfil aromático y cannabinoide de cada variedad.',
     specs: [
       { label: 'Fotoperíodo', val: '12 / 12 hs' },
-      { label: 'Temperatura', val: '21°C - 24°C' },
-      { label: 'Extracción', val: 'Carbón activo' },
+      { label: 'Temperatura', val: '21°C – 24°C' },
+      { label: 'Filtrado', val: 'Carbón activo' },
     ],
     slides: [
       {
-        src: foto1,
-        width: 820,
-        height: 1458,
-        alt: 'Foto Sala 2 - Floración',
-        caption: 'Estructura floral en entorno controlado y maduración de resina.',
-      },
-      {
-        src: foto2,
-        width: 820,
-        height: 1458,
-        alt: 'Foto Sala 2 - Macro de flores',
-        caption: 'Maduración de pistilos y densidad de tricomas botánicos.',
-      },
-      {
-        src: cogolloLight,
+        src: salaFloracionGeneral,
         width: 1400,
-        height: 782,
-        alt: 'Foto Sala 2 - Cosecha Selecta',
-        caption: 'Curado hermético y monitoreo térmico continuo.',
+        height: 1050,
+        alt: 'Vista general de la sala de floración equipada con luminarias LED en línea',
+        caption: 'Sala de floración completa con distribución lumínica uniforme sobre toda la mesa.',
+      },
+      {
+        src: salaLedEspectro,
+        width: 1400,
+        height: 1050,
+        alt: 'Luminaria LED de espectro completo sobre dosel en floración',
+        caption: 'Luminarias LED de alta eficiencia y lectura continua de clima en sala.',
+      },
+      {
+        src: salaFloresDetalle,
+        width: 1200,
+        height: 900,
+        alt: 'Detalle de formación floral y pistilos en malla de cultivo',
+        caption: 'Desarrollo floral parejo y seguimiento diario de maduración antes del corte.',
       },
     ],
   },
@@ -132,6 +164,10 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
       aria-roledescription="carousel"
       aria-label={`Galería de ${roomName}`}
     >
+      <span className="carousel-counter-pill" aria-live="polite">
+        0{currentIndex + 1} / 0{slides.length}
+      </span>
+
       <div
         ref={trackRef}
         className="carousel-track"
@@ -143,7 +179,7 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
           return (
             <div
               className="carousel-slide"
-              key={index}
+              key={slide.alt}
               role="group"
               aria-roledescription="slide"
               aria-label={`${index + 1} de ${slides.length}`}
@@ -189,7 +225,7 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
         {slides.map((slide, index) => (
           <button
             type="button"
-            key={index}
+            key={slide.alt}
             className={`dot ${index === currentIndex ? 'active' : ''}`}
             aria-label={`Ir a imagen ${index + 1}: ${slide.alt}`}
             aria-current={index === currentIndex ? 'true' : undefined}
@@ -204,14 +240,31 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
 export default function Cultivos() {
   return (
     <main className="page-container cultivos-page">
-      <section className="page-header">
+      <section className="cultivos-hero-header">
+        <div className="cultivos-kicker-pill">
+          <ClimateLeafIcon size={22} />
+          <span>SALAS EQUIPADAS • PARÁMETROS MEDIDOS EN CADA CICLO</span>
+        </div>
         <h1 className="page-title">Salas de cultivo</h1>
         <p className="page-subtitle">
-          Espacios con atmósfera controlada, nutrición precisa e iluminación LED para asegurar estabilidad botánica y fitoterapéutica.
+          Cultivamos en salas cerradas con clima, espectro lumínico y riego medidos de punta a punta, demostrando nuestro trabajo con instalaciones reales y flores estables en cada cosecha.
         </p>
       </section>
 
-      {roomsData.map((room, roomIdx) => (
+      {/* Franja de Parámetros Medidos (con íconos gummy) */}
+      <section className="cultivos-params-grid" aria-label="Parámetros medidos en sala">
+        {MEASURED_PARAMS.map((param) => (
+          <article className="cultivos-param-card" key={param.title}>
+            <div className="cultivos-param-dock">{param.icon}</div>
+            <div className="cultivos-param-text">
+              <h2>{param.title}</h2>
+              <p>{param.desc}</p>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      {ROOMS_DATA.map((room, roomIdx) => (
         <section className="room-section" id={room.id} key={room.id}>
           <div className="room-header">
             <div className="room-title-group">
@@ -221,8 +274,8 @@ export default function Cultivos() {
             </div>
 
             <div className="room-specs">
-              {room.specs.map((spec, index) => (
-                <div className="spec-pill" key={index}>
+              {room.specs.map((spec) => (
+                <div className="spec-pill" key={spec.label}>
                   <span className="spec-label">{spec.label}</span>
                   <span className="spec-val">{spec.val}</span>
                 </div>
@@ -237,6 +290,25 @@ export default function Cultivos() {
           />
         </section>
       ))}
+
+      {/* Banner de cierre hacia Genéticas y Admisión */}
+      <section className="cultivos-bottom-cta">
+        <div className="cultivos-bottom-copy">
+          <span className="cultivos-bottom-eyebrow">DE LA SALA AL SOCIO</span>
+          <h2>Conocé las variedades y lotes testeados</h2>
+          <p>
+            Cada tanda cosechada en estas salas se registra por lote y se analiza para compartir su perfil de cannabinoides y terpenos con los socios.
+          </p>
+        </div>
+        <div className="cultivos-bottom-actions">
+          <Link to="/geneticas" className="pill-btn pill-primary">
+            Ver genéticas y lotes ↗
+          </Link>
+          <Link to="/asociarse" className="cultivos-ghost-btn">
+            Solicitar admisión
+          </Link>
+        </div>
+      </section>
     </main>
   );
 }

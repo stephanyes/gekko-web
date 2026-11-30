@@ -141,6 +141,65 @@
   border: 1px solid rgba(212, 163, 89, 0.30);
 }
 
+.step-gummy-dock {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background-color: #E6E1D6;
+  border: 1px solid #C5BFAE;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.step-gummy-dock.is-amber {
+  background-color: #F5E6CC;
+  border-color: #D4A359;
+}
+
+.step-gummy-dock.is-emerald {
+  background-color: #E6F4EE;
+  border-color: #10B981;
+}
+
+.admissions-wa-card {
+  margin-top: 1.1rem;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background-color: #1A382B;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #F8F9F6;
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out), border-color 180ms ease;
+}
+
+.admissions-wa-card strong {
+  display: block;
+  font-family: var(--font-geom);
+  font-size: 14px;
+  font-weight: 700;
+  color: #F8F9F6;
+  margin-bottom: 2px;
+}
+
+.admissions-wa-card span {
+  display: block;
+  font-size: 12px;
+  color: #B7C7BE;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admissions-wa-card:hover {
+    transform: translateY(-1px);
+    border-color: #10B981;
+  }
+}
+
 .step-content h3 {
   font-family: var(--font-geom);
   font-size: 15px;

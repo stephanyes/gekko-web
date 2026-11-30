@@ -1,6 +1,13 @@
 // src/pages/Asociarse.jsx
 import { useState, useSyncExternalStore } from 'react';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
+import {
+  ShieldLegalIcon,
+  DocMedIcon,
+  HeartMedIcon,
+  BadgeCheckIcon,
+  WhatsAppGummyIcon,
+} from '../components/GekkoIcons';
 import './Asociarse.css';
 
 const MOBILE_TABS = ['FORMULARIO', 'REQUISITOS'];
@@ -124,8 +131,8 @@ export default function Asociarse() {
         {isCompactLayout && (
           <div className="admissions-mobile-top">
             <div className="admissions-eyebrow">
-              <span className="eyebrow-dot"></span>
-              <span className="eyebrow-text">ADMISIÓN DE SOCIOS</span>
+              <ShieldLegalIcon size={16} body="#D4A359" detail="#1A382B" />
+              <span className="eyebrow-text">ADMISIÓN DE SOCIOS • LEY 27.350</span>
             </div>
 
             <h1 className="admissions-headline">
@@ -171,8 +178,8 @@ export default function Asociarse() {
             {!isCompactLayout && (
               <>
                 <div className="admissions-eyebrow">
-                  <span className="eyebrow-dot"></span>
-                  <span className="eyebrow-text">ADMISIÓN DE SOCIOS</span>
+                  <ShieldLegalIcon size={16} body="#D4A359" detail="#1A382B" />
+                  <span className="eyebrow-text">ADMISIÓN DE SOCIOS • LEY 27.350</span>
                 </div>
 
                 <h1 className="admissions-headline">
@@ -182,32 +189,51 @@ export default function Asociarse() {
             )}
 
             <p className="admissions-paragraph">
-              Escribinos para consultas sobre requisitos de ingreso, vinculación en REPROCANN y disponibilidad de cupos en nuestra Asociación Civil. Te responderemos a la brevedad con información clara y trazable.
+              Escribinos para consultar requisitos de ingreso, vinculación en REPROCANN y cupos en nuestra Asociación Civil. Te respondemos con información clara sobre el proceso y nuestros lotes testeados.
             </p>
 
             <div className="admissions-steps">
               <div className="step-card">
-                <span className="step-badge">1</span>
+                <div className="step-gummy-dock is-amber">
+                  <DocMedIcon size={24} body="#B07824" detail="#F8F9F6" />
+                </div>
                 <div className="step-content">
-                  <h3>Registro REPROCANN o Indicación Médica</h3>
-                  <p>Verificamos el estado de tu credencial vigente o te orientamos con profesionales médicos vinculados.</p>
+                  <h3>01 · Estado REPROCANN o derivación médica</h3>
+                  <p>Si ya tenés tu credencial vigente avanzamos con la vinculación; si todavía no la tenés, te orientamos con profesionales habilitados.</p>
                 </div>
               </div>
               <div className="step-card">
-                <span className="step-badge">2</span>
+                <div className="step-gummy-dock">
+                  <HeartMedIcon size={24} body="#1A382B" detail="#F3EFE6" />
+                </div>
                 <div className="step-content">
-                  <h3>Entrevista de Admisión &amp; Consentimiento</h3>
-                  <p>Evaluación personalizada para asignar el perfil fitoterapéutico adecuado a tu tratamiento.</p>
+                  <h3>02 · Entrevista y acompañamiento médico</h3>
+                  <p>Evaluación personalizada para definir el perfil terapéutico adecuado y completar la documentación.</p>
                 </div>
               </div>
               <div className="step-card">
-                <span className="step-badge">3</span>
+                <div className="step-gummy-dock is-emerald">
+                  <BadgeCheckIcon size={24} body="#0D8A5E" detail="#F8F9F6" />
+                </div>
                 <div className="step-content">
-                  <h3>Vinculación Formal &amp; Acceso en CABA</h3>
-                  <p>Alta como socio activo bajo Ley 27.350 con trazabilidad por lote y logística segura.</p>
+                  <h3>03 · Alta como socio y acceso en CABA</h3>
+                  <p>Vinculación formal bajo Ley 27.350, acceso al Portal de Socios y entregas seguras en CABA.</p>
                 </div>
               </div>
             </div>
+
+            <a
+              href="https://wa.me/5491199999999?text=Hola%20Gekko%2C%20quiero%20recibir%20informaci%C3%B3n%20para%20asociarme"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="admissions-wa-card"
+            >
+              <WhatsAppGummyIcon size={24} body="#10B981" detail="#07120D" />
+              <div>
+                <strong>¿Preferís consultar directo por WhatsApp?</strong>
+                <span>Te respondemos de lunes a viernes sobre requisitos y cupos ↗</span>
+              </div>
+            </a>
           </section>
 
           {/* Columna Derecha: Tarjeta con Formulario */}
