@@ -1014,6 +1014,36 @@
   justify-content: space-between;
   gap: 10px;
   padding-block-start: 4px;
+  margin-block-start: auto;
+  flex-shrink: 0;
+  overflow-anchor: none;
+}
+
+.admin-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+  border-radius: 10px;
+  border: 1px dashed #D4D4D8;
+  background-color: #FAFAFA;
+  color: #52525B;
+}
+
+.admin-empty-state-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #09090B;
+}
+
+.admin-empty-state-desc {
+  font-size: 0.82rem;
+  color: #71717A;
+  max-inline-size: 42ch;
+  line-height: 1.45;
 }
 
 .admin-tabs {
@@ -2191,4 +2221,2225 @@ dialog::backdrop {
     white-space: normal;
     text-align: center;
   }
+}
+
+/* ==========================================================================
+   V2 ADMIN BACKOFFICE SURFACE — Shadcn White/Black/Blue + Logo Gekko Ámbar/Verde
+   Escopado estrictamente a [data-surface="admin"] sin alterar Landing/Portal.
+   ========================================================================== */
+:root[data-surface="admin"],
+[data-surface="admin"] {
+  color-scheme: light;
+  --bg-page: #FAFAFA;
+  --bg-card: #FFFFFF;
+  --bg-input: #F8FAFC;
+  --bg-dark-panel: #FFFFFF;
+  --text-dark-panel: #09090B;
+  --ink: #09090B;
+  --ink-muted: #71717A;
+  --border-subtle: #E4E4E7;
+  --border-divider: #E4E4E7;
+  --accent: #D4A359;
+  --accent-ink: #2563EB;
+  --accent-hover: #F4F4F5;
+  --glass-fill: rgba(255, 255, 255, 0.94);
+  --glass-border: #E4E4E7;
+  --btn-secondary: #FFFFFF;
+  --font-ui: "Inter", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-geom: "Inter", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  scrollbar-color: #CBD5E1 #FAFAFA;
+}
+
+[data-surface="admin"] .site-header {
+  border-top: 3px solid #D4A359;
+  border-radius: 14px;
+}
+
+[data-surface="admin"] .main-nav {
+  gap: clamp(10px, 1.3vw, 20px);
+}
+
+[data-surface="admin"] .site-header .logo-droplet {
+  fill: #D4A359;
+}
+
+[data-surface="admin"] .site-header .logo-wordmark {
+  fill: #1A382B;
+}
+
+[data-surface="admin"] .nav-item {
+  font-weight: 500;
+  color: #52525B;
+}
+
+[data-surface="admin"] .nav-item[aria-current="page"],
+[data-surface="admin"] .nav-item.active {
+  color: #2563EB;
+  font-weight: 600;
+}
+
+[data-surface="admin"] .nav-item[aria-current="page"]::after {
+  border-block-end-color: #D4A359;
+}
+
+[data-surface="admin"] .pill-primary {
+  background-color: #FFFBEB;
+  color: #92400E;
+  border: 1px solid #D4A359;
+  border-radius: 8px;
+}
+
+[data-surface="admin"] .pill-secondary {
+  border-radius: 8px;
+  border-color: #E4E4E7;
+  color: #09090B;
+}
+
+[data-surface="admin"] .admin-banner {
+  background-color: #FFFFFF;
+  color: #09090B;
+  border: 1px solid #E4E4E7;
+  border-top: 3px solid #D4A359;
+  border-radius: 12px;
+  padding: 20px 24px;
+}
+
+[data-surface="admin"] .admin-title {
+  color: #09090B;
+  font-size: clamp(1.3rem, 2vw, 1.55rem);
+  letter-spacing: -0.02em;
+}
+
+[data-surface="admin"] .admin-subtitle {
+  color: #71717A;
+}
+
+[data-surface="admin"] .admin-breadcrumb {
+  color: #2563EB;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+[data-surface="admin"] .admin-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+
+[data-surface="admin"] .admin-card.is-dark {
+  background-color: #FFFFFF;
+  color: #09090B;
+  border: 1px solid #E4E4E7;
+}
+
+[data-surface="admin"] .admin-card.is-dark .admin-card-title {
+  color: #09090B;
+}
+
+[data-surface="admin"] .admin-card.is-dark .admin-eyebrow {
+  color: #2563EB;
+}
+
+[data-surface="admin"] .admin-eyebrow {
+  color: #B45309;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+[data-surface="admin"] .admin-kpi-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+
+[data-surface="admin"] .admin-kpi-card.is-featured {
+  background-color: #FFFFFF;
+  border-color: #D4A359;
+}
+
+[data-surface="admin"] .admin-kpi-label {
+  color: #71717A;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+[data-surface="admin"] .admin-kpi-card.is-featured .admin-kpi-label {
+  color: #92400E;
+}
+
+[data-surface="admin"] .admin-kpi-value {
+  color: #09090B;
+  font-size: 1.65rem;
+  letter-spacing: -0.02em;
+}
+
+[data-surface="admin"] .admin-kpi-card.is-featured .admin-kpi-value {
+  color: #1A382B;
+}
+
+[data-surface="admin"] .admin-kpi-sub,
+[data-surface="admin"] .admin-kpi-card.is-featured .admin-kpi-sub {
+  color: #71717A;
+}
+
+/* Shadcn Crisp Buttons + Gekko Amber/Green Brand Accents */
+[data-surface="admin"] .admin-btn {
+  border-radius: 8px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+  min-block-size: 38px;
+  padding: 8px 16px;
+}
+
+[data-surface="admin"] .admin-btn-sm {
+  min-block-size: 34px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+}
+
+[data-surface="admin"] .admin-btn-gold,
+[data-surface="admin"] .admin-btn-primary {
+  background-color: #2563EB;
+  color: #FFFFFF;
+  border-color: #2563EB;
+}
+
+[data-surface="admin"] .admin-btn-gold:hover,
+[data-surface="admin"] .admin-btn-primary:hover {
+  background-color: #1D4ED8;
+}
+
+[data-surface="admin"] .admin-btn-dark {
+  background-color: #09090B;
+  color: #FFFFFF;
+  border-color: #09090B;
+}
+
+[data-surface="admin"] .admin-btn-dark:hover {
+  background-color: #27272A;
+}
+
+[data-surface="admin"] .admin-btn-amber {
+  background-color: #FFFBEB;
+  color: #92400E;
+  border-color: #D4A359;
+}
+
+[data-surface="admin"] .admin-btn-amber:hover {
+  background-color: #FEF3C7;
+}
+
+[data-surface="admin"] .admin-btn-forest {
+  background-color: #1A382B;
+  color: #FFFFFF;
+  border-color: #1A382B;
+}
+
+[data-surface="admin"] .admin-btn-outline {
+  background-color: #FFFFFF;
+  color: #09090B;
+  border-color: #E4E4E7;
+}
+
+[data-surface="admin"] .admin-btn-outline:hover {
+  background-color: #F4F4F5;
+  border-color: #D4D4D8;
+}
+
+[data-surface="admin"] .admin-btn-ghost-dark {
+  background-color: #F4F4F5;
+  color: #09090B;
+  border-color: #E4E4E7;
+}
+
+/* Badges & Semáforo */
+[data-surface="admin"] .admin-pill,
+[data-surface="admin"] .admin-tag {
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  padding: 4px 10px;
+}
+
+[data-surface="admin"] .admin-pill-green,
+[data-surface="admin"] .admin-tag-success {
+  background-color: #DCFCE7;
+  color: #166534;
+  border: 1px solid #BBF7D0;
+}
+
+[data-surface="admin"] .admin-pill-warn,
+[data-surface="admin"] .admin-pill-gold,
+[data-surface="admin"] .admin-tag-dark-gold {
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #D4A359;
+}
+
+[data-surface="admin"] .admin-pill-blue {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+
+[data-surface="admin"] .admin-pill-danger {
+  background-color: #FEE2E2;
+  color: #991B1B;
+  border: 1px solid #FECACA;
+}
+
+[data-surface="admin"] .admin-pill-cream {
+  background-color: #F4F4F5;
+  color: #3F3F46;
+  border: 1px solid #E4E4E7;
+}
+
+/* Tablas estilo shadcn */
+[data-surface="admin"] .admin-table-wrapper {
+  border-color: #E4E4E7;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+}
+
+[data-surface="admin"] .admin-table thead th {
+  background-color: #F8FAFC;
+  color: #71717A;
+  border-block-end: 1px solid #E4E4E7;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+[data-surface="admin"] .admin-table tbody th,
+[data-surface="admin"] .admin-table tbody td {
+  background-color: #FFFFFF;
+  border-block-end: 1px solid #F4F4F5;
+}
+
+[data-surface="admin"] .admin-table tbody tr.is-selected-row th,
+[data-surface="admin"] .admin-table tbody tr.is-selected-row td {
+  background-color: #EFF6FF;
+}
+
+[data-surface="admin"] .admin-table tbody tr.is-selected-row th {
+  box-shadow: inset 3px 0 0 #2563EB !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-surface="admin"] .admin-table tbody tr.admin-clickable-row:hover th,
+  [data-surface="admin"] .admin-table tbody tr.admin-clickable-row:hover td {
+    background-color: #F8FAFC;
+  }
+}
+
+/* Tabs & Inputs */
+[data-surface="admin"] .admin-tab-btn {
+  border-radius: 8px;
+  background-color: #F4F4F5;
+  border-color: #E4E4E7;
+  color: #52525B;
+  font-size: 0.8rem;
+  font-weight: 500;
+  min-block-size: 36px;
+}
+
+[data-surface="admin"] .admin-tab-btn[aria-selected="true"],
+[data-surface="admin"] .admin-tab-btn[aria-pressed="true"] {
+  background-color: #09090B;
+  color: #FFFFFF;
+  border-color: #09090B;
+}
+
+[data-surface="admin"] .admin-input,
+[data-surface="admin"] .admin-select,
+[data-surface="admin"] .admin-textarea {
+  background-color: #FFFFFF;
+  border-color: #E4E4E7;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  min-block-size: 40px;
+}
+
+[data-surface="admin"] .admin-info-box,
+[data-surface="admin"] .admin-row-card,
+[data-surface="admin"] .admin-solicitud-row,
+[data-surface="admin"] .admin-queue-row,
+[data-surface="admin"] .admin-bitacora-note-card {
+  background-color: #FAFAFA;
+  border-color: #E4E4E7;
+  border-radius: 10px;
+}
+
+[data-surface="admin"] .admin-dark-bar,
+[data-surface="admin"] .admin-bitacora-submit-bar {
+  background-color: #FAFAFA;
+  color: #09090B;
+  border: 1px solid #E4E4E7;
+  border-left: 3px solid #D4A359;
+  border-radius: 10px;
+}
+
+[data-surface="admin"] .admin-dark-bar .admin-cell-main,
+[data-surface="admin"] .admin-bitacora-submit-bar .admin-cell-main {
+  color: #09090B !important;
+}
+
+[data-surface="admin"] .admin-dark-bar .admin-cell-sub,
+[data-surface="admin"] .admin-bitacora-submit-caption {
+  color: #71717A !important;
+}
+
+[data-surface="admin"] .admin-progress-track {
+  background-color: #E4E4E7;
+}
+
+[data-surface="admin"] .admin-progress-fill {
+  background-color: #2563EB;
+}
+
+[data-surface="admin"] .admin-paper-preview {
+  background-color: #FAFAFA;
+  color: #09090B;
+  border: 1px solid #E4E4E7;
+}
+
+[data-surface="admin"] .admin-paper-sealed {
+  background-color: #EFF6FF;
+  color: #1E3A8A;
+}
+
+[data-surface="admin"] .admin-dialog[open] {
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 14px;
+}
+
+[data-surface="admin"] dialog::backdrop {
+  background-color: rgba(9, 9, 11, 0.55);
+}
+
+/* Nuevos bloques V2 (Club Dropzone, Audit Log, Template Editable, Checklist) */
+.admin-club-dropzone {
+  background-color: #FFFBEB;
+  border: 1px solid #D4A359;
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.admin-club-dropzone-copy {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-audit-item {
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-audit-meta {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #2563EB;
+}
+
+.admin-audit-meta.is-club {
+  color: #B45309;
+}
+
+.admin-audit-text {
+  font-size: 0.84rem;
+  color: #09090B;
+  line-height: 1.45;
+}
+
+.admin-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-check-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  color: #09090B;
+  cursor: pointer;
+}
+
+.admin-check-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #2563EB;
+  cursor: pointer;
+}
+
+.admin-template-card {
+  background-color: #FFFFFF;
+  border: 1px solid #D4A359;
+  border-radius: 12px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-footer-legal-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  color: #71717A;
+}
+
+.admin-footer-legal-strip a {
+  color: #2563EB;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-footer-legal-strip a:hover {
+  text-decoration: underline;
+}
+
+/* Footer Admin: Alto contraste sobre superficie blanca shadcn + identidad Gekko */
+html[data-surface="admin"] .site-footer {
+  content-visibility: visible;
+  overflow-anchor: none;
+}
+
+[data-surface="admin"] .main-nav {
+  gap: clamp(10px, 1.35vw, 22px);
+}
+
+[data-surface="admin"] .admin-card {
+  contain: layout style;
+  overflow-anchor: none;
+}
+
+[data-surface="admin"] .admin-table-wrapper {
+  overflow-anchor: none;
+}
+
+[data-surface="admin"] .site-footer {
+  background-color: #FFFFFF;
+  color: #09090B;
+  border: 1px solid #E4E4E7;
+  border-top: 3px solid #D4A359;
+  border-radius: 14px;
+}
+
+[data-surface="admin"] .site-footer .footer-main-grid {
+  border-bottom-color: #E4E4E7;
+}
+
+[data-surface="admin"] .site-footer .footer-brand-name {
+  color: #1A382B;
+}
+
+[data-surface="admin"] .site-footer .footer-brand-subtitle,
+[data-surface="admin"] .site-footer .footer-col-header {
+  color: #B45309;
+}
+
+[data-surface="admin"] .site-footer .footer-brand-desc,
+[data-surface="admin"] .site-footer .footer-nav-link,
+[data-surface="admin"] .site-footer .footer-text-block,
+[data-surface="admin"] .site-footer .footer-contact-item,
+[data-surface="admin"] .site-footer .footer-contact-link {
+  color: #52525B;
+}
+
+[data-surface="admin"] .site-footer .footer-nav-link:hover,
+[data-surface="admin"] .site-footer .footer-contact-link:hover {
+  color: #2563EB;
+}
+
+[data-surface="admin"] .site-footer .footer-reg-badge {
+  background-color: #DCFCE7;
+  border: 1px solid #BBF7D0;
+}
+
+[data-surface="admin"] .site-footer .footer-brand-tag {
+  color: #166534;
+}
+
+[data-surface="admin"] .site-footer .footer-ghost-btn {
+  background-color: #FFFFFF;
+  color: #09090B;
+  border-color: #E4E4E7;
+}
+
+[data-surface="admin"] .site-footer .footer-ghost-btn:hover {
+  background-color: #F4F4F5;
+  border-color: #2563EB;
+  color: #2563EB;
+}
+
+[data-surface="admin"] .site-footer .footer-copyright,
+[data-surface="admin"] .site-footer .footer-developer-credit {
+  color: #71717A;
+}
+
+[data-surface="admin"] .site-footer .fmc-brand {
+  color: #1A382B;
+}
+
+[data-surface="admin"] .site-footer .fmc-legal {
+  color: #52525B;
+}
+
+[data-surface="admin"] .site-footer .fmc-copy {
+  color: #71717A;
+}
+
+/* Finanzas: Pestaña Evolución & Crecimiento (Gráficos Mensuales y Anuales) */
+.admin-fin-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.admin-fin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #52525B;
+}
+
+.admin-fin-legend-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-fin-legend-dot::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background-color: currentColor;
+}
+
+.admin-fin-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 14px;
+  align-items: end;
+  padding: 18px 14px 12px;
+  border: 1px solid #E4E4E7;
+  border-radius: 10px;
+  background-color: #FAFAFA;
+}
+
+.admin-fin-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.admin-fin-bars {
+  height: 168px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding-block-end: 6px;
+  border-block-end: 1px solid #E4E4E7;
+}
+
+.admin-fin-bar {
+  width: 18px;
+  min-height: 6px;
+  border-radius: 5px 5px 0 0;
+  transition: height 240ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+.admin-fin-bar.is-ingreso {
+  background-color: #16A34A;
+}
+
+.admin-fin-bar.is-egreso {
+  background-color: #EF4444;
+}
+
+.admin-fin-bar.is-neto {
+  background-color: #2563EB;
+}
+
+.admin-fin-bar-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #09090B;
+}
+
+.admin-fin-bar-meta {
+  font-size: 0.7rem;
+  color: #71717A;
+  text-align: center;
+}
+
+.admin-fin-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-fin-breakdown-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-fin-breakdown-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #09090B;
+}
+
+.admin-fin-breakdown-track {
+  height: 8px;
+  width: 100%;
+  background-color: #E4E4E7;
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.admin-fin-breakdown-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: #2563EB;
+}
+
+.admin-fin-breakdown-fill.is-amber {
+  background-color: #D4A359;
+}
+
+.admin-fin-breakdown-fill.is-green {
+  background-color: #16A34A;
+}
+
+.admin-fin-breakdown-fill.is-danger {
+  background-color: #DC2626;
+}
+
+/* Portal Médico: Layout compacto, centralizado y botones alineados */
+[data-surface="admin"] .admin-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+[data-surface="admin"] .admin-card-head {
+  align-items: center;
+}
+
+.medico-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.medico-stat-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.medico-stat-card.is-active-kpi {
+  border-color: #2563EB;
+  background-color: #EFF6FF;
+  box-shadow: inset 0 0 0 1px #2563EB;
+}
+
+.medico-stat-trigger {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+  border-radius: inherit;
+}
+
+.medico-stat-top,
+.medico-stat-val {
+  position: relative;
+  pointer-events: none;
+}
+
+.medico-stat-card .admin-help-wrap {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+
+.medico-stat-trigger:focus-visible {
+  outline: 2px solid #2563EB;
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.medico-stat-card:hover {
+  border-color: #2563EB;
+  background-color: #F8FAFC;
+}
+
+.medico-stat-card.is-featured {
+  border-color: #D4A359;
+}
+
+.medico-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.medico-stat-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #71717A;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+
+.medico-stat-val {
+  font-family: var(--font-geom);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #09090B;
+  line-height: 1.15;
+}
+
+.medico-hce-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.85fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.admin-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.medico-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.medico-stat-card[aria-pressed="true"] {
+  border-color: #2563EB;
+  background-color: #EFF6FF;
+  box-shadow: inset 0 0 0 1px #2563EB;
+}
+
+/* Glosario & Toggletips */
+.admin-help-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-inline-start: 6px;
+}
+
+.admin-help-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 1px solid #D4D4D8;
+  background-color: #F4F4F5;
+  color: #3F3F46;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.admin-help-dot:hover {
+  background-color: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.admin-help-popover[popover] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: min(340px, calc(100vw - 32px));
+  max-inline-size: min(340px, calc(100vw - 32px));
+  height: fit-content;
+  max-block-size: min(70vh, 320px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  inset: 0;
+  margin: auto;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #E4E4E7;
+  background-color: #FFFFFF;
+  color: #09090B;
+  box-shadow: 0 12px 30px rgba(9, 9, 11, 0.16);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: start;
+}
+
+@supports (position-area: block-end) {
+  .admin-help-popover[popover] {
+    inset: auto;
+    margin: 0;
+    margin-block-start: 6px;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+.admin-help-popover strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #1A382B;
+  margin-block-end: 4px;
+}
+
+.admin-glossary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-block-size: 58vh;
+  overflow-y: auto;
+  padding-inline-end: 4px;
+}
+
+/* Calendario Médico (Día / Semana / Mes) */
+.medico-cal-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.medico-cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.medico-cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.medico-cal-title {
+  font-family: var(--font-geom);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #09090B;
+  margin-inline-start: 6px;
+}
+
+.medico-cal-day {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #E4E4E7;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #FFFFFF;
+}
+
+.medico-cal-hour-row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  border-block-end: 1px solid #F4F4F5;
+}
+
+.medico-cal-hour-row:last-child {
+  border-block-end: none;
+}
+
+.medico-cal-hour-lbl {
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #71717A;
+  background-color: #FAFAFA;
+  border-inline-end: 1px solid #E4E4E7;
+}
+
+.medico-cal-hour-slot {
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.medico-cal-empty-slot {
+  appearance: none;
+  border: 1px dashed transparent;
+  background: transparent;
+  color: #A1A1AA;
+  font-size: 0.78rem;
+  text-align: start;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.medico-cal-empty-slot:hover {
+  border-color: #D4D4D8;
+  color: #2563EB;
+  background-color: #F8FAFC;
+}
+
+.medico-cal-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #E4E4E7;
+  border-inline-start-width: 4px;
+}
+
+.medico-cal-event.is-confirmed,
+.medico-cal-chip.is-confirmed,
+.medico-cal-month-pill.is-confirmed {
+  background-color: #EFF6FF;
+  border-color: #BFDBFE;
+  border-inline-start-color: #2563EB;
+  color: #1E3A8A;
+}
+
+.medico-cal-event.is-pending,
+.medico-cal-chip.is-pending,
+.medico-cal-month-pill.is-pending {
+  background-color: #FFFBEB;
+  border-color: #FDE68A;
+  border-inline-start-color: #D4A359;
+  color: #92400E;
+}
+
+.medico-cal-event.is-done,
+.medico-cal-chip.is-done,
+.medico-cal-month-pill.is-done {
+  background-color: #F0FDF4;
+  border-color: #BBF7D0;
+  border-inline-start-color: #16A34A;
+  color: #166534;
+}
+
+.medico-cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid #E4E4E7;
+  border-radius: 10px;
+  overflow: hidden;
+  background-color: #FFFFFF;
+}
+
+.medico-cal-week-col {
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid #E4E4E7;
+  min-block-size: 260px;
+}
+
+.medico-cal-week-col:last-child {
+  border-inline-end: none;
+}
+
+.medico-cal-week-col.is-today .medico-cal-week-head {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.medico-cal-week-head {
+  appearance: none;
+  border: none;
+  border-block-end: 1px solid #E4E4E7;
+  background-color: #FAFAFA;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  font-size: 0.76rem;
+  color: #52525B;
+}
+
+.medico-cal-week-head strong {
+  font-size: 1rem;
+  color: inherit;
+}
+
+.medico-cal-week-body {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.medico-cal-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  border: 1px solid #E4E4E7;
+  border-inline-start-width: 3px;
+  text-decoration: none;
+  font-size: 0.74rem;
+}
+
+.medico-cal-chip span {
+  opacity: 0.85;
+  font-size: 0.68rem;
+}
+
+.medico-cal-add-mini {
+  appearance: none;
+  border: 1px dashed #E4E4E7;
+  background: transparent;
+  color: #A1A1AA;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.medico-cal-add-mini:hover {
+  border-color: #2563EB;
+  color: #2563EB;
+}
+
+.medico-cal-month-wrap {
+  border: 1px solid #E4E4E7;
+  border-radius: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  background-color: #FFFFFF;
+}
+
+.medico-cal-month-headers {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background-color: #F8FAFC;
+  border-block-end: 1px solid #E4E4E7;
+}
+
+.medico-cal-month-headers span {
+  padding: 8px;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #71717A;
+}
+
+.medico-cal-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.medico-cal-month-cell {
+  min-block-size: 112px;
+  padding: 8px;
+  border-inline-end: 1px solid #F4F4F5;
+  border-block-end: 1px solid #F4F4F5;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.medico-cal-month-cell.is-outside {
+  background-color: #FAFAFA;
+  opacity: 0.6;
+}
+
+.medico-cal-month-cell.is-today {
+  background-color: #EFF6FF;
+}
+
+.medico-cal-month-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.medico-cal-day-num {
+  appearance: none;
+  border: none;
+  background: transparent;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #09090B;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.medico-cal-day-num:hover {
+  background-color: #E4E4E7;
+}
+
+.medico-cal-plus-tiny {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #A1A1AA;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.medico-cal-plus-tiny:hover {
+  color: #2563EB;
+}
+
+.medico-cal-month-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.medico-cal-month-pill {
+  display: block;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  border-inline-start-width: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.medico-cal-more {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #2563EB;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+@media (max-width: 1080px) {
+  .admin-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .medico-cal-week {
+    grid-template-columns: 1fr;
+  }
+  .medico-cal-week-col {
+    min-block-size: auto;
+    border-inline-end: none;
+    border-block-end: 1px solid #E4E4E7;
+  }
+  .medico-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .medico-hce-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Escalas EVA longitudinales & Catálogo Cromatográfico en HCE */
+.medico-eva-trend-card {
+  margin-block: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #E4E4E7;
+  background-color: #FAFAFA;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.medico-eva-trend-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.medico-eva-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.medico-eva-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #3F3F46;
+}
+
+.medico-eva-legend-item::before {
+  content: '';
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.medico-eva-legend-item.is-dolor::before {
+  background-color: #D97706;
+}
+
+.medico-eva-legend-item.is-sueno::before {
+  background-color: #16A34A;
+}
+
+.medico-eva-legend-item.is-ansiedad::before {
+  background-color: #2563EB;
+}
+
+.medico-eva-series {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.medico-eva-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.medico-eva-date {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #52525B;
+}
+
+.medico-eva-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.medico-eva-bar-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 8px;
+}
+
+.medico-eva-track {
+  block-size: 7px;
+  border-radius: 999px;
+  background-color: #E4E4E7;
+  overflow: hidden;
+}
+
+.medico-eva-fill {
+  block-size: 100%;
+  border-radius: 999px;
+  transition: width 180ms ease-out;
+}
+
+.medico-eva-fill.is-dolor {
+  background-color: #D97706;
+}
+
+.medico-eva-fill.is-sueno {
+  background-color: #16A34A;
+}
+
+.medico-eva-fill.is-ansiedad {
+  background-color: #2563EB;
+}
+
+.medico-eva-num {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #52525B;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.medico-eva-inputs-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.medico-stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.medico-chem-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.medico-ref-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.medico-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1D4ED8;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.medico-ref-chip-remove {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #1D4ED8;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.medico-ref-chip-remove:hover {
+  color: #DC2626;
+}
+
+@media (max-width: 640px) {
+  .medico-stat-strip {
+    grid-template-columns: 1fr;
+  }
+  .medico-cal-month-headers,
+  .medico-cal-month-grid {
+    min-inline-size: 620px;
+  }
+  .medico-eva-inputs-row {
+    grid-template-columns: 1fr;
+  }
+  .medico-eva-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+/* ==========================================================================
+   Dark Mode Real para Admin Backoffice & Portal Médico ([data-theme="dark"][data-surface="admin"])
+   ========================================================================== */
+:root[data-theme="dark"][data-surface="admin"],
+[data-theme="dark"] [data-surface="admin"] {
+  color-scheme: dark;
+  --bg-page: #0B1016;
+  --bg-card: #121A24;
+  --bg-input: #0E151D;
+  --bg-dark-panel: #121A24;
+  --text-dark-panel: #F1F5F9;
+  --ink: #F1F5F9;
+  --ink-muted: #94A3B8;
+  --border-subtle: #243041;
+  --border-divider: #243041;
+  --accent: #D4A359;
+  --accent-ink: #60A5FA;
+  --accent-hover: #1C2634;
+  --glass-fill: rgba(18, 26, 36, 0.94);
+  --glass-border: #243041;
+  --btn-secondary: #121A24;
+  scrollbar-color: #334155 #0B1016;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-header {
+  background-color: rgba(18, 26, 36, 0.94);
+  border-color: #243041;
+  border-top-color: #D4A359;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-header .logo-wordmark {
+  fill: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .nav-item {
+  color: #CBD5E1;
+}
+
+[data-theme="dark"][data-surface="admin"] .nav-item[aria-current="page"],
+[data-theme="dark"][data-surface="admin"] .nav-item.active {
+  color: #60A5FA;
+}
+
+[data-theme="dark"][data-surface="admin"] .pill-primary {
+  background-color: rgba(212, 163, 89, 0.16);
+  color: #FDE68A;
+  border-color: #D4A359;
+}
+
+[data-theme="dark"][data-surface="admin"] .pill-secondary {
+  background-color: #121A24;
+  border-color: #2D3B4F;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-banner,
+[data-theme="dark"][data-surface="admin"] .admin-card,
+[data-theme="dark"][data-surface="admin"] .admin-card.is-dark,
+[data-theme="dark"][data-surface="admin"] .admin-kpi-card,
+[data-theme="dark"][data-surface="admin"] .medico-stat-card,
+[data-theme="dark"][data-surface="admin"] .medico-cal-day,
+[data-theme="dark"][data-surface="admin"] .medico-cal-week,
+[data-theme="dark"][data-surface="admin"] .medico-cal-month-wrap {
+  background-color: #121A24;
+  border-color: #243041;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-title,
+[data-theme="dark"][data-surface="admin"] .admin-card-title,
+[data-theme="dark"][data-surface="admin"] .admin-card.is-dark .admin-card-title,
+[data-theme="dark"][data-surface="admin"] .admin-kpi-value,
+[data-theme="dark"][data-surface="admin"] .medico-stat-val,
+[data-theme="dark"][data-surface="admin"] .admin-cell-main,
+[data-theme="dark"][data-surface="admin"] .admin-info-val,
+[data-theme="dark"][data-surface="admin"] .admin-label,
+[data-theme="dark"][data-surface="admin"] .medico-cal-title,
+[data-theme="dark"][data-surface="admin"] .medico-cal-day-num,
+[data-theme="dark"][data-surface="admin"] .admin-table th,
+[data-theme="dark"][data-surface="admin"] .admin-table td {
+  color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-subtitle,
+[data-theme="dark"][data-surface="admin"] .admin-kpi-label,
+[data-theme="dark"][data-surface="admin"] .admin-kpi-sub,
+[data-theme="dark"][data-surface="admin"] .medico-stat-lbl,
+[data-theme="dark"][data-surface="admin"] .admin-cell-sub,
+[data-theme="dark"][data-surface="admin"] .admin-info-lbl,
+[data-theme="dark"][data-surface="admin"] .admin-info-sub,
+[data-theme="dark"][data-surface="admin"] .medico-eva-date,
+[data-theme="dark"][data-surface="admin"] .medico-eva-num,
+[data-theme="dark"][data-surface="admin"] .medico-eva-legend-item,
+[data-theme="dark"][data-surface="admin"] .medico-cal-hour-lbl,
+[data-theme="dark"][data-surface="admin"] .medico-cal-month-headers span,
+[data-theme="dark"][data-surface="admin"] .admin-table thead th {
+  color: #94A3B8;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-breadcrumb {
+  color: #60A5FA;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-info-box,
+[data-theme="dark"][data-surface="admin"] .admin-row-card,
+[data-theme="dark"][data-surface="admin"] .admin-solicitud-row,
+[data-theme="dark"][data-surface="admin"] .admin-queue-row,
+[data-theme="dark"][data-surface="admin"] .admin-bitacora-note-card,
+[data-theme="dark"][data-surface="admin"] .medico-eva-trend-card,
+[data-theme="dark"][data-surface="admin"] .admin-empty-state,
+[data-theme="dark"][data-surface="admin"] .admin-paper-preview,
+[data-theme="dark"][data-surface="admin"] .admin-dark-bar,
+[data-theme="dark"][data-surface="admin"] .admin-bitacora-submit-bar,
+[data-theme="dark"][data-surface="admin"] .admin-template-card,
+[data-theme="dark"][data-surface="admin"] .admin-club-dropzone,
+[data-theme="dark"][data-surface="admin"] .admin-footer-legal-strip,
+[data-theme="dark"][data-surface="admin"] .admin-fin-chart-grid,
+[data-theme="dark"][data-surface="admin"] .admin-audit-item {
+  background-color: #0E151D !important;
+  border-color: #243041;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-audit-meta {
+  color: #94A3B8;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-kpi-card.is-featured .admin-kpi-label {
+  color: #FCD34D;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-paper-sealed {
+  background-color: rgba(37, 99, 235, 0.16);
+  color: #93C5FD;
+  border: 1px solid rgba(96, 165, 250, 0.32);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-progress-track {
+  background-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-dark-bar .admin-cell-main,
+[data-theme="dark"][data-surface="admin"] .admin-bitacora-submit-bar .admin-cell-main,
+[data-theme="dark"][data-surface="admin"] .admin-audit-text,
+[data-theme="dark"][data-surface="admin"] .admin-check-item,
+[data-theme="dark"][data-surface="admin"] .admin-empty-title,
+[data-theme="dark"][data-surface="admin"] .admin-fin-bar-label,
+[data-theme="dark"][data-surface="admin"] .admin-fin-breakdown-head,
+[data-theme="dark"][data-surface="admin"] .medico-cal-month-num {
+  color: #F1F5F9 !important;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-fin-legend,
+[data-theme="dark"][data-surface="admin"] .admin-fin-bar-meta,
+[data-theme="dark"][data-surface="admin"] .admin-footer-legal-strip,
+[data-theme="dark"][data-surface="admin"] .medico-cal-week-head {
+  color: #94A3B8;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-footer-legal-strip a {
+  color: #60A5FA;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-fin-bars {
+  border-block-end-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-help-dot {
+  background-color: #1C2634;
+  border-color: #334155;
+  color: #E2E8F0;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-help-popover[popover] {
+  background-color: #121A24;
+  border-color: #2D3B4F;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-help-popover strong {
+  color: #FDE68A;
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-cal-hour-lbl {
+  background-color: #0E151D;
+  border-inline-end-color: #243041;
+  color: #94A3B8;
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-cal-slot-add:hover {
+  background-color: #16202C;
+  border-color: #334155;
+  color: #60A5FA;
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-stat-card:hover {
+  background-color: #16202C;
+  border-color: #3B82F6;
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-stat-card.is-active-kpi {
+  background-color: rgba(37, 99, 235, 0.16);
+  box-shadow: inset 0 0 0 1px #3B82F6;
+}
+
+/* Semántica de tonos KPI con alto contraste en Light & Dark */
+.is-tone-amber { color: #B45309 !important; }
+.is-tone-green { color: #166534 !important; }
+.is-tone-red { color: #DC2626 !important; }
+.is-tone-blue { color: #2563EB !important; }
+
+[data-theme="dark"][data-surface="admin"] .is-tone-amber { color: #FBBF24 !important; }
+[data-theme="dark"][data-surface="admin"] .is-tone-green { color: #4ADE80 !important; }
+[data-theme="dark"][data-surface="admin"] .is-tone-red { color: #F87171 !important; }
+[data-theme="dark"][data-surface="admin"] .is-tone-blue { color: #60A5FA !important; }
+
+[data-theme="dark"][data-surface="admin"] .admin-table-wrapper {
+  background-color: #121A24;
+  border-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-table thead th,
+[data-theme="dark"][data-surface="admin"] .medico-cal-month-headers,
+[data-theme="dark"][data-surface="admin"] .medico-cal-week-head {
+  background-color: #0E151D;
+  border-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-table tbody th,
+[data-theme="dark"][data-surface="admin"] .admin-table tbody td {
+  background-color: #121A24;
+  color: #F1F5F9;
+  border-block-end-color: #1E293B;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-table tbody tr.is-selected-row th,
+[data-theme="dark"][data-surface="admin"] .admin-table tbody tr.is-selected-row td {
+  background-color: rgba(37, 99, 235, 0.18);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-table tbody tr.admin-clickable-row:hover th,
+[data-theme="dark"][data-surface="admin"] .admin-table tbody tr.admin-clickable-row:hover td {
+  background-color: #1A2432;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-kpi-card.is-featured,
+[data-theme="dark"][data-surface="admin"] .admin-kpi-card.is-featured .admin-kpi-value,
+[data-theme="dark"][data-surface="admin"] .medico-stat-card.is-featured .medico-stat-val {
+  color: #F8FAFC;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-btn-amber {
+  background-color: rgba(217, 119, 6, 0.2);
+  color: #FDE68A;
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-btn-amber:hover:not(:disabled) {
+  background-color: rgba(217, 119, 6, 0.32);
+  color: #FEF3C7;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-footer .footer-ghost-btn {
+  background-color: #121A24;
+  color: #F1F5F9;
+  border-color: #2D3B4F;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-footer .footer-ghost-btn:hover {
+  background-color: #1C2634;
+  border-color: #60A5FA;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-table tbody tr,
+[data-theme="dark"][data-surface="admin"] .medico-cal-hour-row,
+[data-theme="dark"][data-surface="admin"] .medico-cal-week-col,
+[data-theme="dark"][data-surface="admin"] .medico-cal-month-cell {
+  border-color: #1E293B;
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-cal-month-cell.is-outside {
+  background-color: #0B1016;
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-cal-month-cell.is-today,
+[data-theme="dark"][data-surface="admin"] .medico-cal-week-col.is-today .medico-cal-week-head {
+  background-color: rgba(37, 99, 235, 0.16);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-input,
+[data-theme="dark"][data-surface="admin"] .admin-select,
+[data-theme="dark"][data-surface="admin"] .admin-textarea {
+  background-color: #0E151D;
+  color: #F1F5F9;
+  border-color: #2D3B4F;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-btn-outline,
+[data-theme="dark"][data-surface="admin"] .admin-btn-ghost-dark {
+  background-color: #0E151D;
+  color: #F1F5F9;
+  border-color: #2D3B4F;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-btn-outline:hover:not(:disabled),
+[data-theme="dark"][data-surface="admin"] .admin-btn-ghost-dark:hover:not(:disabled) {
+  background-color: #1C2634;
+  border-color: #60A5FA;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-btn-dark {
+  background-color: #F1F5F9;
+  color: #0B1016;
+  border-color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-tab-btn {
+  background-color: #0E151D;
+  color: #CBD5E1;
+  border-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-tab-btn[aria-selected="true"],
+[data-theme="dark"][data-surface="admin"] .admin-tab-btn[aria-pressed="true"] {
+  background-color: #2563EB;
+  color: #FFFFFF;
+  border-color: #2563EB;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-dialog[open] {
+  background-color: #121A24;
+  color: #F1F5F9;
+  border: 1px solid #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-pill-green,
+[data-theme="dark"][data-surface="admin"] .admin-tag-green,
+[data-theme="dark"][data-surface="admin"] .admin-tag-success {
+  background-color: rgba(22, 163, 74, 0.2);
+  color: #86EFAC;
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-pill-warn,
+[data-theme="dark"][data-surface="admin"] .admin-pill-gold,
+[data-theme="dark"][data-surface="admin"] .admin-tag-dark-gold {
+  background-color: rgba(217, 119, 6, 0.22);
+  color: #FDE68A;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-pill-blue,
+[data-theme="dark"][data-surface="admin"] .medico-ref-chip {
+  background-color: rgba(37, 99, 235, 0.22);
+  color: #93C5FD;
+  border-color: rgba(96, 165, 250, 0.38);
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-ref-chip-remove {
+  color: #93C5FD;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-pill-danger {
+  background-color: rgba(220, 38, 38, 0.22);
+  color: #FCA5A5;
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-pill-cream {
+  background-color: #1C2634;
+  color: #CBD5E1;
+  border-color: #2D3B4F;
+}
+
+[data-theme="dark"][data-surface="admin"] .medico-eva-track,
+[data-theme="dark"][data-surface="admin"] .admin-fin-breakdown-track {
+  background-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-footer {
+  background-color: #0B1016;
+  border-top-color: #243041;
+  color: #94A3B8;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-footer .footer-brand-name,
+[data-theme="dark"][data-surface="admin"] .site-footer .footer-col-header {
+  color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-footer .footer-nav-link,
+[data-theme="dark"][data-surface="admin"] .site-footer .footer-desc,
+[data-theme="dark"][data-surface="admin"] .site-footer .footer-copyright {
+  color: #94A3B8;
+}
+
+/* ==========================================================================
+   Sidebar Lateral Desktop + Footer Compacto para Admin & Médico (Penpot V2)
+   ========================================================================== */
+.admin-sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 248px;
+  background-color: #FFFFFF;
+  border-inline-end: 1px solid #E4E4E7;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 16px 18px;
+  gap: 18px;
+  z-index: 120;
+  overflow-y: auto;
+}
+
+.admin-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding-block-end: 14px;
+  border-block-end: 1px solid #E4E4E7;
+}
+
+.admin-sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-sidebar-brand .brand-logo-desktop {
+  height: 32px;
+  width: auto;
+}
+
+.admin-sidebar-brand .logo-droplet {
+  fill: #D4A359;
+}
+
+.admin-sidebar-brand .logo-wordmark {
+  fill: #1A382B;
+}
+
+.admin-sidebar-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: #FEF3C7;
+  border: 1px solid #D4A359;
+  color: #92400E;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.admin-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.admin-sidebar-link {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: #3F3F46;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.admin-sidebar-link:hover {
+  background-color: #F4F4F5;
+  color: #09090B;
+}
+
+.admin-sidebar-link.is-active {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #BFDBFE;
+  font-weight: 600;
+}
+
+.admin-sidebar-link.is-subtle {
+  color: #71717A;
+  font-size: 0.82rem;
+}
+
+.admin-sidebar-divider {
+  block-size: 1px;
+  background-color: #E4E4E7;
+  margin-block: 8px;
+}
+
+.admin-sidebar-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-sidebar-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #E4E4E7;
+  background-color: #FAFAFA;
+  color: #52525B;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.admin-sidebar-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-sidebar-tool-btn {
+  flex: 1;
+  min-block-size: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #E4E4E7;
+  background-color: #FFFFFF;
+  color: #09090B;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.admin-sidebar-tool-btn:hover {
+  background-color: #F4F4F5;
+  border-color: #D4D4D8;
+}
+
+.admin-sidebar-tool-btn.is-logout:hover {
+  color: #DC2626;
+  border-color: #FECACA;
+  background-color: #FEF2F2;
+}
+
+.admin-mobile-only-header {
+  display: none !important;
+}
+
+[data-surface="admin"] .site-footer.admin-compact-footer {
+  padding: 14px 28px;
+  margin: 24px 0 0;
+  width: 100%;
+  max-width: none;
+  background-color: transparent;
+  border: 0;
+  border-top: 1px solid #E4E4E7;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.admin-compact-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 1344px;
+  margin-inline: auto;
+  font-size: 0.76rem;
+  color: #71717A;
+}
+
+@media (min-width: 1025px) {
+  [data-surface="admin"] .admin-page {
+    margin-inline-start: 248px;
+    margin-inline-end: 0;
+    width: auto;
+    max-width: none;
+    padding-inline: 28px;
+    margin-block-start: 1.5rem;
+  }
+
+  [data-surface="admin"] .site-footer.admin-compact-footer {
+    margin-inline-start: 248px;
+    margin-inline-end: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+
+@media (max-width: 720px) {
+  [data-surface="admin"] .admin-table tbody th,
+  [data-surface="admin"] .admin-table tbody tr.is-selected-row th {
+    background-color: #F4F4F5;
+    color: #09090B;
+    border-block-end: 1px solid #E4E4E7;
+  }
+
+  [data-surface="admin"] .admin-table tbody th .admin-cell-main {
+    color: #09090B;
+  }
+
+  [data-surface="admin"] .admin-table tbody th .admin-cell-sub {
+    color: #52525B;
+  }
+
+  [data-theme="dark"][data-surface="admin"] .admin-table tbody th,
+  [data-theme="dark"][data-surface="admin"] .admin-table tbody tr.is-selected-row th {
+    background-color: #16202C;
+    color: #F1F5F9;
+    border-block-end-color: #243041;
+  }
+
+  [data-theme="dark"][data-surface="admin"] .admin-table tbody th .admin-cell-main {
+    color: #F8FAFC;
+  }
+
+  [data-theme="dark"][data-surface="admin"] .admin-table tbody th .admin-cell-sub {
+    color: #94A3B8;
+  }
+
+  [data-surface="admin"] .admin-table tbody td {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  [data-surface="admin"] .admin-table tbody td > .admin-cell-sub {
+    flex-basis: 100%;
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 1024px) {
+  .admin-sidebar {
+    display: none;
+  }
+
+  .admin-mobile-only-header {
+    display: flex !important;
+  }
+
+  .admin-mobile-only-header .burger-btn {
+    display: flex !important;
+  }
+}
+
+/* Dark Mode Sidebar & Compact Footer */
+[data-theme="dark"][data-surface="admin"] .admin-sidebar {
+  background-color: #0E151D;
+  border-inline-end-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-top {
+  border-block-end-color: #1E293B;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-brand .logo-wordmark {
+  fill: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-role-badge {
+  background-color: rgba(212, 163, 89, 0.16);
+  border-color: rgba(212, 163, 89, 0.55);
+  color: #FDE68A;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-link {
+  color: #CBD5E1;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-link:hover {
+  background-color: #16202C;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-link.is-active {
+  background-color: rgba(37, 99, 235, 0.22);
+  color: #93C5FD;
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-divider {
+  background-color: #243041;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-note {
+  background-color: #121A24;
+  border-color: #243041;
+  color: #94A3B8;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-tool-btn {
+  background-color: #121A24;
+  border-color: #2D3B4F;
+  color: #F1F5F9;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-tool-btn:hover {
+  background-color: #1C2634;
+  border-color: #60A5FA;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar-tool-btn.is-logout:hover {
+  background-color: rgba(220, 38, 38, 0.18);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #FCA5A5;
+}
+
+[data-theme="dark"][data-surface="admin"] .site-footer.admin-compact-footer {
+  border: 0;
+  border-top: 1px solid #1E293B;
+  border-radius: 0;
+  box-shadow: none;
+  background-color: #0B1016;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-compact-footer-inner {
+  color: #94A3B8;
 }

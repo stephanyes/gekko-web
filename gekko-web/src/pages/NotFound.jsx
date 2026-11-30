@@ -27,7 +27,7 @@ export default function NotFound() {
             <Link to="/geneticas" className="pill-btn pill-secondary">
               Ver Genéticas
             </Link>
-            <Link to="/portal/login" className="pill-btn pill-secondary">
+            <Link to="/portal/login" rel="nofollow" className="pill-btn pill-secondary">
               Portal Socios
             </Link>
           </div>

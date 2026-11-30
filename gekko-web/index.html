@@ -2,7 +2,16 @@
 <html lang="es-AR">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <!--GEKKO_HEAD-->
+    <title>Gekko Club Social • Asociación Civil REPROCANN en CABA</title>
+    <meta
+      name="description"
+      content="Asociación Civil de cultivo colaborativo y fitoterapia estandarizada en CABA bajo Ley Nacional 27.350 y REPROCANN. Trazabilidad analítica por lote y acompañamiento médico exclusivo para socios."
+    />
+    <meta name="robots" content="index, follow" />
+    <!--/GEKKO_HEAD-->
     <script>
       try {
         var savedTheme = localStorage.getItem("gekko-theme");
@@ -21,19 +30,17 @@
       } catch (e) {}
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     />
-    <title>Gekko Club Social • Asociación Civil REPROCANN</title>
     <!-- Restaurador de rutas SPA para GitHub Pages -->
     <script type="text/javascript">
       (function(l) {
         if (l.search[1] === '/' ) {
-          var decoded = l.search.slice(1).split('&').map(function(s) { 
+          var decoded = l.search.slice(1).split('&').map(function(s) {
             return s.replace(/~and~/g, '&')
           }).join('?');
           window.history.replaceState(null, null,
@@ -44,7 +51,7 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--GEKKO_APP--></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

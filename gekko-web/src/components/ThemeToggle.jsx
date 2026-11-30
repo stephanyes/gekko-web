@@ -1,38 +1,31 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useActiveTheme } from '../utils/useActiveTheme';
 
 function getSystemScheme() {
+  if (typeof window === 'undefined') return 'light';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-export default function ThemeToggle() {
-  const [theme, setTheme] = useState(() => {
-    try {
-      const saved = localStorage.getItem('gekko-theme');
-      if (saved === 'light' || saved === 'dark') return saved;
-    } catch {}
-    return getSystemScheme();
-  });
+function applyThemeToDom(nextTheme, savedPreference) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (nextTheme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  if (meta) {
+    meta.content = savedPreference || 'light dark';
+  }
+}
 
-  useEffect(() => {
-    const meta = document.querySelector('meta[name="color-scheme"]');
-    if (theme === 'dark') {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-      document.documentElement.removeAttribute('data-theme');
-    }
-    try {
-      const saved = localStorage.getItem('gekko-theme');
-      if (meta) {
-        meta.content = saved || 'light dark';
-      }
-    } catch {}
-  }, [theme]);
+export default function ThemeToggle() {
+  const theme = useActiveTheme();
 
   useEffect(() => {
     const onStorage = (e) => {
       if (e.key === 'gekko-theme') {
         const next = e.newValue || getSystemScheme();
-        setTheme(next);
+        applyThemeToDom(next, e.newValue);
       }
     };
     window.addEventListener('storage', onStorage);
@@ -42,17 +35,19 @@ export default function ThemeToggle() {
   const toggleTheme = () => {
     const nextTheme = theme === 'dark' ? 'light' : 'dark';
     const sysScheme = getSystemScheme();
-    const meta = document.querySelector('meta[name="color-scheme"]');
+    let savedPreference = null;
     try {
       if (nextTheme === sysScheme) {
         localStorage.removeItem('gekko-theme');
-        if (meta) meta.content = 'light dark';
+        savedPreference = null;
       } else {
         localStorage.setItem('gekko-theme', nextTheme);
-        if (meta) meta.content = nextTheme;
+        savedPreference = nextTheme;
       }
-    } catch {}
-    setTheme(nextTheme);
+    } catch {
+      // Storage unavailable
+    }
+    applyThemeToDom(nextTheme, savedPreference);
   };
 
   return (

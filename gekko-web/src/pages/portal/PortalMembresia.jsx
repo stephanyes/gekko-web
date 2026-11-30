@@ -1,26 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import PortalShell from '../../components/PortalShell';
 import AdminDialog from '../../components/AdminDialog';
 import MobileCardCarousel from '../../components/MobileCardCarousel';
 import { useAdmin } from '../../data/adminContext';
-import { EXTRA_GRAM_PRICE, MEMBERSHIP_PLANS, WELLNESS_PACK } from '../../data/plans';
 
 const MOBILE_TABS = ['CARNET', 'PLAN', 'COBERTURA'];
 
 export default function PortalMembresia() {
   const {
     socioActual,
+    hcePorSocio,
+    membershipPlans,
+    wellnessPack,
+    getExtraGramPriceForSocio,
     solicitudesCambioPlan,
     solicitarCambioPlanSocio,
     actualizarReprocannSocio,
+    actualizarPerfilSocio,
+    simularCuentaNueva,
     notify,
   } = useAdmin();
+
   const [modalOpen, setModalOpen] = useState(false);
   const [planesModalOpen, setPlanesModalOpen] = useState(false);
-  const [nuevoCodigo, setNuevoCodigo] = useState(socioActual.reprocannCodigo);
+  const [perfilModalOpen, setPerfilModalOpen] = useState(false);
+  const [nuevoCodigo, setNuevoCodigo] = useState(socioActual.reprocannCodigo || '');
   const [nuevoArchivo, setNuevoArchivo] = useState('');
+  const reproFileInputRef = useRef(null);
   const [planSeleccionadoNombre, setPlanSeleccionadoNombre] = useState('');
   const [motivoCambio, setMotivoCambio] = useState('');
+  const [perfilForm, setPerfilForm] = useState({
+    telefono: socioActual.telefono || '',
+    email: socioActual.email || '',
+    domicilio: socioActual.domicilio || '',
+    barrio: socioActual.barrio || '',
+    obraSocial: hcePorSocio[socioActual.id]?.obraSocial || '',
+    contactoEmergencia: hcePorSocio[socioActual.id]?.contactoEmergencia || '',
+  });
   const [mobileTab, setMobileTab] = useState('CARNET');
   const [isCompactLayout, setIsCompactLayout] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false,
@@ -33,13 +50,40 @@ export default function PortalMembresia() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const solicitudPendiente = solicitudesCambioPlan.find((r) => r.socioId === socioActual.id);
+  const extraGramPriceSocio = getExtraGramPriceForSocio(socioActual);
+  const tienePlan = !simularCuentaNueva && socioActual.planTopeGramos > 0 && Boolean(socioActual.planNombre);
+  const reprocannVigente =
+    !simularCuentaNueva &&
+    socioActual.reprocannEstado === 'APROBADO' &&
+    Number(socioActual.reprocannDiasRestantes || 0) > 0;
+  const solicitudPendiente = simularCuentaNueva
+    ? null
+    : solicitudesCambioPlan.find((r) => r.socioId === socioActual.id);
 
   const abrirModalPlanes = () => {
-    const primeraOpcion = MEMBERSHIP_PLANS.find((p) => p.nombre !== socioActual.planNombre);
+    const primeraOpcion = membershipPlans.find((p) => p.nombre !== socioActual.planNombre);
     setPlanSeleccionadoNombre(primeraOpcion ? primeraOpcion.nombre : '');
     setMotivoCambio('');
     setPlanesModalOpen(true);
+  };
+
+  const abrirModalPerfil = () => {
+    const hceActual = hcePorSocio[socioActual.id] || {};
+    setPerfilForm({
+      telefono: socioActual.telefono || '',
+      email: socioActual.email || '',
+      domicilio: socioActual.domicilio || '',
+      barrio: socioActual.barrio || '',
+      obraSocial: hceActual.obraSocial || '',
+      contactoEmergencia: hceActual.contactoEmergencia || '',
+    });
+    setPerfilModalOpen(true);
+  };
+
+  const handlePerfilSubmit = (e) => {
+    e.preventDefault();
+    actualizarPerfilSocio(socioActual.id, perfilForm);
+    setPerfilModalOpen(false);
   };
 
   const handleSolicitarCambioSubmit = (e) => {
@@ -58,6 +102,10 @@ export default function PortalMembresia() {
       codigo: nuevoCodigo,
       archivo: nuevoArchivo || `Certificado_Renovado_${socioActual.dni.replace(/\./g, '')}.pdf`,
     });
+    setNuevoArchivo('');
+    if (reproFileInputRef.current) {
+      reproFileInputRef.current.value = '';
+    }
     setModalOpen(false);
   };
 
@@ -80,30 +128,40 @@ export default function PortalMembresia() {
   const coberturasTabla = [
     {
       concepto: 'Flores mensuales',
-      cobertura: `${socioActual.planTopeGramos} g incluidos en tu plan`,
-      logistica: `Excedente: $${EXTRA_GRAM_PRICE.toLocaleString('es-AR')}/g (máx. 40 g por traslado)`,
-      estado: 'Tu Plan Actual',
+      cobertura: tienePlan
+        ? `${socioActual.planTopeGramos} g incluidos en tu plan`
+        : 'Sin plan asignado aún',
+      logistica: `Excedente: $${extraGramPriceSocio.toLocaleString('es-AR')}/g (máx. 40 g por traslado)`,
+      estado: tienePlan ? 'Tu Plan Actual' : 'Pendiente',
     },
     {
-      concepto: 'Pack Bienestar (Derivados)',
+      concepto: wellnessPack.nombre,
       cobertura:
-        socioActual.goterosIncluidos > 0
-          ? `${socioActual.goterosIncluidos} unidad incluida (o $${WELLNESS_PACK.precio.toLocaleString('es-AR')} adicional)`
-          : `Opcional por $${WELLNESS_PACK.precio.toLocaleString('es-AR')} ARS / mes`,
+        tienePlan && socioActual.goterosIncluidos > 0
+          ? `${socioActual.goterosIncluidos} unidad incluida (o $${wellnessPack.precio.toLocaleString('es-AR')} adicional)`
+          : `Opcional por $${wellnessPack.precio.toLocaleString('es-AR')} ARS / mes`,
       logistica: '1 aceite 1:1, 2 cremas o 1 cartucho BHO 1 ml',
-      estado: socioActual.goterosIncluidos > 0 ? 'Incluido' : 'Opcional',
+      estado: tienePlan && socioActual.goterosIncluidos > 0 ? 'Incluido' : 'Opcional',
     },
     {
       concepto: 'Envíos CABA',
-      cobertura: `${socioActual.enviosIncluidos} envíos sin cargo al mes`,
+      cobertura: tienePlan
+        ? `${socioActual.enviosIncluidos} envío(s) sin cargo al mes`
+        : 'Se habilita al asignar membresía',
       logistica: 'Cadetería habilitada con remito QR',
-      estado: 'Verificado',
+      estado: tienePlan ? 'Verificado' : 'Pendiente',
     },
     {
       concepto: 'REPROCANN y carnet',
       cobertura: 'Vinculación ONG + Médico',
       logistica: 'Credencial física CR80 y carnet digital',
-      estado: 'Vigente',
+      estado: reprocannVigente
+        ? 'Vigente'
+        : socioActual.reprocannEstado === 'VENCIDO'
+          ? 'Vencido'
+          : socioActual.reprocannEstado === 'SIN_CARGAR'
+            ? 'Sin cargar'
+            : 'En proceso',
     },
   ];
 
@@ -115,16 +173,30 @@ export default function PortalMembresia() {
     <PortalShell>
       <section className="admin-banner admin-banner-mobile-center">
         <div className="admin-banner-info">
-          <h1 className="admin-title">Mi membresía</h1>
+          <h1 className="admin-title">Mi membresía y perfil</h1>
           <p className="admin-subtitle">
-            Carnet digital, cobertura mensual vigente y certificado REPROCANN.
+            Carnet digital, datos personales editables, cobertura vigente y certificado REPROCANN.
           </p>
         </div>
         <div className="admin-banner-actions">
           <button
             type="button"
-            className="admin-btn admin-btn-gold"
-            onClick={() => setModalOpen(true)}
+            className="admin-btn admin-btn-outline"
+            onClick={abrirModalPerfil}
+          >
+            Editar mis datos
+          </button>
+          <Link to="/portal/documentos" className="admin-btn admin-btn-outline">
+            Contratos
+          </Link>
+          <button
+            type="button"
+            className="admin-btn portal-btn-forest"
+            onClick={() => {
+              setNuevoCodigo(socioActual.reprocannCodigo || '');
+              setNuevoArchivo('');
+              setModalOpen(true);
+            }}
           >
             {isCompactLayout ? 'Actualizar REPROCANN' : 'Renovar Certificado REPROCANN'}
           </button>
@@ -139,7 +211,7 @@ export default function PortalMembresia() {
         >
           {[
             { key: 'CARNET', label: 'Carnet QR' },
-            { key: 'PLAN', label: 'Plan y Cuota' },
+            { key: 'PLAN', label: 'Plan y Datos' },
             { key: 'COBERTURA', label: 'Cobertura' },
           ].map((tab, idx) => {
             const isSelected = mobileTab === tab.key;
@@ -193,7 +265,7 @@ export default function PortalMembresia() {
                 Legajo #{socioActual.id} • DNI {socioActual.dni}
               </span>
               <span style={{ fontSize: '0.86rem', color: '#D4A359', fontWeight: 700 }}>
-                REPROCANN: {socioActual.reprocannCodigo}
+                REPROCANN: {socioActual.reprocannCodigo || 'Sin cargar'}
               </span>
               <span style={{ fontSize: '0.8rem', color: '#A7B8AE' }}>
                 Vence: {socioActual.reprocannVence} ({socioActual.reprocannDiasRestantes} días restantes)
@@ -218,14 +290,20 @@ export default function PortalMembresia() {
             <button
               type="button"
               className="admin-btn admin-btn-ghost-dark admin-btn-sm"
-              onClick={() => notify(`Abriendo ${socioActual.reprocannArchivo}...`)}
+              onClick={() =>
+                notify(
+                  socioActual.reprocannArchivo
+                    ? `Abriendo ${socioActual.reprocannArchivo}...`
+                    : 'Todavía no cargaste un certificado REPROCANN.'
+                )
+              }
             >
               Ver Certificado REPROCANN
             </button>
           </div>
         </section>
 
-        {/* Estado Legal & Cuota Social + Acceso al Pop-up de Cambio de Plan */}
+        {/* Estado Legal, Cuota & Datos de Perfil */}
         <section
           id="membresia-panel-PLAN"
           role={isCompactLayout ? 'tabpanel' : undefined}
@@ -236,7 +314,7 @@ export default function PortalMembresia() {
           <div className="admin-card-head admin-card-head-mobile-center">
             <div>
               <h2 id="cuota-title" className="admin-card-title">
-                Plan y cuota social
+                Plan, cuota y datos de contacto
               </h2>
             </div>
             {solicitudPendiente ? (
@@ -249,7 +327,7 @@ export default function PortalMembresia() {
                 className="admin-btn admin-btn-dark admin-btn-sm"
                 onClick={abrirModalPlanes}
               >
-                Solicitar cambio de plan
+                {tienePlan ? 'Solicitar cambio de plan' : 'Ver planes disponibles'}
               </button>
             )}
           </div>
@@ -257,24 +335,44 @@ export default function PortalMembresia() {
           <div className="admin-subgrid-2">
             <div className="admin-info-box">
               <span className="admin-info-lbl">Plan Asignado</span>
-              <span className="admin-info-val">{socioActual.planNombre}</span>
-              <span className="admin-info-sub">Aporte: ${socioActual.cuotaMonto.toLocaleString('es-AR')} ARS / mes</span>
+              <span className="admin-info-val">{tienePlan ? socioActual.planNombre : 'Sin plan asignado'}</span>
+              <span className="admin-info-sub">
+                {tienePlan
+                  ? `Aporte: $${socioActual.cuotaMonto.toLocaleString('es-AR')} ARS / mes`
+                  : 'Podés consultar los planes disponibles o esperar asignación.'}
+              </span>
             </div>
             <div className="admin-info-box">
-              <span className="admin-info-lbl">Estado Cuota Noviembre</span>
-              <span className="admin-info-val">{socioActual.cuotaEstado}</span>
-              <span className="admin-info-sub">{socioActual.cuotaComprobante}</span>
+              <span className="admin-info-lbl">Estado Cuota Mensual</span>
+              <span className="admin-info-val">
+                {socioActual.cuotaEstado === 'SIN_PLAN'
+                  ? 'Sin plan'
+                  : socioActual.cuotaEstado === 'ABONADO'
+                    ? 'Abonada'
+                    : 'Pendiente'}
+              </span>
+              <span className="admin-info-sub">{socioActual.cuotaComprobante || 'Sin comprobante aún'}</span>
             </div>
             <div className="admin-info-box">
-              <span className="admin-info-lbl">Médico Vinculado</span>
-              <span className="admin-info-val">{socioActual.medico}</span>
-              <span className="admin-info-sub">{socioActual.patologia}</span>
+              <span className="admin-info-lbl">Contacto Registrado</span>
+              <span className="admin-info-val">{socioActual.telefono || 'Sin teléfono'}</span>
+              <span className="admin-info-sub">{socioActual.email || 'Sin email'}</span>
             </div>
             <div className="admin-info-box">
               <span className="admin-info-lbl">Domicilio Habilitado CABA</span>
-              <span className="admin-info-val">{socioActual.domicilio}</span>
-              <span className="admin-info-sub">{socioActual.barrio}</span>
+              <span className="admin-info-val">{socioActual.domicilio || 'Sin domicilio'}</span>
+              <span className="admin-info-sub">{socioActual.barrio || 'CABA'}</span>
             </div>
+          </div>
+
+          <div className="medico-row-actions">
+            <button
+              type="button"
+              className="admin-btn admin-btn-outline admin-btn-sm"
+              onClick={abrirModalPerfil}
+            >
+              Editar teléfono, email o dirección
+            </button>
           </div>
         </section>
       </div>
@@ -326,14 +424,24 @@ export default function PortalMembresia() {
                 <div className="admin-ruta-slide-head">
                   <div className="admin-ruta-slide-top">
                     <span className="admin-ruta-remito-code">{row.concepto}</span>
-                    <span className="admin-pill admin-pill-green">{row.estado}</span>
+                    <span
+                      className={`admin-pill ${
+                        row.estado === 'Vencido'
+                          ? 'admin-pill-danger'
+                          : row.estado === 'Pendiente' || row.estado === 'En proceso' || row.estado === 'Sin cargar'
+                            ? 'admin-pill-warn'
+                            : 'admin-pill-green'
+                      }`}
+                    >
+                      {row.estado}
+                    </span>
                   </div>
                   <span className="admin-cell-main">{row.cobertura}</span>
                 </div>
                 <div className="admin-ruta-slide-body">
                   <div className="admin-ruta-slide-row">
                     <span className="admin-ruta-slide-lbl">Logística / Modalidad</span>
-                    <span className="admin-cell-sub" style={{ color: 'var(--ink)' }}>
+                    <span className="admin-cell-sub" style={{ color: 'var(--p2-ink)' }}>
                       {row.logistica}
                     </span>
                   </div>
@@ -360,7 +468,17 @@ export default function PortalMembresia() {
                     <td data-label="Cobertura">{row.cobertura}</td>
                     <td data-label="Logística">{row.logistica}</td>
                     <td data-label="Estado">
-                      <span className="admin-pill admin-pill-green">{row.estado}</span>
+                      <span
+                        className={`admin-pill ${
+                          row.estado === 'Vencido'
+                            ? 'admin-pill-danger'
+                            : row.estado === 'Pendiente' || row.estado === 'En proceso' || row.estado === 'Sin cargar'
+                              ? 'admin-pill-warn'
+                              : 'admin-pill-green'
+                        }`}
+                      >
+                        {row.estado}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -369,6 +487,103 @@ export default function PortalMembresia() {
           </div>
         )}
       </section>
+
+      {/* Modal Editar Perfil Socio */}
+      <AdminDialog
+        open={perfilModalOpen}
+        onClose={() => setPerfilModalOpen(false)}
+        title="Editar mis datos personales"
+      >
+        <form onSubmit={handlePerfilSubmit} className="admin-form-grid">
+          <div className="admin-field admin-field-full admin-info-box">
+            <span className="admin-info-lbl">Titular validado: {socioActual.nombre} • DNI {socioActual.dni}</span>
+            <span className="admin-info-sub">
+              Nombre legal, DNI y estado REPROCANN solo pueden ser modificados por Administración. Tus datos de contacto y domicilio se actualizan al instante con registro en auditoría.
+            </span>
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="perf-tel" className="admin-label">Teléfono / WhatsApp *</label>
+            <input
+              id="perf-tel"
+              type="text"
+              className="admin-input"
+              required
+              value={perfilForm.telefono}
+              onChange={(e) => setPerfilForm((p) => ({ ...p, telefono: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="perf-email" className="admin-label">Correo electrónico *</label>
+            <input
+              id="perf-email"
+              type="email"
+              className="admin-input"
+              required
+              value={perfilForm.email}
+              onChange={(e) => setPerfilForm((p) => ({ ...p, email: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="perf-dom" className="admin-label">Domicilio de entrega (CABA) *</label>
+            <input
+              id="perf-dom"
+              type="text"
+              className="admin-input"
+              required
+              value={perfilForm.domicilio}
+              onChange={(e) => setPerfilForm((p) => ({ ...p, domicilio: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="perf-barrio" className="admin-label">Barrio *</label>
+            <input
+              id="perf-barrio"
+              type="text"
+              className="admin-input"
+              required
+              value={perfilForm.barrio}
+              onChange={(e) => setPerfilForm((p) => ({ ...p, barrio: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="perf-os" className="admin-label">Obra Social / Prepaga</label>
+            <input
+              id="perf-os"
+              type="text"
+              className="admin-input"
+              placeholder="Ej: OSDE 310"
+              value={perfilForm.obraSocial}
+              onChange={(e) => setPerfilForm((p) => ({ ...p, obraSocial: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="perf-emerg" className="admin-label">Contacto de emergencia</label>
+            <input
+              id="perf-emerg"
+              type="text"
+              className="admin-input"
+              placeholder="Nombre y teléfono"
+              value={perfilForm.contactoEmergencia}
+              onChange={(e) => setPerfilForm((p) => ({ ...p, contactoEmergencia: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-dialog-actions">
+            <button type="button" className="admin-btn admin-btn-outline" onClick={() => setPerfilModalOpen(false)}>
+              Cancelar
+            </button>
+            <button type="submit" className="admin-btn portal-btn-forest">
+              Guardar cambios
+            </button>
+          </div>
+        </form>
+      </AdminDialog>
 
       {/* Modal Renovar REPROCANN */}
       <AdminDialog
@@ -393,24 +608,30 @@ export default function PortalMembresia() {
 
           <div className="admin-field admin-field-full">
             <label htmlFor="renovar-archivo" className="admin-label">
-              Nombre del PDF emitido por Mi Argentina
+              Certificado PDF o imagen emitido por Mi Argentina
             </label>
             <input
+              ref={reproFileInputRef}
               id="renovar-archivo"
-              type="text"
+              type="file"
+              accept=".pdf,image/*"
               className="admin-input"
-              placeholder="Ej: Certificado_REPROCANN_2027.pdf"
-              value={nuevoArchivo}
-              onChange={(e) => setNuevoArchivo(e.target.value)}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                setNuevoArchivo(f ? f.name : '');
+              }}
             />
+            <span className="admin-cell-sub">
+              Tu trámite quedará en estado En proceso hasta validación de Administración o tu profesional médico.
+            </span>
           </div>
 
           <div className="admin-dialog-actions">
             <button type="button" className="admin-btn admin-btn-outline" onClick={() => setModalOpen(false)}>
               Cancelar
             </button>
-            <button type="submit" className="admin-btn admin-btn-gold">
-              Validar
+            <button type="submit" className="admin-btn portal-btn-forest">
+              Enviar a Validación
             </button>
           </div>
         </form>
@@ -426,8 +647,8 @@ export default function PortalMembresia() {
           <div className="admin-field admin-field-full">
             <span className="admin-label">Elegí el plan al que querés pasar</span>
             <div className="portal-plan-list" role="radiogroup" aria-label="Planes disponibles">
-              {MEMBERSHIP_PLANS.map((plan) => {
-                const esActual = socioActual.planNombre === plan.nombre;
+              {membershipPlans.map((plan) => {
+                const esActual = tienePlan && socioActual.planNombre === plan.nombre;
                 const esSelected = planSeleccionadoNombre === plan.nombre;
                 return (
                   <button
@@ -443,9 +664,9 @@ export default function PortalMembresia() {
                       <span className="admin-cell-main" style={{ color: esSelected ? '#F8F9F6' : undefined }}>
                         {plan.nombre}
                       </span>
-                      <span className="admin-cell-sub" style={{ color: esSelected ? '#A7B8AE' : undefined }}>
-                        ${plan.precioGramo.toLocaleString('es-AR')}/g • {plan.enviosIncluidos} envío(s) CABA sin cargo
-                        {plan.goterosIncluidos > 0 ? ' • 1 derivado' : ''}
+                      <span className="admin-cell-sub" style={{ color: esSelected ? '#CBD5E1' : undefined }}>
+                        ${plan.precioGramo.toLocaleString('es-AR')}/g incluido en plan • {plan.enviosIncluidos} envío(s) CABA
+                        {plan.goterosIncluidos > 0 ? ` • ${plan.goterosIncluidos} derivado` : ''}
                       </span>
                     </div>
                     <span className={`admin-pill ${esActual ? 'admin-pill-green' : 'admin-pill-gold'}`}>
@@ -458,9 +679,9 @@ export default function PortalMembresia() {
           </div>
 
           <div className="admin-field admin-field-full admin-info-box">
-            <span className="admin-info-lbl">{WELLNESS_PACK.nombre} • ${WELLNESS_PACK.precio.toLocaleString('es-AR')}/mes</span>
+            <span className="admin-info-lbl">{wellnessPack.nombre} • ${wellnessPack.precio.toLocaleString('es-AR')}/mes</span>
             <span className="admin-info-sub">
-              Opcional en cualquier plan: 1 aceite medicinal 1:1, 2 cremas (diaria + terapéutica) o 1 cartucho BHO 1 ml. Excedente de flores: ${EXTRA_GRAM_PRICE.toLocaleString('es-AR')}/g (máx. 40 g por traslado).
+              Opcional en cualquier plan: 1 aceite medicinal 1:1, 2 cremas (diaria + terapéutica) o 1 cartucho BHO 1 ml. Excedente fuera de plan: ${extraGramPriceSocio.toLocaleString('es-AR')}/g (máx. 40 g por traslado).
             </span>
           </div>
 
@@ -491,7 +712,7 @@ export default function PortalMembresia() {
             </button>
             <button
               type="submit"
-              className="admin-btn admin-btn-gold"
+              className="admin-btn portal-btn-forest"
               disabled={!planSeleccionadoNombre}
             >
               Enviar Solicitud

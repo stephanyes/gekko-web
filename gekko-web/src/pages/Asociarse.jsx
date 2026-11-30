@@ -1,23 +1,31 @@
 // src/pages/Asociarse.jsx
-import { useState, useEffect } from 'react';
-import { useAdmin } from '../data/adminContext';
+import { useState, useSyncExternalStore } from 'react';
+import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import './Asociarse.css';
 
 const MOBILE_TABS = ['FORMULARIO', 'REQUISITOS'];
+const COMPACT_QUERY = '(max-width: 768px)';
+
+function subscribeCompactLayout(callback) {
+  if (typeof window === 'undefined') return () => {};
+  const mq = window.matchMedia(COMPACT_QUERY);
+  mq.addEventListener('change', callback);
+  return () => mq.removeEventListener('change', callback);
+}
+
+function getCompactLayoutSnapshot() {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia(COMPACT_QUERY).matches;
+}
 
 export default function Asociarse() {
-  const { solicitarAltaPortal } = useAdmin();
+  const admin = useAdminOptional();
   const [mobileTab, setMobileTab] = useState('FORMULARIO');
-  const [isCompactLayout, setIsCompactLayout] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false,
+  const isCompactLayout = useSyncExternalStore(
+    subscribeCompactLayout,
+    getCompactLayoutSnapshot,
+    () => false,
   );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)');
-    const onChange = (e) => setIsCompactLayout(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   const handleTabKeyDown = (e, idx) => {
     let nextIdx = null;
@@ -81,14 +89,19 @@ export default function Asociarse() {
         : 'Sin trámite';
 
     setTimeout(() => {
-      solicitarAltaPortal({
+      const altaPayload = {
         nombre: formData.nombre,
         email: formData.email,
         telefono: telefonoCompleto || 'A confirmar',
         reprocann: reprocannEstado,
         patologia: formData.asunto || formData.consulta,
         origen: 'Web /asociarse',
-      });
+      };
+      if (admin?.solicitarAltaPortal) {
+        admin.solicitarAltaPortal(altaPayload);
+      } else {
+        queuePendingAlta(altaPayload);
+      }
       setStatus('submitted');
       setFormData({
         nombre: '',

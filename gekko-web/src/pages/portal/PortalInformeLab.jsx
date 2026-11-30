@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PortalShell from '../../components/PortalShell';
 import { useAdmin } from '../../data/adminContext';
-import { acortarNombrePdf } from '../../utils/formatters';
+import { acortarNombrePdf, matchesBatchSlug } from '../../utils/formatters';
 
 const MOBILE_TABS = ['ANALITICA', 'SANITARIO', 'PEDIR'];
 
@@ -10,8 +10,43 @@ export default function PortalInformeLab() {
   const { codigo } = useParams();
   const { lotes, socioActual, agregarAlCarrito, notify } = useAdmin();
 
-  const decodedCode = codigo ? decodeURIComponent(codigo) : '';
-  const lote = lotes.find((l) => l.codigo === decodedCode) || lotes[0];
+  const lote = lotes.find((l) => matchesBatchSlug(l.codigo, codigo));
+
+  if (!lote) {
+    return (
+      <PortalShell>
+        <section className="admin-banner">
+          <div className="admin-banner-info">
+            <Link to="/portal/dispensario" className="admin-breadcrumb">
+              ← Volver al Dispensario
+            </Link>
+            <h1 className="admin-title">Lote No Encontrado</h1>
+            <p className="admin-subtitle">
+              No existe un informe cromatográfico registrado para el código #{codigo || 'desconocido'}. Verificá el QR de la etiqueta o consultá el catálogo activo.
+            </p>
+          </div>
+          <div className="admin-banner-actions">
+            <Link to="/portal/dispensario" className="admin-btn portal-btn-forest">
+              Ver Lotes Disponibles →
+            </Link>
+          </div>
+        </section>
+      </PortalShell>
+    );
+  }
+
+  return (
+    <PortalInformeLabInner
+      key={lote.codigo}
+      lote={lote}
+      socioActual={socioActual}
+      agregarAlCarrito={agregarAlCarrito}
+      notify={notify}
+    />
+  );
+}
+
+function PortalInformeLabInner({ lote, socioActual, agregarAlCarrito, notify }) {
 
   const [gramos, setGramos] = useState(lote.unidad === 'g' ? 10 : 1);
   const [mobileTab, setMobileTab] = useState('ANALITICA');
@@ -237,13 +272,12 @@ export default function PortalInformeLab() {
               <div
                 key={row.t}
                 className="admin-row-card is-pill-row"
-                style={{ backgroundColor: '#142820', borderColor: 'rgba(212, 163, 89, 0.2)' }}
               >
                 <div>
-                  <span className="admin-cell-main" style={{ color: '#F8F9F6' }}>
+                  <span className="admin-cell-main">
                     {row.t}
                   </span>
-                  <span className="admin-cell-sub" style={{ color: '#A7B8AE' }}>
+                  <span className="admin-cell-sub">
                     {row.s}
                   </span>
                 </div>
@@ -263,7 +297,7 @@ export default function PortalInformeLab() {
               Incluir {lote.genetica} ({lote.codigo})
             </h2>
             <p className="admin-info-sub">
-              Stock en sede: {lote.stockActualGr} {lote.unidad} • Tu cupo restante: {cupoRestante} g
+              Disponibilidad en sede: Activa • Tu cupo restante: {cupoRestante} g
             </p>
 
             <div className="portal-pouch-row">

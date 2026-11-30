@@ -1,6 +1,8 @@
+import { lazy } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAdmin } from '../data/adminContext';
-import AccesoNoAutorizado from '../pages/AccesoNoAutorizado';
+
+const AccesoNoAutorizado = lazy(() => import('../pages/AccesoNoAutorizado'));
 
 export default function RouteGuard({ allowedRole, loginPath, children }) {
   const { authSession } = useAdmin();
@@ -10,7 +12,11 @@ export default function RouteGuard({ allowedRole, loginPath, children }) {
     return <Navigate to={loginPath} state={{ from: location }} replace />;
   }
 
-  if (allowedRole && authSession.role !== allowedRole) {
+  const allowed = Array.isArray(allowedRole)
+    ? allowedRole.includes(authSession.role)
+    : authSession.role === allowedRole;
+
+  if (allowedRole && !allowed) {
     return <AccesoNoAutorizado requiredRole={allowedRole} currentRole={authSession.role} />;
   }
 

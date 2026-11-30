@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
+import AdminPagination from '../../components/AdminPagination';
 import { useAdmin } from '../../data/adminContext';
+
+const LOGISTICA_PER_PAGE = 5;
 
 const MOBILE_SECTIONS = [
   { id: 'LOGISTICA', tabId: 'tab-logistica', label: 'Entregas' },
@@ -17,6 +20,7 @@ export default function AdminLogistica() {
   );
   const [mobileSection, setMobileSection] = useState('LOGISTICA');
   const [mobileFiltro, setMobileFiltro] = useState('TODOS');
+  const [paginaRuta, setPaginaRuta] = useState(1);
   const [pendingSlideIdx, setPendingSlideIdx] = useState(null);
   const [carouselAnnouncement, setCarouselAnnouncement] = useState('');
 
@@ -37,6 +41,8 @@ export default function AdminLogistica() {
   const pedidoActivo = pedidos.find((p) => p.remito === remitoSeleccionado) || pedidos[0];
   const cuposTotales = 138 + socios.length;
   const pendientesCount = pedidos.filter((p) => p.estado !== 'ENTREGADO').length;
+  const pagRutaSegura = Math.min(paginaRuta, Math.max(1, Math.ceil(pedidos.length / LOGISTICA_PER_PAGE)));
+  const pedidosPaginados = pedidos.slice((pagRutaSegura - 1) * LOGISTICA_PER_PAGE, pagRutaSegura * LOGISTICA_PER_PAGE);
 
   const pedidosCarousel = useMemo(
     () => (mobileFiltro === 'PENDIENTES' ? pedidos.filter((p) => p.estado !== 'ENTREGADO') : pedidos),
@@ -459,19 +465,20 @@ export default function AdminLogistica() {
               )}
             </section>
           ) : (
-            <div tabIndex={0} role="region" aria-labelledby="ruta-caption" className="admin-table-wrapper">
-              <table className="admin-table">
-                <caption id="ruta-caption">Hoja de ruta diaria de envíos CABA</caption>
-                <thead>
-                  <tr>
-                    <th>Remito / Socio</th>
-                    <th>Domicilio Declarado (CABA)</th>
-                    <th>Contenido &amp; Lote</th>
-                    <th>Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pedidos.map((p) => {
+            <>
+              <div tabIndex={0} role="region" aria-labelledby="ruta-caption" className="admin-table-wrapper">
+                <table className="admin-table">
+                  <caption id="ruta-caption">Hoja de ruta diaria de envíos CABA</caption>
+                  <thead>
+                    <tr>
+                      <th>Remito / Socio</th>
+                      <th>Domicilio Declarado (CABA)</th>
+                      <th>Contenido &amp; Lote</th>
+                      <th>Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pedidosPaginados.map((p) => {
                     const isSelected = p.remito === pedidoActivo?.remito;
                     return (
                       <tr
@@ -543,6 +550,14 @@ export default function AdminLogistica() {
                 </tbody>
               </table>
             </div>
+            <AdminPagination
+              totalItems={pedidos.length}
+              pageSize={LOGISTICA_PER_PAGE}
+              currentPage={pagRutaSegura}
+              onPageChange={setPaginaRuta}
+              itemLabel="envíos"
+            />
+            </>
           )}
         </section>
 
@@ -569,7 +584,7 @@ export default function AdminLogistica() {
                 Destinatario: {pedidoActivo.socioNombre} (DNI {pedidoActivo.dni})
               </h3>
               <p className="admin-paper-destination">
-                Destino: {pedidoActivo.domicilio} ({pedidoActivo.barrio}, CABA) • {pedidoActivo.reprocann}
+                Destino: {pedidoActivo.domicilio} ({pedidoActivo.barrio.includes('CABA') ? pedidoActivo.barrio : `${pedidoActivo.barrio}, CABA`}) • {pedidoActivo.reprocann}
               </p>
 
               <div className="admin-paper-sealed">

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../../data/adminContext';
+import { IS_DEMO_MODE } from '../../utils/siteConfig';
 import '../Asociarse.css';
 import './Portal.css';
 
@@ -11,8 +12,8 @@ export default function PortalLogin() {
 
   const [showPass, setShowPass] = useState(false);
   const [loginData, setLoginData] = useState({
-    email: 'martin.gomez@email.com',
-    password: 'GekkoDemo2026',
+    email: IS_DEMO_MODE ? 'martin.gomez@email.com' : '',
+    password: IS_DEMO_MODE ? 'GekkoDemo2026' : '',
   });
 
   const redirectTo = location.state?.from?.pathname || '/portal/resumen';
@@ -132,26 +133,28 @@ export default function PortalLogin() {
                 </div>
               </form>
 
-              <div className="portal-demo-strip">
-                <span className="form-label">Acceso rápido demo (prototipo):</span>
-                <div className="portal-demo-actions">
-                  {socios.slice(0, 2).map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`admin-btn admin-btn-sm ${
-                        socioActivoId === s.id ? 'admin-btn-dark' : 'admin-btn-outline'
-                      }`}
-                      onClick={() => {
-                        loginSocio(s.id);
-                        navigate(redirectTo, { replace: true });
-                      }}
-                    >
-                      {s.nombre} (#{s.id})
-                    </button>
-                  ))}
+              {IS_DEMO_MODE && (
+                <div className="portal-demo-strip">
+                  <span className="form-label">Acceso rápido demo (prototipo):</span>
+                  <div className="portal-demo-actions">
+                    {socios.slice(0, 2).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        className={`admin-btn admin-btn-sm ${
+                          socioActivoId === s.id ? 'admin-btn-dark' : 'admin-btn-outline'
+                        }`}
+                        onClick={() => {
+                          loginSocio(s.id);
+                          navigate(redirectTo, { replace: true });
+                        }}
+                      >
+                        {s.nombre} (#{s.id})
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </section>
         </div>

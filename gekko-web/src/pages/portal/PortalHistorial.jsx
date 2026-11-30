@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PortalShell from '../../components/PortalShell';
 import AdminDialog from '../../components/AdminDialog';
+import AdminPagination from '../../components/AdminPagination';
 import MobileCardCarousel from '../../components/MobileCardCarousel';
 import { useAdmin } from '../../data/adminContext';
 
+const PEDIDOS_PER_PAGE = 5;
+
 export default function PortalHistorial() {
-  const { socioActual, pedidos, notify } = useAdmin();
+  const { socioActual, pedidos, simularCuentaNueva, notify } = useAdmin();
   const [filtroEstado, setFiltroEstado] = useState('TODOS');
+  const [paginaActual, setPaginaActual] = useState(1);
   const [remitoModal, setRemitoModal] = useState(null);
   const [isCompactLayout, setIsCompactLayout] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false,
@@ -20,11 +24,12 @@ export default function PortalHistorial() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const pedidosSocio = pedidos.filter((p) => p.socioId === socioActual.id);
+  const pedidosSocio = simularCuentaNueva ? [] : pedidos.filter((p) => p.socioId === socioActual.id);
+  const dispensacionesSocio = simularCuentaNueva ? [] : socioActual.dispensaciones || [];
   const historialBase = [
     ...pedidosSocio.map((p) => ({
       remito: p.remito,
-      fecha: '18 Nov 2026',
+      fecha: p.fecha || 'Hoy',
       detalle: p.contenido,
       entrega: p.domicilio,
       franja: p.franja,
@@ -32,7 +37,7 @@ export default function PortalHistorial() {
       precinto: p.precinto,
       estado: p.estado,
     })),
-    ...socioActual.dispensaciones
+    ...dispensacionesSocio
       .filter((d) => !pedidosSocio.some((p) => p.remito === d.remito))
       .map((d) => ({
         remito: d.remito,
@@ -51,6 +56,13 @@ export default function PortalHistorial() {
     if (filtroEstado === 'ACTIVOS') return item.estado !== 'ENTREGADO';
     return item.estado === filtroEstado;
   });
+
+  const totalPages = Math.max(1, Math.ceil(historialUnificado.length / PEDIDOS_PER_PAGE));
+  const paginaSegura = Math.min(paginaActual, totalPages);
+  const historialPaginado = historialUnificado.slice(
+    (paginaSegura - 1) * PEDIDOS_PER_PAGE,
+    paginaSegura * PEDIDOS_PER_PAGE
+  );
 
   const estadoPillClass = (estado) =>
     estado === 'ENTREGADO'
@@ -104,7 +116,10 @@ export default function PortalHistorial() {
                   type="button"
                   className="admin-tab-btn"
                   aria-pressed={filtroEstado === tab.id}
-                  onClick={() => setFiltroEstado(tab.id)}
+                  onClick={() => {
+                    setFiltroEstado(tab.id);
+                    setPaginaActual(1);
+                  }}
                 >
                   {tab.label}
                 </button>
@@ -138,7 +153,10 @@ export default function PortalHistorial() {
                     type="button"
                     className="admin-ruta-filter-btn"
                     aria-pressed={filtroEstado === tab.id}
-                    onClick={() => setFiltroEstado(tab.id)}
+                    onClick={() => {
+                    setFiltroEstado(tab.id);
+                    setPaginaActual(1);
+                  }}
                   >
                     {tab.label}
                   </button>
@@ -187,65 +205,75 @@ export default function PortalHistorial() {
             )}
           />
         ) : (
-          <div tabIndex={0} role="region" aria-labelledby="hist-caption" className="admin-table-wrapper">
-            <table className="admin-table">
-              <caption id="hist-caption">Historial de pedidos y remitos del socio</caption>
-              <thead>
-                <tr>
-                  <th>Remito / Fecha</th>
-                  <th>Variedad &amp; Lote</th>
-                  <th>Entrega</th>
-                  <th>Franja</th>
-                  <th>Estado</th>
-                  <th>Comprobante</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historialUnificado.length === 0 ? (
+          <>
+            <div tabIndex={0} role="region" aria-labelledby="hist-caption" className="admin-table-wrapper">
+              <table className="admin-table">
+                <caption id="hist-caption">Historial de pedidos y remitos del socio</caption>
+                <thead>
                   <tr>
-                    <td colSpan={6}>No hay pedidos registrados bajo este filtro.</td>
+                    <th>Remito / Fecha</th>
+                    <th>Variedad &amp; Lote</th>
+                    <th>Entrega</th>
+                    <th>Franja</th>
+                    <th>Estado</th>
+                    <th>Comprobante</th>
                   </tr>
-                ) : (
-                  historialUnificado.map((item) => (
-                    <tr key={item.remito}>
-                      <th scope="row">
-                        <span className="admin-cell-main">{item.remito}</span>
-                        <span className="admin-cell-sub">{item.fecha}</span>
-                      </th>
-                      <td data-label="Variedad & Lote">
-                        <div>
-                          <span className="admin-cell-main">{item.detalle}</span>
-                          <span className="admin-cell-sub">
-                            Lote {item.lote} • Precinto {item.precinto}
-                          </span>
-                        </div>
-                      </td>
-                      <td data-label="Entrega">
-                        <span className="admin-cell-sub">{item.entrega}</span>
-                      </td>
-                      <td data-label="Franja">
-                        <span className="admin-cell-sub">{item.franja}</span>
-                      </td>
-                      <td data-label="Estado">
-                        <span className={`admin-pill ${estadoPillClass(item.estado)}`}>
-                          {item.estado}
-                        </span>
-                      </td>
-                      <td data-label="Comprobante">
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-dark admin-btn-sm"
-                          onClick={() => setRemitoModal(item)}
-                        >
-                          Ver Remito QR
-                        </button>
-                      </td>
+                </thead>
+                <tbody>
+                  {historialPaginado.length === 0 ? (
+                    <tr>
+                      <td colSpan={6}>No hay pedidos registrados bajo este filtro.</td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    historialPaginado.map((item) => (
+                      <tr key={item.remito}>
+                        <th scope="row">
+                          <span className="admin-cell-main">{item.remito}</span>
+                          <span className="admin-cell-sub">{item.fecha}</span>
+                        </th>
+                        <td data-label="Variedad & Lote">
+                          <div>
+                            <span className="admin-cell-main">{item.detalle}</span>
+                            <span className="admin-cell-sub">
+                              Lote {item.lote} • Precinto {item.precinto}
+                            </span>
+                          </div>
+                        </td>
+                        <td data-label="Entrega">
+                          <span className="admin-cell-sub">{item.entrega}</span>
+                        </td>
+                        <td data-label="Franja">
+                          <span className="admin-cell-sub">{item.franja}</span>
+                        </td>
+                        <td data-label="Estado">
+                          <span className={`admin-pill ${estadoPillClass(item.estado)}`}>
+                            {item.estado}
+                          </span>
+                        </td>
+                        <td data-label="Comprobante">
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-dark admin-btn-sm"
+                            onClick={() => setRemitoModal(item)}
+                          >
+                            Ver Remito QR
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <AdminPagination
+              totalItems={historialUnificado.length}
+              pageSize={PEDIDOS_PER_PAGE}
+              currentPage={paginaSegura}
+              onPageChange={setPaginaActual}
+              itemLabel="pedidos"
+            />
+          </>
         )}
       </section>
 

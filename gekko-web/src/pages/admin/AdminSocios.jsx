@@ -2,9 +2,10 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
 import AdminDialog from '../../components/AdminDialog';
+import AdminPagination from '../../components/AdminPagination';
 import MobileCardCarousel from '../../components/MobileCardCarousel';
+import { GlossaryHint } from '../../components/AdminGlossary';
 import { useAdmin } from '../../data/adminContext';
-import { MEMBERSHIP_PLANS } from '../../data/plans';
 
 const MOBILE_TABS = [
   { id: 'PADRON', tabId: 'tab-socios-padron' },
@@ -12,16 +13,20 @@ const MOBILE_TABS = [
   { id: 'INDICADORES', tabId: 'tab-socios-indicadores' },
 ];
 
-const SOCIOS_PER_PAGE = 10;
+const SOCIOS_PER_PAGE = 5;
 
 export default function AdminSocios() {
   const {
     socios,
     solicitudesAlta,
     solicitudesCambioPlan,
+    contratosDelegaciones,
+    getSemaforoSocio,
     aprobarSolicitud,
+    actualizarEstadoSolicitud,
     resolverSolicitudCambioPlan,
     agregarSocioManual,
+    membershipPlans,
     notify,
   } = useAdmin();
   const [busqueda, setBusqueda] = useState('');
@@ -38,6 +43,11 @@ export default function AdminSocios() {
   const [nuevoSocio, setNuevoSocio] = useState({
     nombre: '',
     dni: '',
+    cuil: '',
+    estadoCivil: '',
+    profesion: '',
+    accesoWeb: 'CON_CUENTA_WEB',
+    contactoAsistido: '',
     email: '',
     telefono: '',
     barrio: 'Palermo, CABA',
@@ -53,9 +63,11 @@ export default function AdminSocios() {
     return () => mql.removeEventListener('change', onChange);
   }, []);
 
-  const cuposOcupados = 138 + socios.length; // Base 138 + lista visible -> 142/150 inicial
+  const semaforoActivos = socios.filter((s) => getSemaforoSocio(s.id) === 'ACTIVO').length;
+  const semaforoPendientes = socios.filter((s) => getSemaforoSocio(s.id) === 'PENDIENTE').length;
+  const semaforoBloqueados = socios.filter((s) => getSemaforoSocio(s.id) === 'BLOQUEADO').length;
+  const sinCuentaWebCount = socios.filter((s) => s.accesoWeb === 'SIN_CUENTA_WEB').length;
   const porVencerCount = socios.filter((s) => s.reprocannDiasRestantes <= 30).length;
-  const cuotasAlDiaCount = socios.filter((s) => s.cuotaEstado === 'ABONADO').length;
   const solicitudesTotal = solicitudesAlta.length + solicitudesCambioPlan.length;
 
   const sociosFiltrados = socios.filter((s) => {
@@ -64,12 +76,17 @@ export default function AdminSocios() {
       !q ||
       s.nombre.toLowerCase().includes(q) ||
       s.dni.includes(q) ||
+      (s.cuil && s.cuil.includes(q)) ||
       s.id.toLowerCase().includes(q) ||
-      s.reprocannCodigo.toLowerCase().includes(q);
+      (s.reprocannCodigo || '').toLowerCase().includes(q);
     if (!matchText) return false;
+    const sem = getSemaforoSocio(s.id);
+    if (filtroEstado === 'SEM_ACTIVO') return sem === 'ACTIVO';
+    if (filtroEstado === 'SEM_PENDIENTE') return sem === 'PENDIENTE';
+    if (filtroEstado === 'SEM_BLOQUEADO') return sem === 'BLOQUEADO';
+    if (filtroEstado === 'SIN_WEB') return s.accesoWeb === 'SIN_CUENTA_WEB';
     if (filtroEstado === 'POR_VENCER') return s.reprocannDiasRestantes <= 30;
     if (filtroEstado === 'PENDIENTE') return s.cuotaEstado !== 'ABONADO';
-    if (filtroEstado === 'ACTIVO') return s.estado === 'ACTIVO';
     return true;
   });
 
@@ -118,6 +135,11 @@ export default function AdminSocios() {
     setNuevoSocio({
       nombre: '',
       dni: '',
+      cuil: '',
+      estadoCivil: '',
+      profesion: '',
+      accesoWeb: 'CON_CUENTA_WEB',
+      contactoAsistido: '',
       email: '',
       telefono: '',
       barrio: 'Palermo, CABA',
@@ -139,18 +161,21 @@ export default function AdminSocios() {
       {/* Banner Superior */}
       <section className="admin-banner">
         <div className="admin-banner-info">
-          <h1 className="admin-title">Socios &amp; Altas</h1>
+          <h1 className="admin-title">Padrón de Pacientes y Semáforos</h1>
           <p className="admin-subtitle">
-            Control de cupos Ley 27.350 (tope 150 pacientes), REPROCANN y aportes mensuales.
+            Estado calculado automáticamente según documentación legal, vencimientos REPROCANN y solicitudes de /asociarse.
           </p>
         </div>
         <div className="admin-banner-actions">
+          <Link to="/admin/reprocann" className="admin-btn admin-btn-amber">
+            Vencimientos REPROCANN ({porVencerCount})
+          </Link>
           <button
             type="button"
-            className="admin-btn admin-btn-gold"
+            className="admin-btn admin-btn-primary"
             onClick={() => setAltaModalOpen(true)}
           >
-            + Cargar Alta Manual de Socio
+            + Alta Paciente Manual
           </button>
         </div>
       </section>
@@ -191,44 +216,46 @@ export default function AdminSocios() {
         tabIndex={isCompactLayout && mobileSection === 'INDICADORES' ? 0 : undefined}
         hidden={isCompactLayout && mobileSection !== 'INDICADORES'}
       >
+        <article className="admin-kpi-card">
+          <div className="admin-kpi-top">
+            <span className="admin-kpi-label">Activos (Semáforo OK)</span>
+            <span className="admin-pill admin-pill-green">Contrato + Del. ✔</span>
+          </div>
+          <div className="admin-kpi-value" style={{ color: '#16A34A' }}>
+            {semaforoActivos} / {socios.length}
+          </div>
+          <p className="admin-kpi-sub">Documentación asociativa completa y firmada</p>
+        </article>
+
         <article className="admin-kpi-card is-featured">
           <div className="admin-kpi-top">
-            <span className="admin-kpi-label">Cupos ONG Ley 27.350</span>
-            <span className="admin-pill admin-pill-green">
-              ● {((cuposOcupados / 150) * 100).toFixed(1)}% Ocupación
-            </span>
+            <span className="admin-kpi-label">Pendientes (Falta doc.)</span>
+            <span className="admin-pill admin-pill-warn">Seguimiento</span>
           </div>
-          <div className="admin-kpi-value">{cuposOcupados} / 150 Socios</div>
-          <p className="admin-kpi-sub">{150 - cuposOcupados} cupos disponibles para nuevas altas</p>
+          <div className="admin-kpi-value">{semaforoPendientes}</div>
+          <p className="admin-kpi-sub">Falta contrato o delegación firmada</p>
         </article>
 
         <article className="admin-kpi-card">
           <div className="admin-kpi-top">
-            <span className="admin-kpi-label">Solicitudes de Alta Web</span>
-            <span className="admin-pill admin-pill-cream">● {solicitudesAlta.length} Pendientes</span>
+            <span className="admin-kpi-label">Bloqueados (Sin docs)</span>
+            <span className="admin-pill admin-pill-danger">Sin firma</span>
           </div>
-          <div className="admin-kpi-value">{solicitudesAlta.length} Por Revisar</div>
-          <p className="admin-kpi-sub">Nuevas desde /asociarse y Portal Socios</p>
+          <div className="admin-kpi-value" style={{ color: '#DC2626' }}>
+            {semaforoBloqueados}
+          </div>
+          <p className="admin-kpi-sub">Sin contrato ni delegación cargados</p>
         </article>
 
         <article className="admin-kpi-card">
           <div className="admin-kpi-top">
-            <span className="admin-kpi-label">Cuotas Sociales (Nov)</span>
-            <span className="admin-pill admin-pill-green">✔ Conciliado</span>
+            <span className="admin-kpi-label">Solicitudes /asociarse</span>
+            <span className="admin-pill admin-pill-blue">Nuevas: {solicitudesAlta.length}</span>
           </div>
-          <div className="admin-kpi-value">
-            {cuotasAlDiaCount} Al Día / {socios.length - cuotasAlDiaCount} Pend.
+          <div className="admin-kpi-value" style={{ color: '#2563EB' }}>
+            {solicitudesAlta.length}
           </div>
-          <p className="admin-kpi-sub">Sostenimiento mensual de cultivo cubierto</p>
-        </article>
-
-        <article className="admin-kpi-card">
-          <div className="admin-kpi-top">
-            <span className="admin-kpi-label">Alertas REPROCANN</span>
-            <span className="admin-pill admin-pill-gold">● Avisar Socios</span>
-          </div>
-          <div className="admin-kpi-value">{porVencerCount} Por Vencer</div>
-          <p className="admin-kpi-sub">Vencen en menos de 30 días (Renovar)</p>
+          <p className="admin-kpi-sub">REPROCANN ≤ 30d en club: {porVencerCount}</p>
         </article>
       </section>
 
@@ -305,7 +332,7 @@ export default function AdminSocios() {
                       setPlanPorSolicitud((prev) => ({ ...prev, [sol.id]: e.target.value }))
                     }
                   >
-                    {MEMBERSHIP_PLANS.map((pl) => (
+                    {membershipPlans.map((pl) => (
                       <option key={pl.id} value={pl.nombre}>
                         {pl.nombre} (${pl.precio.toLocaleString('es-AR')})
                       </option>
@@ -343,6 +370,7 @@ export default function AdminSocios() {
                 </span>
                 <span className="admin-cell-sub">
                   {sol.email} • Cel: {sol.telefono} • {sol.barrio} • {sol.hace}
+                  {sol.cuil ? ` • CUIL ${sol.cuil}` : ''}
                 </span>
               </div>
               <div>
@@ -352,19 +380,30 @@ export default function AdminSocios() {
                 </span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                <select
+                  aria-label={`Estado de solicitud ${sol.id}`}
+                  className="admin-select"
+                  style={{ width: 'auto', minBlockSize: 34, padding: '4px 10px', fontSize: '0.78rem' }}
+                  value={sol.estado || 'NUEVA'}
+                  onChange={(e) => actualizarEstadoSolicitud(sol.id, e.target.value)}
+                >
+                  <option value="NUEVA">Nueva</option>
+                  <option value="EN_PROCESO">En proceso</option>
+                  <option value="COMPLETADA">Completada</option>
+                </select>
                 <label className="admin-label" htmlFor={`plan-${sol.id}`} style={{ marginInlineEnd: 4 }}>
                   Plan:
                 </label>
                 <select
                   id={`plan-${sol.id}`}
                   className="admin-select"
-                  style={{ width: 'auto', minBlockSize: 36, padding: '6px 12px', fontSize: '0.82rem' }}
+                  style={{ width: 'auto', minBlockSize: 34, padding: '4px 10px', fontSize: '0.78rem' }}
                   value={planPorSolicitud[sol.id] || sol.planSugerido}
                   onChange={(e) =>
                     setPlanPorSolicitud((prev) => ({ ...prev, [sol.id]: e.target.value }))
                   }
                 >
-                  {MEMBERSHIP_PLANS.map((pl) => (
+                  {membershipPlans.map((pl) => (
                     <option key={pl.id} value={pl.nombre}>
                       {pl.nombre} (${pl.precio.toLocaleString('es-AR')})
                     </option>
@@ -372,7 +411,7 @@ export default function AdminSocios() {
                 </select>
                 <button
                   type="button"
-                  className="admin-btn admin-btn-dark admin-btn-sm"
+                  className="admin-btn admin-btn-primary admin-btn-sm"
                   onClick={() =>
                     aprobarSolicitud(sol.id, planPorSolicitud[sol.id] || sol.planSugerido)
                   }
@@ -547,9 +586,10 @@ export default function AdminSocios() {
                 <div className="admin-tabs" role="group" aria-label="Filtrar padrón por estado">
                   {[
                     { id: 'TODOS', label: `Todos (${socios.length})` },
-                    { id: 'ACTIVO', label: 'Activos' },
-                    { id: 'POR_VENCER', label: `REPROCANN < 30d (${porVencerCount})` },
-                    { id: 'PENDIENTE', label: 'Cuota Pendiente' },
+                    { id: 'SEM_ACTIVO', label: `Activos (${semaforoActivos})` },
+                    { id: 'SEM_PENDIENTE', label: `Pendientes (${semaforoPendientes})` },
+                    { id: 'SEM_BLOQUEADO', label: `Bloqueados (${semaforoBloqueados})` },
+                    { id: 'POR_VENCER', label: `REPROCANN ≤ 30d (${porVencerCount})` },
                   ].map((tab) => (
                     <button
                       key={tab.id}
@@ -630,9 +670,11 @@ export default function AdminSocios() {
               <div className="admin-tabs" role="group" aria-label="Filtrar padrón por estado">
                 {[
                   { id: 'TODOS', label: `Todos (${socios.length})` },
-                  { id: 'ACTIVO', label: 'Activos' },
-                  { id: 'POR_VENCER', label: `REPROCANN < 30d (${porVencerCount})` },
-                  { id: 'PENDIENTE', label: 'Cuota Pendiente' },
+                  { id: 'SEM_ACTIVO', label: `Activos (${semaforoActivos})` },
+                  { id: 'SEM_PENDIENTE', label: `Pendientes (${semaforoPendientes})` },
+                  { id: 'SEM_BLOQUEADO', label: `Bloqueados (${semaforoBloqueados})` },
+                  { id: 'SIN_WEB', label: `Sin cuenta web (${sinCuentaWebCount})` },
+                  { id: 'POR_VENCER', label: `REPROCANN ≤ 30d (${porVencerCount})` },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -688,10 +730,13 @@ export default function AdminSocios() {
               <caption id="padron-caption">Padrón completo de socios vinculados bajo Ley 27.350</caption>
               <thead>
                 <tr>
-                  <th>Socio / Legajo</th>
+                  <th>Paciente / CUIL (Opc.)</th>
+                  <th>
+                    Semáforo Legal
+                    <GlossaryHint termKey="SEMAFORO" />
+                  </th>
+                  <th>Contrato / Delegación</th>
                   <th>REPROCANN &amp; Vigencia</th>
-                  <th>Membresía &amp; Cupo Mes</th>
-                  <th>Cuota Noviembre</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -701,89 +746,82 @@ export default function AdminSocios() {
                     <td colSpan={5}>No se encontraron socios con ese filtro.</td>
                   </tr>
                 ) : (
-                  sociosPaginados.map((s) => (
+                  sociosPaginados.map((s) => {
+                    const sem = getSemaforoSocio(s.id);
+                    const semCls =
+                      sem === 'ACTIVO'
+                        ? 'admin-pill-green'
+                        : sem === 'PENDIENTE'
+                        ? 'admin-pill-warn'
+                        : 'admin-pill-danger';
+                    const docsSocio = contratosDelegaciones.filter((d) => d.socioId === s.id);
+                    const ctr = docsSocio.find((d) => d.tipo === 'CONTRATO_ASOCIATIVO');
+                    const del = docsSocio.find((d) => d.tipo === 'DELEGACION_CULTIVO');
+                    return (
                   <tr key={s.id}>
                     <th scope="row">
-                      <span className="admin-cell-main">
+                      <span className="admin-cell-main" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                         {s.nombre} • #{s.id}
+                        {s.accesoWeb === 'SIN_CUENTA_WEB' && (
+                          <span className="admin-pill admin-pill-cream">Sin cuenta web</span>
+                        )}
                       </span>
                       <span className="admin-cell-sub">
-                        DNI {s.dni} • {s.barrio}
+                        DNI {s.dni}{s.cuil ? ` • CUIL ${s.cuil}` : ''} • {s.barrio}
                       </span>
                     </th>
+                    <td data-label="Semáforo Legal">
+                      <span className={`admin-pill ${semCls}`}>{sem}</span>
+                    </td>
+                    <td data-label="Contrato / Delegación">
+                      <div>
+                        <span className="admin-cell-main">
+                          Ctr: {ctr ? ctr.estado : 'Falta'} • Del: {del ? del.estado : 'Falta'}
+                        </span>
+                        <span className="admin-cell-sub">
+                          {s.planNombre || 'Sin plan asignado'} •{' '}
+                          {s.cuotaEstado === 'ABONADO'
+                            ? 'Cuota OK'
+                            : s.cuotaEstado === 'SIN_PLAN'
+                            ? 'Sin plan'
+                            : 'Cuota Pend.'}
+                        </span>
+                      </div>
+                    </td>
                     <td data-label="REPROCANN">
                       <div>
-                        <span className="admin-cell-main">{s.reprocannCodigo}</span>
+                        <span className="admin-cell-main">{s.reprocannCodigo || 'Sin cargar'}</span>
                         <span
                           className="admin-cell-sub"
                           style={{
-                            color: s.reprocannDiasRestantes <= 30 ? '#B07824' : undefined,
+                            color: s.reprocannDiasRestantes <= 30 ? 'var(--accent-ink)' : undefined,
                             fontWeight: s.reprocannDiasRestantes <= 30 ? 700 : undefined,
                           }}
                         >
-                          Vence {s.reprocannVence} ({s.reprocannDiasRestantes} días)
+                          {s.reprocannEstado || 'SIN_CARGAR'} • {s.reprocannVence || 'Pendiente'} ({s.reprocannDiasRestantes} d)
                         </span>
                       </div>
-                    </td>
-                    <td data-label="Membresía & Cupo">
-                      <div>
-                        <span className="admin-cell-main">{s.planNombre}</span>
-                        <span className="admin-cell-sub">
-                          {s.cupoUsadoGramos} g de {s.planTopeGramos} g usados
-                        </span>
-                      </div>
-                    </td>
-                    <td data-label="Cuota Social">
-                      <span
-                        className={`admin-pill ${
-                          s.cuotaEstado === 'ABONADO' ? 'admin-pill-green' : 'admin-pill-warn'
-                        }`}
-                      >
-                        {s.cuotaEstado === 'ABONADO' ? '✔ Abonado' : '● Pendiente'}
-                      </span>
                     </td>
                     <td data-label="Acciones">
-                      <Link to={`/admin/socios/${s.id}`} className="admin-btn admin-btn-dark admin-btn-sm">
-                        Ver Ficha &amp; Legajo →
+                      <Link to={`/admin/socios/${s.id}`} className="admin-btn admin-btn-outline admin-btn-sm">
+                        Ver ficha →
                       </Link>
                     </td>
                   </tr>
-                  ))
+                    );
+                  })
                   )}
                 </tbody>
               </table>
             </div>
 
-            <div className="admin-table-pagination" aria-label="Paginación del padrón de socios">
-              <span className="admin-cell-sub" style={{ margin: 0 }}>
-                {sociosFiltrados.length === 0
-                  ? 'Sin resultados'
-                  : `Mostrando ${inicioIdx + 1}–${Math.min(inicioIdx + SOCIOS_PER_PAGE, sociosFiltrados.length)} de ${sociosFiltrados.length} socios (${SOCIOS_PER_PAGE} por página)`}
-              </span>
-              <div className="admin-ruta-controls">
-                <button
-                  type="button"
-                  className="admin-ruta-nav-btn"
-                  aria-label="Página anterior"
-                  disabled={paginaSegura <= 1}
-                  onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
-                >
-                  ‹
-                </button>
-                <span className="admin-ruta-counter" aria-live="polite">
-                  {paginaSegura} / {totalPaginas}
-                </span>
-                <button
-                  type="button"
-                  className="admin-ruta-nav-btn"
-                  aria-label="Página siguiente"
-                  disabled={paginaSegura >= totalPaginas}
-                  onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
-                >
-                  ›
-                </button>
-              </div>
-            </div>
+            <AdminPagination
+              totalItems={sociosFiltrados.length}
+              pageSize={SOCIOS_PER_PAGE}
+              currentPage={paginaSegura}
+              onPageChange={setPaginaActual}
+              itemLabel="socios"
+            />
           </>
         )}
       </section>
@@ -843,6 +881,48 @@ export default function AdminSocios() {
           </div>
 
           <div className="admin-field">
+            <label htmlFor="alta-cuil" className="admin-label">
+              CUIL (Opcional)
+            </label>
+            <input
+              id="alta-cuil"
+              type="text"
+              className="admin-input"
+              placeholder="20-37410890-4"
+              value={nuevoSocio.cuil}
+              onChange={(e) => setNuevoSocio((p) => ({ ...p, cuil: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="alta-ecivil" className="admin-label">
+              Estado Civil (Opcional)
+            </label>
+            <input
+              id="alta-ecivil"
+              type="text"
+              className="admin-input"
+              placeholder="Soltero/a, Casado/a..."
+              value={nuevoSocio.estadoCivil}
+              onChange={(e) => setNuevoSocio((p) => ({ ...p, estadoCivil: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="alta-prof" className="admin-label">
+              Profesión (Opcional)
+            </label>
+            <input
+              id="alta-prof"
+              type="text"
+              className="admin-input"
+              placeholder="Profesión u ocupación"
+              value={nuevoSocio.profesion}
+              onChange={(e) => setNuevoSocio((p) => ({ ...p, profesion: e.target.value }))}
+            />
+          </div>
+
+          <div className="admin-field">
             <label htmlFor="alta-barrio" className="admin-label">
               Barrio CABA
             </label>
@@ -866,13 +946,76 @@ export default function AdminSocios() {
               value={nuevoSocio.planNombre}
               onChange={(e) => setNuevoSocio((p) => ({ ...p, planNombre: e.target.value }))}
             >
-              {MEMBERSHIP_PLANS.map((pl) => (
+              {membershipPlans.map((pl) => (
                 <option key={pl.id} value={pl.nombre}>
                   {pl.nombre} (${pl.precio.toLocaleString('es-AR')})
                 </option>
               ))}
             </select>
           </div>
+
+          <div className="admin-field admin-field-full">
+            <label className="admin-check-item">
+              <input
+                type="checkbox"
+                checked={nuevoSocio.accesoWeb === 'SIN_CUENTA_WEB'}
+                onChange={(e) =>
+                  setNuevoSocio((p) => ({
+                    ...p,
+                    accesoWeb: e.target.checked ? 'SIN_CUENTA_WEB' : 'CON_CUENTA_WEB',
+                    email: e.target.checked ? '' : p.email,
+                  }))
+                }
+              />
+              <span>
+                Paciente sin cuenta web (gestión presencial / asistida, ej. jubilados — no requiere email ni login)
+              </span>
+            </label>
+          </div>
+
+          <div className="admin-field">
+            <label htmlFor="alta-tel" className="admin-label">
+              Teléfono / WhatsApp
+            </label>
+            <input
+              id="alta-tel"
+              type="tel"
+              className="admin-input"
+              placeholder="+54 9 11 4520-8812"
+              value={nuevoSocio.telefono}
+              onChange={(e) => setNuevoSocio((p) => ({ ...p, telefono: e.target.value }))}
+            />
+          </div>
+
+          {nuevoSocio.accesoWeb === 'SIN_CUENTA_WEB' ? (
+            <div className="admin-field">
+              <label htmlFor="alta-contacto-asistido" className="admin-label">
+                Familiar / Referente (Opcional)
+              </label>
+              <input
+                id="alta-contacto-asistido"
+                type="text"
+                className="admin-input"
+                placeholder="Ej: Hija Laura (+54 9 11 ...)"
+                value={nuevoSocio.contactoAsistido}
+                onChange={(e) => setNuevoSocio((p) => ({ ...p, contactoAsistido: e.target.value }))}
+              />
+            </div>
+          ) : (
+            <div className="admin-field">
+              <label htmlFor="alta-email" className="admin-label">
+                Email de acceso al Portal (Opcional)
+              </label>
+              <input
+                id="alta-email"
+                type="email"
+                className="admin-input"
+                placeholder="socio@email.com"
+                value={nuevoSocio.email}
+                onChange={(e) => setNuevoSocio((p) => ({ ...p, email: e.target.value }))}
+              />
+            </div>
+          )}
 
           <div className="admin-field admin-field-full">
             <label htmlFor="alta-dom" className="admin-label">

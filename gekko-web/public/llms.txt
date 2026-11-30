@@ -1,0 +1,12 @@
+# Gekko Club Social — Asociación Civil
+
+> Asociación Civil sin fines de lucro en CABA, Argentina, dedicada al cultivo colaborativo y acceso seguro y trazable al cannabis medicinal bajo la Ley Nacional N.° 27.350, el Decreto 883/2020 y el programa REPROCANN. No comercializamos al público general; el acceso es exclusivo para socios registrados y aprobados.
+
+## Páginas públicas principales
+- [Inicio](https://stephanyes.github.io/gekko-web/): Propósito institucional, vitrina botánica, pilares de cultivo sustentable, preguntas frecuentes sobre REPROCANN y canales de contacto.
+- [Genéticas](https://stephanyes.github.io/gekko-web/geneticas): Perfiles de cannabinoides, terpenos y trazabilidad cromatográfica por lote de las variedades cultivadas para socios.
+- [Cultivos](https://stephanyes.github.io/gekko-web/cultivos): Estándares técnicos de salas de vegetación y floración controlada, iluminación LED, nutrición bio-orgánica y curado.
+- [Asociarse](https://stephanyes.github.io/gekko-web/asociarse): Requisitos de admisión, documentación REPROCANN, acompañamiento médico y solicitud de ingreso.
+
+## Áreas privadas (no indexables)
+- Portal de Socios (`/portal/`) y Backoffice Administrativo (`/admin/`) son de acceso restringido exclusivo para miembros vinculados y equipo técnico.

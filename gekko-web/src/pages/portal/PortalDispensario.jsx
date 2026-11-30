@@ -3,12 +3,22 @@ import { Link } from 'react-router-dom';
 import PortalShell from '../../components/PortalShell';
 import MobileCardCarousel from '../../components/MobileCardCarousel';
 import { useAdmin } from '../../data/adminContext';
-import { EXTRA_GRAM_PRICE, MAX_TRANSPORT_GRAMS } from '../../data/plans';
+import { MAX_TRANSPORT_GRAMS } from '../../data/plans';
+import { toBatchSlug } from '../../utils/formatters';
 
 const MOBILE_TABS = ['CATALOGO', 'PEDIDO'];
 
 export default function PortalDispensario() {
-  const { lotes, socioActual, carrito, agregarAlCarrito, quitarDelCarrito, vaciarCarrito } = useAdmin();
+  const {
+    lotes,
+    socioActual,
+    carrito,
+    getExtraGramPriceForSocio,
+    agregarAlCarrito,
+    quitarDelCarrito,
+    vaciarCarrito,
+  } = useAdmin();
+  const extraGramPriceSocio = getExtraGramPriceForSocio(socioActual);
   const [filtro, setFiltro] = useState('TODOS');
   const [busqueda, setBusqueda] = useState('');
   const [cantidades, setCantidades] = useState({});
@@ -116,7 +126,11 @@ export default function PortalDispensario() {
     .reduce((acc, i) => acc + i.gramos, 0);
   const cupoDisponiblePlan = Math.max(0, socioActual.planTopeGramos - socioActual.cupoUsadoGramos);
   const excedenteGramos = Math.max(0, gramosEnCarrito - cupoDisponiblePlan);
-  const excedenteMonto = excedenteGramos * EXTRA_GRAM_PRICE;
+  const excedenteMonto = excedenteGramos * extraGramPriceSocio;
+  const reprocannHabilitado =
+    socioActual.estado === 'ACTIVO' &&
+    socioActual.reprocannEstado === 'APROBADO' &&
+    Number(socioActual.reprocannDiasRestantes || 0) > 0;
 
   const getLoteSlideLabel = useCallback(
     (l, idx, total) => `${idx + 1} de ${total}: ${l.genetica} (${l.codigo})`,
@@ -149,7 +163,7 @@ export default function PortalDispensario() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
             <span className="admin-pill admin-pill-gold">Lote {l.codigo}</span>
             <span className="admin-pill admin-pill-green">
-              Stock: {l.stockActualGr} {l.unidad}
+              Disponible
             </span>
           </div>
 
@@ -192,7 +206,7 @@ export default function PortalDispensario() {
           </button>
 
           <Link
-            to={`/portal/dispensario/lote/${encodeURIComponent(l.codigo)}`}
+            to={`/portal/dispensario/lote/${toBatchSlug(l.codigo)}`}
             className="admin-btn admin-btn-outline admin-btn-sm"
           >
             Ver Informe Cromatográfico →
@@ -208,10 +222,24 @@ export default function PortalDispensario() {
         <div className="admin-banner-info">
           <h1 className="admin-title">Dispensario</h1>
           <p className="admin-subtitle">
-            Incluidos en tu plan: {cupoDisponiblePlan} g • Excedente adicional: ${EXTRA_GRAM_PRICE.toLocaleString('es-AR')}/g • Máx. {MAX_TRANSPORT_GRAMS} g por traslado.
+            Incluidos en tu plan: {cupoDisponiblePlan} g • Excedente adicional: ${extraGramPriceSocio.toLocaleString('es-AR')}/g • Máx. {MAX_TRANSPORT_GRAMS} g por traslado.
           </p>
         </div>
       </section>
+
+      {!reprocannHabilitado && (
+        <div className="portal-alert-banner" role="status">
+          <div>
+            <strong>REPROCANN pendiente de aprobación o membresía pausada</strong>
+            <p className="admin-cell-sub" style={{ color: 'inherit' }}>
+              Podés consultar las genéticas y sus informes de laboratorio, pero el checkout requiere REPROCANN aprobado y vigente.
+            </p>
+          </div>
+          <Link to="/portal/membresia" className="admin-btn admin-btn-outline admin-btn-sm">
+            Ver Mi Membresía →
+          </Link>
+        </div>
+      )}
 
       {isCompactLayout && (
         <div
@@ -423,10 +451,10 @@ export default function PortalDispensario() {
 
           {carrito.length === 0 ? (
             <div className="portal-ticket-empty">
-              <strong style={{ fontSize: '0.92rem', color: '#F8F9F6' }}>
+              <strong style={{ fontSize: '0.92rem', color: 'var(--p2-ink)' }}>
                 Todavía no agregaste variedades
               </strong>
-              <span className="admin-cell-sub" style={{ color: '#A7B8AE' }}>
+              <span className="admin-cell-sub" style={{ color: 'var(--p2-muted)' }}>
                 Elegí una genética del catálogo para sumarla a tu solicitud.
               </span>
             </div>
@@ -435,16 +463,16 @@ export default function PortalDispensario() {
               {carrito.map((item) => (
                 <div key={item.codigo} className="portal-cart-item">
                   <div>
-                    <span className="admin-cell-main" style={{ color: '#F8F9F6' }}>
+                    <span className="admin-cell-main" style={{ color: 'var(--p2-ink)' }}>
                       {item.genetica} • {item.gramos} {item.unidad}
                     </span>
-                    <span className="admin-cell-sub" style={{ color: '#A7B8AE' }}>
+                    <span className="admin-cell-sub" style={{ color: 'var(--p2-muted)' }}>
                       Lote {item.codigo} • {item.tipo}
                     </span>
                   </div>
                   <button
                     type="button"
-                    className="admin-btn admin-btn-ghost-dark admin-btn-sm"
+                    className="admin-btn admin-btn-outline admin-btn-sm"
                     onClick={() => quitarDelCarrito(item.codigo)}
                     aria-label={`Quitar ${item.genetica}`}
                   >

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../../data/adminContext';
+import { IS_DEMO_MODE } from '../../utils/siteConfig';
 import '../Asociarse.css';
 import '../portal/Portal.css';
 
@@ -11,8 +12,8 @@ export default function AdminLogin() {
 
   const [showPass, setShowPass] = useState(false);
   const [formData, setFormData] = useState({
-    email: 'admin@gekkoclub.org',
-    password: 'GekkoAdmin2026',
+    email: IS_DEMO_MODE ? 'admin@gekkoclub.org' : '',
+    password: IS_DEMO_MODE ? 'GekkoAdmin2026' : '',
   });
 
   const redirectTo = location.state?.from?.pathname || '/admin';
@@ -113,24 +114,29 @@ export default function AdminLogin() {
                 </div>
               </form>
 
-              <div className="portal-demo-strip">
-                <span className="form-label">Acceso rápido demo (prototipo):</span>
-                <div className="portal-demo-actions">
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn-dark admin-btn-sm"
-                    onClick={() => {
-                      loginAdmin('admin@gekkoclub.org');
-                      navigate(redirectTo, { replace: true });
-                    }}
-                  >
-                    Entrar como Admin Sede Palermo
-                  </button>
-                  <Link to="/" className="admin-btn admin-btn-outline admin-btn-sm">
-                    Volver al sitio
-                  </Link>
+              {IS_DEMO_MODE && (
+                <div className="portal-demo-strip">
+                  <span className="form-label">Acceso rápido demo (prototipo):</span>
+                  <div className="portal-demo-actions">
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-dark admin-btn-sm"
+                      onClick={() => {
+                        loginAdmin('admin@gekkoclub.org');
+                        navigate(redirectTo, { replace: true });
+                      }}
+                    >
+                      Entrar como Admin Sede Palermo
+                    </button>
+                    <Link to="/medico/login" className="admin-btn admin-btn-outline admin-btn-sm">
+                      Ir al Portal Médico →
+                    </Link>
+                    <Link to="/" className="admin-btn admin-btn-outline admin-btn-sm">
+                      Volver al sitio
+                    </Link>
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </section>
         </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
+import AdminPagination from '../../components/AdminPagination';
 import MobileCardCarousel from '../../components/MobileCardCarousel';
 import { useAdmin } from '../../data/adminContext';
 
@@ -156,7 +157,7 @@ export default function AdminSocioBitacora() {
             <span className="admin-tag admin-tag-dark-gold">LEGAJO #{socio.id}</span>
           </div>
           <p className="admin-subtitle">
-            {socio.medico} • {socio.patologia}
+            {socio.medico || 'Sin médico asignado'} • {socio.patologia}
           </p>
         </div>
 
@@ -488,9 +489,16 @@ export default function AdminSocioBitacora() {
 
               <div className="admin-bitacora-list">
                 {notasVisibles.length === 0 ? (
-                  <div className="admin-info-box" style={{ textAlign: 'center', padding: '24px' }}>
-                    <span className="admin-info-sub">
-                      No se encontraron notas con ese filtro o búsqueda.
+                  <div className="admin-empty-state">
+                    <span className="admin-empty-state-title">
+                      {socio.bitacora.length === 0
+                        ? 'No hay notas registradas para este socio todavía.'
+                        : 'No se encontraron notas con ese filtro o búsqueda.'}
+                    </span>
+                    <span className="admin-empty-state-desc">
+                      {socio.bitacora.length === 0
+                        ? 'Usá el formulario "Nueva nota" para cargar el primer registro clínico, legal o administrativo.'
+                        : 'Probá limpiando el buscador o seleccionando "Todas".'}
                     </span>
                   </div>
                 ) : (
@@ -513,37 +521,13 @@ export default function AdminSocioBitacora() {
                 )}
               </div>
 
-              <nav
-                className="admin-table-pagination"
-                aria-label="Paginación del historial de notas"
-              >
-                <span className="admin-cell-sub" style={{ marginTop: 0 }}>
-                  Página {paginaSegura} de {totalPaginas} • {notasFiltradas.length} notas
-                </span>
-                <div className="admin-ruta-controls">
-                  <button
-                    type="button"
-                    className="admin-ruta-nav-btn"
-                    onClick={() => setPagina(Math.max(1, paginaSegura - 1))}
-                    disabled={paginaSegura <= 1}
-                    aria-label="Página anterior de notas"
-                  >
-                    ‹
-                  </button>
-                  <span className="admin-ruta-counter" aria-live="polite">
-                    {paginaSegura} / {totalPaginas}
-                  </span>
-                  <button
-                    type="button"
-                    className="admin-ruta-nav-btn"
-                    onClick={() => setPagina(Math.min(totalPaginas, paginaSegura + 1))}
-                    disabled={paginaSegura >= totalPaginas}
-                    aria-label="Página siguiente de notas"
-                  >
-                    ›
-                  </button>
-                </div>
-              </nav>
+              <AdminPagination
+                totalItems={notasFiltradas.length}
+                pageSize={porPagina}
+                currentPage={paginaSegura}
+                onPageChange={setPagina}
+                itemLabel="notas"
+              />
             </>
           )}
         </section>

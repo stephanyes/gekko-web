@@ -1,14 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PortalShell from '../../components/PortalShell';
 import { useAdmin } from '../../data/adminContext';
-import { EXTRA_GRAM_PRICE, MAX_TRANSPORT_GRAMS, WELLNESS_PACK } from '../../data/plans';
+import { MAX_TRANSPORT_GRAMS } from '../../data/plans';
 
 const MOBILE_TABS = ['ENTREGA', 'ITEMS', 'RESUMEN'];
 
 export default function PortalCheckout() {
   const navigate = useNavigate();
-  const { socioActual, carrito, quitarDelCarrito, confirmarPedidoSocio, notify } = useAdmin();
+  const {
+    socioActual,
+    carrito,
+    wellnessPack,
+    getExtraGramPriceForSocio,
+    quitarDelCarrito,
+    confirmarPedidoSocio,
+    notify,
+  } = useAdmin();
+  const extraGramPriceSocio = getExtraGramPriceForSocio(socioActual);
 
   const [modalidad, setModalidad] = useState('DOMICILIO'); // 'DOMICILIO' | 'SEDE'
   const [franja, setFranja] = useState('14:00 a 18:00 hs');
@@ -28,6 +37,11 @@ export default function PortalCheckout() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
+  const socioActivo = socioActual.estado === 'ACTIVO';
+  const reprocannHabilitado =
+    socioActual.reprocannEstado === 'APROBADO' && Number(socioActual.reprocannDiasRestantes || 0) > 0;
+  const habilitadoDispensar = socioActivo && reprocannHabilitado;
+
   const gramosSolicitados = carrito
     .filter((i) => i.unidad === 'g')
     .reduce((acc, i) => acc + i.gramos, 0);
@@ -41,16 +55,67 @@ export default function PortalCheckout() {
   const goterosRestantes = Math.max(0, socioActual.goterosIncluidos - socioActual.goterosRetirados);
   const goterosExcedente = Math.max(0, goterosSolicitados - goterosRestantes);
 
-  const montoExcedenteFlores = gramosExcedente * EXTRA_GRAM_PRICE;
-  const montoExcedenteDerivados = goterosExcedente * WELLNESS_PACK.precio;
+  const montoExcedenteFlores = gramosExcedente * extraGramPriceSocio;
+  const montoExcedenteDerivados = goterosExcedente * wellnessPack.precio;
   const totalAdicional = montoExcedenteFlores + montoExcedenteDerivados;
 
   const saldoPlanDespues = Math.max(0, saldoPlanAntes - gramosSolicitados);
   const excedeTopeTraslado = gramosSolicitados > MAX_TRANSPORT_GRAMS;
   const enviosDisponibles = Math.max(0, socioActual.enviosIncluidos - socioActual.enviosUsados);
 
+  const itemsConCobertura = useMemo(
+    () =>
+      carrito.reduce(
+        (acc, item) => {
+          if (item.unidad === 'g') {
+            const cubiertos = Math.min(item.gramos, acc.remGramos);
+            const extra = Math.max(0, item.gramos - cubiertos);
+            const costoExtra = extra * extraGramPriceSocio;
+            acc.items.push({
+              ...item,
+              cubiertos,
+              extra,
+              costoExtra,
+              badgeLabel:
+                extra === 0
+                  ? `CUBIERTO EN PLAN (${item.gramos}g)`
+                  : cubiertos === 0
+                    ? `FUERA DE PLAN (+$${costoExtra.toLocaleString('es-AR')} ARS)`
+                    : `${cubiertos}g EN PLAN + ${extra}g EXTRA (+$${costoExtra.toLocaleString('es-AR')})`,
+            });
+            return { ...acc, remGramos: Math.max(0, acc.remGramos - cubiertos) };
+          }
+          const cubiertos = Math.min(item.gramos, acc.remGoteros);
+          const extra = Math.max(0, item.gramos - cubiertos);
+          const costoExtra = extra * wellnessPack.precio;
+          acc.items.push({
+            ...item,
+            cubiertos,
+            extra,
+            costoExtra,
+            badgeLabel:
+              extra === 0
+                ? 'INCLUIDO EN PLAN'
+                : `FUERA DE PLAN (+$${costoExtra.toLocaleString('es-AR')} ARS)`,
+          });
+          return { ...acc, remGoteros: Math.max(0, acc.remGoteros - cubiertos) };
+        },
+        { remGramos: saldoPlanAntes, remGoteros: goterosRestantes, items: [] }
+      ).items,
+    [carrito, saldoPlanAntes, goterosRestantes, extraGramPriceSocio, wellnessPack.precio]
+  );
+
   const handleConfirm = (e) => {
     e.preventDefault();
+    if (!habilitadoDispensar) {
+      notify(
+        !socioActivo
+          ? 'Tu membresía está pausada. Contactá a Administración.'
+          : 'Necesitás REPROCANN aprobado y vigente para confirmar tu pedido.',
+        'error'
+      );
+      return;
+    }
     if (carrito.length === 0) {
       notify('Agregá al menos una variedad desde el Dispensario', 'warning');
       return;
@@ -91,24 +156,45 @@ export default function PortalCheckout() {
 
   return (
     <PortalShell>
-      <section className="admin-banner admin-banner-mobile-center">
-        <div className="admin-banner-info">
-          <Link to="/portal/dispensario" className="admin-breadcrumb">
-            {isCompactLayout
-              ? '← VOLVER AL DISPENSARIO'
-              : '← VOLVER AL DISPENSARIO • PASO 2 DE 2: CONFIRMACIÓN & LOGÍSTICA'}
-          </Link>
-          <div className="admin-title-row">
-            <h1 className="admin-title">Confirmar pedido</h1>
-            <span className="admin-tag admin-tag-success">
-              EN PLAN: {saldoPlanAntes} G RESTANTES
-            </span>
+      {/* En Desktop mostramos cabecera compacta; en Mobile 390px vamos directo al stepper 1-2-3 */}
+      {!isCompactLayout && (
+        <section className="admin-banner">
+          <div className="admin-banner-info">
+            <Link to="/portal/dispensario" className="admin-breadcrumb">
+              ← Volver al Dispensario
+            </Link>
+            <div className="admin-title-row">
+              <h1 className="admin-title">Confirmar pedido</h1>
+              <span className="admin-tag admin-tag-success">
+                EN PLAN: {saldoPlanAntes} G RESTANTES
+              </span>
+            </div>
+            <p className="admin-subtitle">
+              {socioActual.nombre} (#{socioActual.id}) • REPROCANN {socioActual.reprocannCodigo || 'Sin cargar'}
+            </p>
           </div>
-          <p className="admin-subtitle">
-            {socioActual.nombre} (#{socioActual.id}) • REPROCANN {socioActual.reprocannCodigo}
-          </p>
+        </section>
+      )}
+
+      {!habilitadoDispensar && (
+        <div className="portal-alert-banner is-danger" role="alert">
+          <div>
+            <strong>
+              {!socioActivo
+                ? 'Membresía pausada — Dispensación bloqueada'
+                : 'REPROCANN no habilitado — Dispensación bloqueada'}
+            </strong>
+            <p className="admin-cell-sub" style={{ color: 'inherit' }}>
+              {!socioActivo
+                ? 'Contactá a Administración para reactivar tu membresía antes de solicitar pedidos.'
+                : 'Para confirmar pedidos necesitás certificado REPROCANN aprobado y vigente (Ley 27.350).'}
+            </p>
+          </div>
+          <Link to="/portal/membresia" className="admin-btn admin-btn-outline admin-btn-sm">
+            Ir a Mi Membresía →
+          </Link>
         </div>
-      </section>
+      )}
 
       {isCompactLayout && (
         <div className="admin-logistica-tablist" role="tablist" aria-label="Pasos de confirmación">
@@ -148,9 +234,14 @@ export default function PortalCheckout() {
             hidden={!showEntrega}
             className="admin-card"
           >
-            <h2 id="mod-entrega-title" className="admin-card-title">
-              {isCompactLayout ? 'Modalidad de entrega' : '1. Modalidad de entrega'}
-            </h2>
+            <div>
+              <h2 id="mod-entrega-title" className="admin-card-title">
+                Modalidad de entrega
+              </h2>
+              <p className="admin-cell-sub" style={{ marginTop: 2 }}>
+                Paso 1 de 3 — Elegí dónde recibir o retirar tu solicitud.
+              </p>
+            </div>
 
             <div className="portal-opt-grid">
               <button
@@ -161,15 +252,15 @@ export default function PortalCheckout() {
               >
                 <div className="portal-opt-head">
                   <span className="portal-opt-title">Envío a Domicilio CABA</span>
-                  <span className={`admin-pill ${modalidad === 'DOMICILIO' ? 'admin-pill-warn' : 'admin-pill-green'}`}>
-                    {modalidad === 'DOMICILIO' ? 'Seleccionado' : 'Disponible'}
+                  <span className={`portal-opt-radio ${modalidad === 'DOMICILIO' ? 'is-checked' : ''}`} aria-hidden="true">
+                    {modalidad === 'DOMICILIO' ? '✓' : ''}
                   </span>
                 </div>
-                <span style={{ fontSize: '0.84rem', color: modalidad === 'DOMICILIO' ? '#D4A359' : 'var(--ink)' }}>
+                <span className="admin-cell-sub" style={{ color: 'var(--p2-ink)' }}>
                   {socioActual.domicilio}
                 </span>
-                <span style={{ fontSize: '0.78rem', opacity: 0.85 }}>
-                  Remito QR Ley 27.350 • Bonificado en tu plan
+                <span className="admin-pill admin-pill-green" style={{ alignSelf: 'flex-start' }}>
+                  Bonificado en tu plan
                 </span>
               </button>
 
@@ -181,22 +272,22 @@ export default function PortalCheckout() {
               >
                 <div className="portal-opt-head">
                   <span className="portal-opt-title">Retiro en Sede Club</span>
-                  <span className={`admin-pill ${modalidad === 'SEDE' ? 'admin-pill-warn' : 'admin-pill-green'}`}>
-                    {modalidad === 'SEDE' ? 'Seleccionado' : 'Sin Cargo'}
+                  <span className={`portal-opt-radio ${modalidad === 'SEDE' ? 'is-checked' : ''}`} aria-hidden="true">
+                    {modalidad === 'SEDE' ? '✓' : ''}
                   </span>
                 </div>
-                <span style={{ fontSize: '0.84rem', color: modalidad === 'SEDE' ? '#D4A359' : 'var(--ink)' }}>
-                  Sede Palermo Hollywood (Con turno previo)
+                <span className="admin-cell-sub" style={{ color: 'var(--p2-ink)' }}>
+                  Palermo Hollywood • Lun a Vie 11 a 19 hs
                 </span>
-                <span style={{ fontSize: '0.78rem', opacity: 0.85 }}>
-                  Lunes a Viernes de 11:00 a 19:00 hs • Presentar DNI
+                <span className="admin-pill admin-pill-cream" style={{ alignSelf: 'flex-start' }}>
+                  Sin cargo
                 </span>
               </button>
             </div>
 
             <div>
-              <p className="admin-label" style={{ marginBottom: 8, textAlign: isCompactLayout ? 'center' : undefined }}>
-                Franja horaria preferida:
+              <p className="admin-label" style={{ marginBottom: 8 }}>
+                Franja horaria preferida
               </p>
               <div
                 className={isCompactLayout ? 'portal-pouch-row' : 'admin-tabs'}
@@ -212,7 +303,7 @@ export default function PortalCheckout() {
                     key={f.val}
                     type="button"
                     className="admin-tab-btn"
-                    style={isCompactLayout ? { justifyContent: 'center', paddingInline: '6px', fontSize: '0.74rem' } : undefined}
+                    style={isCompactLayout ? { justifyContent: 'center', paddingInline: '6px', fontSize: '0.76rem' } : undefined}
                     aria-pressed={franja === f.val}
                     onClick={() => setFranja(f.val)}
                   >
@@ -222,21 +313,17 @@ export default function PortalCheckout() {
               </div>
             </div>
 
-            <div className="admin-info-box" style={isCompactLayout ? { textAlign: 'center' } : undefined}>
-              <span className="admin-info-val">Límite de traslado REPROCANN (máx. {MAX_TRANSPORT_GRAMS} g)</span>
-              <span className="admin-info-sub">
-                El pedido viaja sellado con precinto numerado y remito QR a tu nombre. Nunca más de 40 g por traslado.
-              </span>
-            </div>
-
             {isCompactLayout && (
-              <div className="admin-step-footer">
+              <div className="admin-step-footer" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+                <span className="admin-cell-sub">
+                  Entrega: {modalidad === 'DOMICILIO' ? 'Envío CABA' : 'Retiro Sede'} • {franja}
+                </span>
                 <button
                   type="button"
-                  className="admin-btn admin-btn-dark admin-btn-sm"
+                  className="admin-btn portal-btn-forest"
                   onClick={() => setMobileTab('ITEMS')}
                 >
-                  Siguiente: Ítems ({carrito.length}) →
+                  Continuar a Ítems (2/3) →
                 </button>
               </div>
             )}
@@ -249,45 +336,68 @@ export default function PortalCheckout() {
             hidden={!showItems}
             className="admin-card"
           >
-            <div className="admin-card-head admin-card-head-mobile-center">
+            <div className="admin-card-head">
               <div>
                 <h2 id="items-checkout-title" className="admin-card-title">
-                  {isCompactLayout ? `Detalle del pedido (${carrito.length})` : `2. Detalle del pedido (${carrito.length})`}
+                  Seleccioná tus ítems ({carrito.length})
                 </h2>
+                <p className="admin-cell-sub">
+                  Cupo en plan: {saldoPlanAntes} g disp. • Podés sumar excedente (${extraGramPriceSocio.toLocaleString('es-AR')}/g).
+                </p>
               </div>
               <Link to="/portal/dispensario" className="admin-btn admin-btn-outline admin-btn-sm">
                 Modificar Ítems
               </Link>
             </div>
 
-            {carrito.length === 0 ? (
-              <div className="admin-info-box" style={{ textAlign: 'center', gap: '10px' }}>
+            {itemsConCobertura.length === 0 ? (
+              <div className="admin-info-box" style={{ textAlign: 'center', gap: 10 }}>
                 <span className="admin-cell-main">Tu solicitud está vacía.</span>
-                <Link to="/portal/dispensario" className="admin-btn admin-btn-dark admin-btn-sm" style={{ width: '100%' }}>
+                <Link to="/portal/dispensario" className="admin-btn portal-btn-forest admin-btn-sm">
                   Ir al Dispensario
                 </Link>
               </div>
             ) : (
-              carrito.map((item) => (
-                <div key={item.codigo} className="admin-row-card">
-                  <div>
+              itemsConCobertura.map((item) => (
+                <div
+                  key={item.codigo}
+                  className={`portal-checkout-item-card ${item.extra > 0 ? 'is-extra' : ''}`}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <span className="admin-cell-main">
-                      {item.genetica} • {item.gramos} {item.unidad} ({item.tipo})
+                      {item.genetica} • {item.gramos} {item.unidad}
                     </span>
-                    <span className="admin-cell-sub">Lote {item.codigo} • Lab. OK</span>
-                  </div>
-                  <div className="portal-checkout-item-actions">
-                    <span className="admin-pill admin-pill-green">En Plan</span>
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-outline admin-btn-sm"
-                      onClick={() => quitarDelCarrito(item.codigo)}
+                    <span className="admin-cell-sub">
+                      Lote {item.codigo} • {item.tipo}
+                    </span>
+                    <span
+                      className={`admin-pill ${item.extra > 0 ? 'admin-pill-warn' : 'admin-pill-green'}`}
+                      style={{ alignSelf: 'flex-start', marginTop: 2 }}
                     >
-                      Quitar
-                    </button>
+                      {item.badgeLabel}
+                    </span>
                   </div>
+                  <button
+                    type="button"
+                    className="admin-btn admin-btn-outline admin-btn-sm"
+                    onClick={() => quitarDelCarrito(item.codigo)}
+                  >
+                    Quitar
+                  </button>
                 </div>
               ))
+            )}
+
+            {gramosExcedente > 0 && !excedeTopeTraslado && (
+              <div className="portal-alert-banner">
+                <div>
+                  <strong>Dispensación mixta habilitada (Tope legal: {MAX_TRANSPORT_GRAMS} g)</strong>
+                  <p className="admin-cell-sub" style={{ color: 'inherit' }}>
+                    {gramosEnPlan} g bonificados en tu plan + {gramosExcedente} g adicionales abonados aparte ($
+                    {montoExcedenteFlores.toLocaleString('es-AR')} ARS).
+                  </p>
+                </div>
+              </div>
             )}
 
             <div className="admin-field">
@@ -313,10 +423,10 @@ export default function PortalCheckout() {
                 </button>
                 <button
                   type="button"
-                  className="admin-btn admin-btn-gold admin-btn-sm"
+                  className="admin-btn portal-btn-forest admin-btn-sm"
                   onClick={() => setMobileTab('RESUMEN')}
                 >
-                  Siguiente: Resumen →
+                  Ir al Resumen (3/3) →
                 </button>
               </div>
             )}
@@ -329,72 +439,64 @@ export default function PortalCheckout() {
           role={isCompactLayout ? 'tabpanel' : undefined}
           aria-labelledby={isCompactLayout ? 'checkout-tab-RESUMEN' : 'balance-title'}
           hidden={!showResumen}
-          className="admin-card is-dark"
+          className="admin-card"
         >
           <h2 id="balance-title" className="admin-card-title">
             Resumen de cupo y envío
           </h2>
 
-          <div
-            className="admin-info-box"
-            style={{ backgroundColor: '#142820', borderColor: 'rgba(212, 163, 89, 0.25)', gap: '10px' }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#A7B8AE' }}>
-              <span>Cupo mensual ({socioActual.planNombre})</span>
-              <strong style={{ color: '#F8F9F6' }}>{socioActual.planTopeGramos} g</strong>
+          <div className="portal-summary-box">
+            <div className="portal-summary-line">
+              <span className="admin-cell-sub">Cupo mensual ({socioActual.planNombre || 'Sin plan'})</span>
+              <strong>{socioActual.planTopeGramos} g</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#A7B8AE' }}>
-              <span>Retirado previamente en el mes</span>
-              <strong style={{ color: '#F8F9F6' }}>- {socioActual.cupoUsadoGramos} g</strong>
+            <div className="portal-summary-line">
+              <span className="admin-cell-sub">Retirado previamente en el mes</span>
+              <strong>- {socioActual.cupoUsadoGramos} g</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#D4A359' }}>
-              <span>Solicitud actual a confirmar</span>
-              <strong>- {gramosSolicitados} g</strong>
+            <div className="portal-summary-line">
+              <span className="admin-cell-sub">Solicitud actual a confirmar</span>
+              <strong style={{ color: '#B45309' }}>- {gramosSolicitados} g</strong>
             </div>
-            <hr style={{ border: 0, borderTop: '1px solid #26493A', margin: '4px 0' }} />
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.95rem', color: '#F8F9F6' }}>
+            <hr style={{ border: 0, borderTop: '1px solid #E2E8F0', margin: '2px 0' }} />
+            <div className="portal-summary-line is-total">
               <strong>Saldo restante del plan:</strong>
-              <strong style={{ color: excedeTopeTraslado ? '#f87171' : '#10B981' }}>
+              <strong style={{ color: excedeTopeTraslado ? '#DC2626' : '#15803D' }}>
                 {saldoPlanDespues} g
               </strong>
             </div>
-            {gramosExcedente > 0 && !excedeTopeTraslado && (
-              <p style={{ fontSize: '0.78rem', color: '#D4A359', fontWeight: 700 }}>
-                Cubiertos en plan: {gramosEnPlan} g • Excedente fuera de plan: {gramosExcedente} g (se abona aparte).
-              </p>
-            )}
             {excedeTopeTraslado && (
-              <p style={{ fontSize: '0.78rem', color: '#f87171', fontWeight: 700 }}>
+              <p style={{ fontSize: '0.78rem', color: '#DC2626', fontWeight: 700 }}>
                 Supera el límite de {MAX_TRANSPORT_GRAMS} g permitidos para portación/traslado en vía pública. Dividí tu solicitud en dos entregas.
               </p>
             )}
           </div>
 
-          <div className="admin-paper-preview">
+          <div className="portal-summary-box" style={{ backgroundColor: '#FFFFFF' }}>
             <span className="admin-cell-main">Liquidación de Aporte &amp; Logística</span>
             <div className="portal-summary-line">
               <span>Incluidas en plan ({gramosEnPlan} g)</span>
-              <strong style={{ color: '#10B981' }}>BONIFICADO</strong>
+              <strong style={{ color: '#15803D' }}>BONIFICADO</strong>
             </div>
             {gramosExcedente > 0 && (
               <div className="portal-summary-line">
-                <span>Excedente ({gramosExcedente} g × ${EXTRA_GRAM_PRICE.toLocaleString('es-AR')})</span>
-                <strong style={{ color: '#B07824' }}>+${montoExcedenteFlores.toLocaleString('es-AR')} ARS</strong>
+                <span>Excedente ({gramosExcedente} g × ${extraGramPriceSocio.toLocaleString('es-AR')})</span>
+                <strong style={{ color: '#B45309' }}>+${montoExcedenteFlores.toLocaleString('es-AR')} ARS</strong>
               </div>
             )}
             {goterosExcedente > 0 && (
               <div className="portal-summary-line">
                 <span>Pack Bienestar ({goterosExcedente})</span>
-                <strong style={{ color: '#B07824' }}>+${montoExcedenteDerivados.toLocaleString('es-AR')} ARS</strong>
+                <strong style={{ color: '#B45309' }}>+${montoExcedenteDerivados.toLocaleString('es-AR')} ARS</strong>
               </div>
             )}
             <div className="portal-summary-line">
               <span>Envío CABA (QR)</span>
-              <strong style={{ color: '#10B981' }}>
+              <strong style={{ color: '#15803D' }}>
                 {modalidad === 'SEDE' || enviosDisponibles > 0 ? 'BONIFICADO ($0)' : 'EN SEDE'}
               </strong>
             </div>
-            <hr style={{ border: 0, borderTop: '1px solid rgba(26,56,43,0.16)', margin: '4px 0' }} />
+            <hr style={{ border: 0, borderTop: '1px solid #E2E8F0', margin: '2px 0' }} />
             <div className="portal-summary-line is-total">
               <strong>Total adicional:</strong>
               <strong>
@@ -405,7 +507,7 @@ export default function PortalCheckout() {
             </div>
           </div>
 
-          <label style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '0.82rem', color: '#F8F9F6', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: '0.82rem', color: 'var(--p2-ink)', cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={aceptaLey}
@@ -413,18 +515,18 @@ export default function PortalCheckout() {
               style={{ marginTop: 3 }}
             />
             <span>
-              Declaro bajo juramento que el material solicitado es para mi uso fitoterapéutico exclusivo bajo Ley Nacional 27.350.
+              Declaro bajo juramento que el material solicitado es para mi uso fitoterapéutico exclusivo bajo Ley Nacional 27.350 (máx. {MAX_TRANSPORT_GRAMS} g por traslado).
             </span>
           </label>
 
           <button
             type="submit"
-            className="admin-btn admin-btn-gold"
-            disabled={carrito.length === 0 || excedeTopeTraslado}
+            className="admin-btn portal-btn-forest"
+            disabled={!habilitadoDispensar || carrito.length === 0 || excedeTopeTraslado}
           >
             {isCompactLayout ? 'Confirmar y Generar QR ✔' : 'Confirmar Pedido y Generar Remito QR'}
           </button>
-          <Link to="/portal/dispensario" className="admin-btn admin-btn-ghost-dark">
+          <Link to="/portal/dispensario" className="admin-btn admin-btn-outline">
             ← Seguir Eligiendo Variedades
           </Link>
         </section>

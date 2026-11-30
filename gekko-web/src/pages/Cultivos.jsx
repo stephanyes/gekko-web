@@ -1,9 +1,9 @@
 // src/pages/Cultivos.jsx
 import { useEffect, useRef, useState } from 'react';
 import './Cultivos.css';
-import foto1 from '../assets/1.jpeg';
-import foto2 from '../assets/2.jpeg';
-import cogolloLight from '../assets/cogollo_light.jpeg';
+import foto1 from '../assets/1.webp';
+import foto2 from '../assets/2.webp';
+import cogolloLight from '../assets/cogollo_light.webp';
 
 const roomsData = [
   {
@@ -19,16 +19,22 @@ const roomsData = [
     slides: [
       {
         src: foto2,
+        width: 820,
+        height: 1458,
         alt: 'Foto Sala 1 - Visión General',
         caption: 'Dosel botánico en etapa vegetativa y nutrición controlada.',
       },
       {
         src: foto1,
+        width: 820,
+        height: 1458,
         alt: 'Foto Sala 1 - Sistema de Riego',
         caption: 'Nutrición orgánica y control de humedad relativa.',
       },
       {
         src: cogolloLight,
+        width: 1400,
+        height: 782,
         alt: 'Foto Sala 1 - Desarrollo Genético',
         caption: 'Estabilidad genética y selección fenotípica bajo espectro LED.',
       },
@@ -47,16 +53,22 @@ const roomsData = [
     slides: [
       {
         src: foto1,
+        width: 820,
+        height: 1458,
         alt: 'Foto Sala 2 - Floración',
         caption: 'Estructura floral en entorno controlado y maduración de resina.',
       },
       {
         src: foto2,
+        width: 820,
+        height: 1458,
         alt: 'Foto Sala 2 - Macro de flores',
         caption: 'Maduración de pistilos y densidad de tricomas botánicos.',
       },
       {
         src: cogolloLight,
+        width: 1400,
+        height: 782,
         alt: 'Foto Sala 2 - Cosecha Selecta',
         caption: 'Curado hermético y monitoreo térmico continuo.',
       },
@@ -139,6 +151,8 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
               <img
                 src={slide.src}
                 alt={slide.alt}
+                width={slide.width}
+                height={slide.height}
                 draggable={false}
                 fetchPriority={isInitialLcp ? 'high' : index > 0 ? 'low' : undefined}
                 loading={isInitialLcp ? undefined : 'lazy'}

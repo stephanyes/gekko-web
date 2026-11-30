@@ -1,9 +1,14 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
+import AdminDialog from '../../components/AdminDialog';
+import AdminPagination from '../../components/AdminPagination';
 import MobileCardCarousel from '../../components/MobileCardCarousel';
 import { useAdmin } from '../../data/adminContext';
 import { acortarNombrePdf } from '../../utils/formatters';
+
+const STOCK_PER_PAGE = 5;
+const PEDIDOS_PER_PAGE = 5;
 
 const MOBILE_TABS = [
   { id: 'LOTES', tabId: 'tab-stock-lotes' },
@@ -12,13 +17,16 @@ const MOBILE_TABS = [
 ];
 
 export default function AdminStock() {
-  const { lotes, pedidos, toggleVisibilidadLote, actualizarEstadoPedido } = useAdmin();
+  const { lotes, pedidos, toggleVisibilidadLote, ajustarStockLote, actualizarEstadoPedido } = useAdmin();
+  const [ajusteModal, setAjusteModal] = useState(null);
   const [isCompactLayout, setIsCompactLayout] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   );
   const [mobileSection, setMobileSection] = useState('LOTES');
   const [filtroLotes, setFiltroLotes] = useState('TODOS');
   const [filtroPedidos, setFiltroPedidos] = useState('TODOS');
+  const [paginaLotes, setPaginaLotes] = useState(1);
+  const [paginaPedidos, setPaginaPedidos] = useState(1);
   const tabRefs = useRef({});
 
   useEffect(() => {
@@ -57,6 +65,12 @@ export default function AdminStock() {
     () => (filtroPedidos === 'ACTIVOS' ? pedidosPorPreparar : pedidos),
     [pedidos, pedidosPorPreparar, filtroPedidos]
   );
+
+  const pagLotesSegura = Math.min(paginaLotes, Math.max(1, Math.ceil(lotes.length / STOCK_PER_PAGE)));
+  const lotesPaginados = lotes.slice((pagLotesSegura - 1) * STOCK_PER_PAGE, pagLotesSegura * STOCK_PER_PAGE);
+
+  const pagPedidosSegura = Math.min(paginaPedidos, Math.max(1, Math.ceil(pedidos.length / PEDIDOS_PER_PAGE)));
+  const pedidosPaginados = pedidos.slice((pagPedidosSegura - 1) * PEDIDOS_PER_PAGE, pagPedidosSegura * PEDIDOS_PER_PAGE);
 
   const selectMobileTab = (sectionId) => {
     setMobileSection(sectionId);
@@ -274,7 +288,24 @@ export default function AdminStock() {
                       </div>
                     </div>
 
-                    <div className="admin-ruta-slide-foot">
+                    <div className="admin-ruta-slide-foot" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-outline admin-btn-sm"
+                        onClick={() =>
+                          setAjusteModal({
+                            codigo: l.codigo,
+                            genetica: l.genetica,
+                            unidad: l.unidad,
+                            stockActualGr: l.stockActualGr,
+                            nuevoStock: l.stockActualGr,
+                            tipo: 'CONTEO_FISICO',
+                            motivo: '',
+                          })
+                        }
+                      >
+                        Ajustar Stock
+                      </button>
                       <button
                         type="button"
                         className={`admin-btn admin-btn-sm ${
@@ -282,7 +313,7 @@ export default function AdminStock() {
                         }`}
                         onClick={() => toggleVisibilidadLote(l.codigo)}
                       >
-                        {l.visiblePortal ? '✔ Visible en Portal Socios' : 'Pausado en Portal Socios'}
+                        {l.visiblePortal ? '✔ Visible en Portal' : 'Pausado'}
                       </button>
                     </div>
                   </>
@@ -290,6 +321,7 @@ export default function AdminStock() {
               }}
             />
         ) : (
+          <>
           <div tabIndex={0} role="region" aria-labelledby="lotes-caption" className="admin-table-wrapper">
             <table className="admin-table">
               <caption id="lotes-caption">Stock disponible en sede por lote</caption>
@@ -303,7 +335,7 @@ export default function AdminStock() {
                 </tr>
               </thead>
               <tbody>
-                {lotes.map((l) => {
+                {lotesPaginados.map((l) => {
                   const isCrit =
                     (l.unidad === 'g' && l.stockActualGr < 100) ||
                     (l.unidad !== 'g' && l.stockActualGr <= 5);
@@ -335,9 +367,28 @@ export default function AdminStock() {
                         </div>
                       </td>
                       <td data-label="Stock Actual">
-                        <span className={`admin-pill ${isCrit ? 'admin-pill-warn' : 'admin-pill-green'}`}>
-                          {l.stockActualGr} {l.unidad}
-                        </span>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+                          <span className={`admin-pill ${isCrit ? 'admin-pill-warn' : 'admin-pill-green'}`}>
+                            {l.stockActualGr} {l.unidad}
+                          </span>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-outline admin-btn-sm"
+                            onClick={() =>
+                              setAjusteModal({
+                                codigo: l.codigo,
+                                genetica: l.genetica,
+                                unidad: l.unidad,
+                                stockActualGr: l.stockActualGr,
+                                nuevoStock: l.stockActualGr,
+                                tipo: 'CONTEO_FISICO',
+                                motivo: '',
+                              })
+                            }
+                          >
+                            Ajustar
+                          </button>
+                        </div>
                       </td>
                       <td data-label="Dispensario">
                         <button
@@ -356,6 +407,14 @@ export default function AdminStock() {
               </tbody>
             </table>
           </div>
+          <AdminPagination
+            totalItems={lotes.length}
+            pageSize={STOCK_PER_PAGE}
+            currentPage={pagLotesSegura}
+            onPageChange={setPaginaLotes}
+            itemLabel="lotes"
+          />
+        </>
         )}
       </section>
 
@@ -372,8 +431,8 @@ export default function AdminStock() {
               Pedidos por preparar
             </h2>
           </div>
-          <Link to="/admin/operativo" className="admin-btn admin-btn-outline admin-btn-sm">
-            Abrir Escáner QR →
+          <Link to="/admin/logistica" className="admin-btn admin-btn-outline admin-btn-sm">
+            Ir a Logística CABA →
           </Link>
         </div>
 
@@ -473,7 +532,8 @@ export default function AdminStock() {
               )}
             />
         ) : (
-          pedidos.map((p) => (
+          <>
+          {pedidosPaginados.map((p) => (
             <div key={p.remito} className="admin-queue-row">
               <div>
                 <span className="admin-cell-main">
@@ -528,9 +588,118 @@ export default function AdminStock() {
                 )}
               </div>
             </div>
-          ))
+          ))}
+          <AdminPagination
+            totalItems={pedidos.length}
+            pageSize={PEDIDOS_PER_PAGE}
+            currentPage={pagPedidosSegura}
+            onPageChange={setPaginaPedidos}
+            itemLabel="pedidos"
+          />
+          </>
         )}
       </section>
+
+      <AdminDialog
+        open={Boolean(ajusteModal)}
+        onClose={() => setAjusteModal(null)}
+        title={ajusteModal ? `Ajustar Stock — ${ajusteModal.genetica} (${ajusteModal.codigo})` : 'Ajustar Stock'}
+      >
+        {ajusteModal && (
+          <form
+            className="admin-form-grid"
+            onSubmit={(e) => {
+              e.preventDefault();
+              ajustarStockLote(ajusteModal.codigo, {
+                nuevoStock: Number(ajusteModal.nuevoStock),
+                tipo: ajusteModal.tipo,
+                motivo: ajusteModal.motivo,
+              });
+              setAjusteModal(null);
+            }}
+          >
+            <div className="admin-field admin-field-full">
+              <div className="admin-alert-box">
+                <strong>Stock actual registrado: {ajusteModal.stockActualGr} {ajusteModal.unidad}</strong>
+                <p className="admin-cell-sub" style={{ marginTop: 4 }}>
+                  {(() => {
+                    const val = Number(ajusteModal.nuevoStock);
+                    if (Number.isNaN(val)) return 'Ingresá un valor numérico válido (≥ 0).';
+                    const diff = val - ajusteModal.stockActualGr;
+                    if (diff === 0) return 'Sin diferencia respecto al stock actual.';
+                    return `Diferencia a registrar en auditoría: ${diff > 0 ? `+${diff}` : diff} ${ajusteModal.unidad}.`;
+                  })()}
+                </p>
+              </div>
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="ajuste-nuevo-stock" className="admin-label">
+                Nuevo stock actual ({ajusteModal.unidad}) *
+              </label>
+              <input
+                id="ajuste-nuevo-stock"
+                type="number"
+                min="0"
+                step="1"
+                className="admin-input"
+                required
+                value={ajusteModal.nuevoStock}
+                onChange={(e) =>
+                  setAjusteModal((prev) => (prev ? { ...prev, nuevoStock: e.target.value } : null))
+                }
+              />
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="ajuste-tipo-mov" className="admin-label">
+                Tipo de movimiento
+              </label>
+              <select
+                id="ajuste-tipo-mov"
+                className="admin-select"
+                value={ajusteModal.tipo}
+                onChange={(e) =>
+                  setAjusteModal((prev) => (prev ? { ...prev, tipo: e.target.value } : null))
+                }
+              >
+                <option value="CONTEO_FISICO">Control / Re-pesaje físico</option>
+                <option value="INGRESO">Ingreso adicional al lote</option>
+                <option value="AJUSTE_MERMA">Ajuste por merma / curado</option>
+              </select>
+            </div>
+
+            <div className="admin-field admin-field-full">
+              <label htmlFor="ajuste-motivo" className="admin-label">
+                Motivo / Observación (opcional)
+              </label>
+              <input
+                id="ajuste-motivo"
+                type="text"
+                className="admin-input"
+                placeholder="Ej: Control semanal de balanza en cámara de curado"
+                value={ajusteModal.motivo}
+                onChange={(e) =>
+                  setAjusteModal((prev) => (prev ? { ...prev, motivo: e.target.value } : null))
+                }
+              />
+            </div>
+
+            <div className="admin-dialog-actions">
+              <button
+                type="button"
+                className="admin-btn admin-btn-outline"
+                onClick={() => setAjusteModal(null)}
+              >
+                Cancelar
+              </button>
+              <button type="submit" className="admin-btn admin-btn-primary">
+                Guardar ajuste
+              </button>
+            </div>
+          </form>
+        )}
+      </AdminDialog>
     </AdminShell>
   );
 }
