@@ -1,0 +1,1 @@
+function e(e){if(!e)return`Pendiente PDF`;if(e.length<=24)return e;let t=e.replace(/\.pdf$/i,``),n=t.split(`_`).filter(Boolean);return`Informe_${n[n.length-1]||t.slice(-6)}.pdf`}function t(e){return String(e||``).trim().replace(/^#+/,``).toLowerCase()}function n(e,n){if(!e||!n)return!1;let r;try{r=decodeURIComponent(n)}catch{r=n}return t(e)===t(r)}export{n,t as r,e as t};

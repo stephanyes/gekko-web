@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /portal/
+Disallow: /acceso-restringido
+Disallow: /403
+Disallow: /404
+
+Sitemap: https://stephanyes.github.io/gekko-web/sitemap.xml
