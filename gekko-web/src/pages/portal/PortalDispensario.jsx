@@ -17,6 +17,7 @@ export default function PortalDispensario() {
     agregarAlCarrito,
     quitarDelCarrito,
     vaciarCarrito,
+    refreshLiveData,
   } = useAdmin();
   const extraGramPriceSocio = getExtraGramPriceForSocio(socioActual);
   const [filtro, setFiltro] = useState('TODOS');
@@ -37,6 +38,18 @@ export default function PortalDispensario() {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
+
+  // Refresco en vivo del stock/visibilidad del dispensario (al entrar y cada 10s si está visible)
+  useEffect(() => {
+    if (!refreshLiveData) return undefined;
+    refreshLiveData({ force: true });
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveData({ force: true });
+      }
+    }, 10_000);
+    return () => window.clearInterval(intervalId);
+  }, [refreshLiveData]);
 
   const cleanupListeners = () => {
     document.body.classList.remove('is-dragging-carousel');
@@ -449,18 +462,18 @@ export default function PortalDispensario() {
             </p>
           </div>
 
-          {carrito.length === 0 ? (
-            <div className="portal-ticket-empty">
-              <strong style={{ fontSize: '0.92rem', color: 'var(--p2-ink)' }}>
-                Todavía no agregaste variedades
-              </strong>
-              <span className="admin-cell-sub" style={{ color: 'var(--p2-muted)' }}>
-                Elegí una genética del catálogo para sumarla a tu solicitud.
-              </span>
-            </div>
-          ) : (
-            <div className="portal-ticket-list">
-              {carrito.map((item) => (
+          <div className="portal-ticket-list">
+            {carrito.length === 0 ? (
+              <div className="portal-ticket-empty">
+                <strong style={{ fontSize: '0.92rem', color: 'var(--p2-ink)' }}>
+                  Todavía no agregaste variedades
+                </strong>
+                <span className="admin-cell-sub" style={{ color: 'var(--p2-muted)' }}>
+                  Elegí una genética del catálogo para sumarla a tu solicitud.
+                </span>
+              </div>
+            ) : (
+              carrito.map((item) => (
                 <div key={item.codigo} className="portal-cart-item">
                   <div>
                     <span className="admin-cell-main" style={{ color: 'var(--p2-ink)' }}>
@@ -479,11 +492,21 @@ export default function PortalDispensario() {
                     Quitar
                   </button>
                 </div>
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }}>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'flex-end',
+              gap: '8px',
+              marginTop: 'auto',
+              minBlockSize: '92px',
+              flexShrink: 0,
+            }}
+          >
             {carrito.length > 0 && (
               <button
                 type="button"

@@ -42,6 +42,38 @@ const GLOSARIO_TERMINOS = {
     titulo: 'Huella SHA-256 e Inmutabilidad',
     desc: 'Código criptográfico único de cada PDF subido o firmado que demuestra ante auditorías que el archivo original no fue modificado.',
   },
+  IGJ: {
+    titulo: 'IGJ — Inspección General de Justicia (CABA)',
+    desc: 'Organismo que controla a las Asociaciones Civiles en CABA: autoriza el estatuto, rubrica los 5 libros obligatorios y supervisa las actas y balances anuales.',
+  },
+  COMISION_DIRECTIVA: {
+    titulo: 'CD — Comisión Directiva y Quórum',
+    desc: 'Los 3 directivos titulares (Presidente, Secretario y Tesorero) que administran el club. Para que una reunión valga tienen que estar al menos 2 de los 3. El Revisor de Cuentas opina, pero no suma quórum.',
+  },
+  ASAMBLEA: {
+    titulo: 'Asamblea Ordinaria y Extraordinaria',
+    desc: 'Reunión general de todos los socios Activos. La Ordinaria es obligatoria 1 vez al año (antes del 30 de abril) para aprobar el Balance y fijar la cuota social. Se avisa 20 días antes.',
+  },
+  LIBRO_RUBRICADO: {
+    titulo: 'Libro Rubricado y Folios',
+    desc: 'Cuaderno físico sellado y numerado por la IGJ donde se transcriben y firman las actas. Cada hoja numerada se llama folio; al llegar al 80% de uso hay que pedir un tomo nuevo.',
+  },
+  ACTIVO_VS_ADHERENTE: {
+    titulo: 'Socio Activo vs. Socio Adherente',
+    desc: 'Los Activos tienen voz, voto en Asamblea y pueden ser directivos. Los Adherentes pagan cuota y participan del club, pero no votan ni ocupan cargos. Ambos suman para el tope de 100 socios.',
+  },
+  PENDIENTES_ACTA: {
+    titulo: 'Bandeja de Pendientes para Acta',
+    desc: 'Todo cambio importante (alta o baja de socio, gasto, cambio de cuota) queda en espera hasta que se incluye y aprueba en un Acta confirmada. Así el sistema y el libro físico siempre coinciden.',
+  },
+  CAJA_CHICA: {
+    titulo: 'Tope de Efectivo en Caja Chica (Art. 19° inc. f)',
+    desc: 'La plata de la ONG debe depositarse en la cuenta bancaria conjunta (Presidente + Tesorero). En efectivo solo se retiene hasta el monto máximo que fijen los directivos en un Acta de CD.',
+  },
+  REGLAMENTO_INTERNO: {
+    titulo: 'Reglamento Interno y DDJJ PEP',
+    desc: 'El Reglamento Interno (aprobado en Asamblea e inscripto en IGJ) define reglas de convivencia y mora. La DDJJ PEP declara si un directivo es Persona Expuesta Políticamente (actualizar en 30 días ante cambios).',
+  },
 };
 
 export function GlossaryHint({ termKey, label }) {
@@ -85,7 +117,21 @@ export function AdminGlossaryDialog({ open, onClose, surface = 'ADMIN' }) {
   const keys =
     surface === 'MEDICO'
       ? ['HCE', 'CIE10', 'EVA', 'CYP450', 'FARMACOVIGILANCIA', 'FE_ERRATAS', 'REPROCANN', 'SHA256']
-      : ['REPROCANN', 'SEMAFORO', 'CROMATOGRAFIA', 'SHA256', 'HCE', 'FARMACOVIGILANCIA'];
+      : [
+          'IGJ',
+          'COMISION_DIRECTIVA',
+          'ASAMBLEA',
+          'LIBRO_RUBRICADO',
+          'ACTIVO_VS_ADHERENTE',
+          'PENDIENTES_ACTA',
+          'CAJA_CHICA',
+          'REGLAMENTO_INTERNO',
+          'REPROCANN',
+          'SEMAFORO',
+          'CROMATOGRAFIA',
+          'SHA256',
+          'HCE',
+        ];
 
   return (
     <AdminDialog

@@ -1,13 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
+import { ObligacionesReprocannPanel } from './AdminObligacionesReprocann';
 import AdminDialog from '../../components/AdminDialog';
 import AdminPagination from '../../components/AdminPagination';
 import { GlossaryHint } from '../../components/AdminGlossary';
+import ReprocannCredentialCard from '../../components/ReprocannCredentialCard';
 import { useAdmin } from '../../data/adminContext';
+import { RES_1780_TEMPLATES } from '../../data/res1780Templates';
 
 const REPRO_PER_PAGE = 5;
-const HISTORIAL_PER_PAGE = 4;
+const HISTORIAL_PER_PAGE = 3;
+const RES_1780_ALL_TEMPLATES = Object.values(RES_1780_TEMPLATES);
 
 function getVentanaBadge(socio) {
   if (socio.reprocannEstado === 'SIN_CARGAR') {
@@ -20,13 +24,13 @@ function getVentanaBadge(socio) {
     return { label: 'EN PROCESO', cls: 'admin-pill-blue' };
   }
   if (socio.reprocannDiasRestantes <= 7) {
-    return { label: `Vence en ${socio.reprocannDiasRestantes} d (≤ 7d)`, cls: 'admin-pill-danger' };
+    return { label: `Vence en ${socio.reprocannDiasRestantes} d (crítico)`, cls: 'admin-pill-danger' };
   }
   if (socio.reprocannDiasRestantes <= 15) {
-    return { label: `Vence en ${socio.reprocannDiasRestantes} d (≤ 15d)`, cls: 'admin-pill-warn' };
+    return { label: `Vence en ${socio.reprocannDiasRestantes} d (próximo)`, cls: 'admin-pill-warn' };
   }
   if (socio.reprocannDiasRestantes <= 30) {
-    return { label: `Vence en ${socio.reprocannDiasRestantes} d (≤ 30d)`, cls: 'admin-pill-blue' };
+    return { label: `Vence en ${socio.reprocannDiasRestantes} d (preventivo)`, cls: 'admin-pill-blue' };
   }
   return { label: 'APROBADO', cls: 'admin-pill-green' };
 }
@@ -37,10 +41,12 @@ export default function AdminReprocann() {
     auditReportTemplate,
     actualizarTemplateAuditoria,
     exportarReporteAuditoria,
+    exportarReporteConsolidadoReprocann,
     registrarRenovacionReprocann,
     enviarAlertaReprocann,
   } = useAdmin();
 
+  const [seccionActiva, setSeccionActiva] = useState('SEGUIMIENTO'); // SEGUIMIENTO | AUDITORIA
   const [ventana, setVentana] = useState('TODOS');
   const [paginaTabla, setPaginaTabla] = useState(1);
   const [paginaHistorial, setPaginaHistorial] = useState(1);
@@ -114,32 +120,71 @@ export default function AdminReprocann() {
     setModalOpen(false);
   };
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [reproTab, setReproTab] = useState(() =>
+    searchParams.get('tab') === 'obligaciones' ? 'OBLIGACIONES' : 'CREDENCIALES',
+  );
+
   return (
     <AdminShell>
       <section className="admin-banner">
         <div className="admin-banner-info">
           <Link to="/admin" className="admin-breadcrumb">
-            ← Volver al Padrón
+            ← Volver a Asociados
           </Link>
           <h1 className="admin-title">
-            Módulo REPROCANN — Vencimientos y Renovaciones
+            REPROCANN — Credenciales y Obligaciones
             <GlossaryHint termKey="REPROCANN" />
           </h1>
           <p className="admin-subtitle">
-            Alertas automáticas a 30, 15 y 7 días, historial con número de expediente y reporte exportable.
+            Vencimientos de credenciales, vinculación y calendario de DDJJ / Informes Res. 1780.
           </p>
         </div>
-        <div className="admin-banner-actions">
-          <button type="button" className="admin-btn admin-btn-primary" onClick={exportarReporteAuditoria}>
-            Exportar Reporte Auditoría (CSV)
-          </button>
-        </div>
+        {reproTab === 'CREDENCIALES' && (
+          <div className="admin-banner-actions">
+            <button type="button" className="admin-btn admin-btn-primary" onClick={exportarReporteAuditoria}>
+              Exportar Reporte Auditoría (CSV)
+            </button>
+          </div>
+        )}
       </section>
+
+      <div className="admin-tabs" role="tablist" aria-label="Vistas de REPROCANN">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={reproTab === 'CREDENCIALES'}
+          className="admin-tab-btn"
+          onClick={() => {
+            setReproTab('CREDENCIALES');
+            setSearchParams({});
+          }}
+        >
+          Credenciales &amp; Vinculación
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={reproTab === 'OBLIGACIONES'}
+          className="admin-tab-btn"
+          onClick={() => {
+            setReproTab('OBLIGACIONES');
+            setSearchParams({ tab: 'obligaciones' });
+          }}
+        >
+          Obligaciones DDJJ &amp; Res. 1780
+        </button>
+      </div>
+
+      {reproTab === 'OBLIGACIONES' ? (
+        <ObligacionesReprocannPanel embedded />
+      ) : (
+        <>
 
       <section className="admin-kpi-grid" aria-label="Indicadores de vencimientos REPROCANN">
         <article className="admin-kpi-card">
           <div className="admin-kpi-top">
-            <span className="admin-kpi-label">Vencen ≤ 7 días (Crítico)</span>
+            <span className="admin-kpi-label">Vencen en 7 días o menos</span>
             <span className="admin-pill admin-pill-danger">Urgente</span>
           </div>
           <div className="admin-kpi-value" style={{ color: '#DC2626' }}>
@@ -150,7 +195,7 @@ export default function AdminReprocann() {
 
         <article className="admin-kpi-card is-featured">
           <div className="admin-kpi-top">
-            <span className="admin-kpi-label">Vencen ≤ 15 días</span>
+            <span className="admin-kpi-label">Vencen en 15 días o menos</span>
             <span className="admin-pill admin-pill-warn">Seguimiento</span>
           </div>
           <div className="admin-kpi-value">{kpis.d15}</div>
@@ -159,7 +204,7 @@ export default function AdminReprocann() {
 
         <article className="admin-kpi-card">
           <div className="admin-kpi-top">
-            <span className="admin-kpi-label">Vencen ≤ 30 días</span>
+            <span className="admin-kpi-label">Vencen en 30 días o menos</span>
             <span className="admin-pill admin-pill-blue">Preventivo</span>
           </div>
           <div className="admin-kpi-value" style={{ color: '#2563EB' }}>
@@ -178,6 +223,30 @@ export default function AdminReprocann() {
         </article>
       </section>
 
+      <div className="admin-tabs" role="tablist" aria-label="Vistas del módulo REPROCANN">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={seccionActiva === 'SEGUIMIENTO'}
+          aria-pressed={seccionActiva === 'SEGUIMIENTO'}
+          className="admin-tab-btn"
+          onClick={() => setSeccionActiva('SEGUIMIENTO')}
+        >
+          Seguimiento &amp; Vencimientos ({socios.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={seccionActiva === 'AUDITORIA'}
+          aria-pressed={seccionActiva === 'AUDITORIA'}
+          className="admin-tab-btn"
+          onClick={() => setSeccionActiva('AUDITORIA')}
+        >
+          Modelos Res. 1780/2025 &amp; Auditoría ({RES_1780_ALL_TEMPLATES.length})
+        </button>
+      </div>
+
+      {seccionActiva === 'SEGUIMIENTO' ? (
       <div className="admin-grid-split-wide">
         <section className="admin-card" aria-labelledby="repro-table-title">
           <div className="admin-card-head">
@@ -189,10 +258,10 @@ export default function AdminReprocann() {
             <div className="admin-tabs" role="group" aria-label="Filtrar por ventana REPROCANN">
               {[
                 { id: 'TODOS', label: 'Todos' },
-                { id: '7D', label: `≤ 7 días (${kpis.d7})` },
-                { id: '15D', label: `≤ 15 días (${kpis.d15})` },
-                { id: '30D', label: `≤ 30 días (${kpis.d30})` },
-                { id: 'PROCESO', label: `En proceso (${kpis.enProc})` },
+                { id: '7D', label: `7 días o menos (${kpis.d7})` },
+                { id: '15D', label: `15 días o menos (${kpis.d15})` },
+                { id: '30D', label: `30 días o menos (${kpis.d30})` },
+                { id: 'PROCESO', label: `En proceso / Sin vigencia (${kpis.enProc})` },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -210,15 +279,26 @@ export default function AdminReprocann() {
             </div>
           </div>
 
-          <div tabIndex={0} role="region" aria-labelledby="repro-caption" className="admin-table-wrapper">
-            <table className="admin-table">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="repro-caption"
+            className="admin-table-wrapper admin-table-stable"
+          >
+            <table className="admin-table admin-table-fixed">
               <caption id="repro-caption">Estado de certificados REPROCANN y expedientes</caption>
+              <colgroup>
+                <col style={{ width: '30%' }} />
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '23%' }} />
+                <col style={{ width: '19%' }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Paciente</th>
-                  <th>Expediente &amp; Emisión</th>
+                  <th>Expediente &amp; Vigencia</th>
                   <th>Estado / Ventana</th>
-                  <th>Acciones</th>
+                  <th style={{ textAlign: 'center' }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -245,8 +325,12 @@ export default function AdminReprocann() {
                               setPaginaHistorial(1);
                             }}
                           >
-                            <span className="admin-cell-main">
-                              {s.nombre} • #{s.id}
+                            <span
+                              className="admin-cell-main"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+                            >
+                              <span>{s.nombre}</span>
+                              <span className="admin-repro-id-chip">#{s.id}</span>
                             </span>
                             <span className="admin-cell-sub">{s.medico || 'Sin médico asignado'}</span>
                           </button>
@@ -254,14 +338,19 @@ export default function AdminReprocann() {
                         <td data-label="Expediente">
                           <span className="admin-cell-main">{s.reprocannExpediente || 'Sin expediente'}</span>
                           <span className="admin-cell-sub">
-                            Emitido: {s.reprocannFechaEmision || '—'} • Vence: {s.reprocannVence}
+                            Emitido: {s.reprocannFechaEmision || '—'}
+                          </span>
+                          <span className="admin-cell-sub">
+                            Vence: {s.reprocannVence || '—'}
                           </span>
                         </td>
                         <td data-label="Estado">
-                          <span className={`admin-pill ${badge.cls}`}>{badge.label}</span>
+                          <span className={`admin-pill ${badge.cls}`} style={{ whiteSpace: 'nowrap' }}>
+                            {badge.label}
+                          </span>
                         </td>
-                        <td data-label="Acciones">
-                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                        <td data-label="Acciones" style={{ textAlign: 'center' }}>
+                          <div className="admin-repro-actions">
                             <button
                               type="button"
                               className="admin-btn admin-btn-amber admin-btn-sm"
@@ -296,6 +385,33 @@ export default function AdminReprocann() {
         </section>
 
         <div className="portal-col-stack">
+          {socioSeleccionado && (
+            <section className="admin-card" aria-labelledby="preview-cred-repro-title">
+              <div className="admin-card-head" style={{ marginBottom: 12 }}>
+                <div>
+                  <p className="admin-eyebrow">Referencia visual REPROCANN</p>
+                  <h2 id="preview-cred-repro-title" className="admin-card-title">
+                    Credencial del socio
+                  </h2>
+                </div>
+                <span className="admin-pill admin-pill-blue">Frente / Dorso</span>
+              </div>
+              <ReprocannCredentialCard
+                compact
+                nombre={socioSeleccionado.nombre}
+                dni={socioSeleccionado.dni || 'Protegido'}
+                ubicacion={`CABA / ${String(socioSeleccionado.barrio || 'SEDE ONG').toUpperCase()}`}
+                domicilio={socioSeleccionado.domicilio || 'Asociación Civil Gekko · Sede registrada'}
+                codigoPostal="CABA"
+                idTramite={socioSeleccionado.reprocannCodigo || socioSeleccionado.reprocannExpediente || 'Pendiente'}
+                fechaEmision={socioSeleccionado.reprocannFechaEmision || '—'}
+                fechaVencimiento={socioSeleccionado.reprocannVence || 'Pendiente'}
+                modalidad="Paciente vinculado a ONG"
+                estado={socioSeleccionado.reprocannEstado || 'PENDIENTE'}
+              />
+            </section>
+          )}
+
           <section className="admin-card" aria-labelledby="historial-repro-title">
             <div className="admin-card-head">
               <div>
@@ -317,7 +433,7 @@ export default function AdminReprocann() {
 
             {socioSeleccionado && (
               <>
-                <div className="admin-audit-list">
+                <div className="admin-audit-list admin-audit-list-stable">
                   {historialPaginado.length === 0 ? (
                     <div className="admin-row-card">
                       <span className="admin-cell-sub">Sin renovaciones registradas todavía.</span>
@@ -343,59 +459,142 @@ export default function AdminReprocann() {
               </>
             )}
           </section>
-
-          <section className="admin-template-card" aria-labelledby="audit-template-title">
-            <div>
-              <span className="admin-pill admin-pill-warn">Template temporal editable</span>
-              <h2 id="audit-template-title" className="admin-card-title" style={{ marginTop: 10 }}>
-                Reporte de auditoría ONG
-              </h2>
-              <p className="admin-cell-sub">
-                Configurá qué bloques incluir en la exportación mientras cerramos el esquema definitivo con Palomino y Asociados.
-              </p>
-            </div>
-
-            <div className="admin-check-list">
-              <label className="admin-check-item">
-                <input
-                  type="checkbox"
-                  checked={auditReportTemplate.incluirPadronSemaforo}
-                  onChange={(e) => actualizarTemplateAuditoria({ incluirPadronSemaforo: e.target.checked })}
-                />
-                Padrón y semáforo automático por paciente
-              </label>
-              <label className="admin-check-item">
-                <input
-                  type="checkbox"
-                  checked={auditReportTemplate.incluirReprocannExpedientes}
-                  onChange={(e) => actualizarTemplateAuditoria({ incluirReprocannExpedientes: e.target.checked })}
-                />
-                Certificados REPROCANN y números de expediente
-              </label>
-              <label className="admin-check-item">
-                <input
-                  type="checkbox"
-                  checked={auditReportTemplate.incluirContratosArchivados}
-                  onChange={(e) => actualizarTemplateAuditoria({ incluirContratosArchivados: e.target.checked })}
-                />
-                Contratos asociativos y delegaciones archivadas
-              </label>
-              <label className="admin-check-item">
-                <input
-                  type="checkbox"
-                  checked={auditReportTemplate.incluirHistorialRenovaciones}
-                  onChange={(e) => actualizarTemplateAuditoria({ incluirHistorialRenovaciones: e.target.checked })}
-                />
-                Historial de renovaciones y cambios de estado
-              </label>
-            </div>
-
-            <button type="button" className="admin-btn admin-btn-dark" onClick={exportarReporteAuditoria}>
-              Generar CSV / Reporte de Auditoría
-            </button>
-          </section>
         </div>
       </div>
+      ) : (
+      <div className="admin-grid-2 admin-repro-auditoria-grid">
+        <section className="admin-card" aria-labelledby="res1780-repro-title">
+          <div className="admin-card-head" style={{ marginBottom: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
+            <div>
+              <p className="admin-eyebrow">Ministerio de Salud · Res. 1780/2025</p>
+              <h2 id="res1780-repro-title" className="admin-card-title">
+                Modelos Oficiales REPROCANN
+              </h2>
+            </div>
+            <Link
+              to="/admin/contratos?tab=res1780"
+              className="admin-btn admin-btn-outline admin-btn-sm"
+              style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+            >
+              Dossier (8 pts) →
+            </Link>
+          </div>
+          <p className="admin-cell-sub" style={{ marginBottom: 14 }}>
+            Formularios oficiales en blanco para vinculación de pacientes, Dirección Médica y Responsable Técnico de Cultivo.
+          </p>
+          <div className="admin-repro-tpl-list">
+            {RES_1780_ALL_TEMPLATES.map((tpl) => (
+              <div key={tpl.id} className="admin-repro-tpl-row">
+                <div className="admin-res1780-tpl-info">
+                  <span className="admin-repro-tpl-name">{tpl.nombre}</span>
+                  <span className="admin-cell-sub">{tpl.nota}</span>
+                </div>
+                <div className="admin-repro-tpl-btns">
+                  <a
+                    href={tpl.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="admin-btn admin-btn-outline admin-btn-sm"
+                  >
+                    Ver PDF ↗
+                  </a>
+                  <a
+                    href={tpl.href}
+                    download={tpl.archivo}
+                    className="admin-btn admin-btn-primary admin-btn-sm"
+                  >
+                    Descargar
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="admin-template-card" aria-labelledby="audit-template-title">
+          <div>
+            <span className="admin-pill admin-pill-blue">Exportación para auditoría ONG</span>
+            <h2 id="audit-template-title" className="admin-card-title" style={{ marginTop: 10 }}>
+              Reporte consolidado REPROCANN (CSV)
+            </h2>
+            <p className="admin-cell-sub">
+              Seleccioná los bloques del padrón e historial que querés incluir en la planilla de auditoría institucional.
+            </p>
+          </div>
+
+          <div className="admin-check-list">
+            <label className="admin-check-item">
+              <input
+                type="checkbox"
+                checked={auditReportTemplate.incluirPadronSemaforo}
+                onChange={(e) => actualizarTemplateAuditoria({ incluirPadronSemaforo: e.target.checked })}
+              />
+              Padrón y semáforo automático por paciente
+            </label>
+            <label className="admin-check-item">
+              <input
+                type="checkbox"
+                checked={auditReportTemplate.incluirReprocannExpedientes}
+                onChange={(e) => actualizarTemplateAuditoria({ incluirReprocannExpedientes: e.target.checked })}
+              />
+              Certificados REPROCANN y números de expediente
+            </label>
+            <label className="admin-check-item">
+              <input
+                type="checkbox"
+                checked={auditReportTemplate.incluirContratosArchivados}
+                onChange={(e) => actualizarTemplateAuditoria({ incluirContratosArchivados: e.target.checked })}
+              />
+              Contratos asociativos y delegaciones archivadas
+            </label>
+            <label className="admin-check-item">
+              <input
+                type="checkbox"
+                checked={auditReportTemplate.incluirHistorialRenovaciones}
+                onChange={(e) => actualizarTemplateAuditoria({ incluirHistorialRenovaciones: e.target.checked })}
+              />
+              Historial de renovaciones y cambios de estado
+            </label>
+          </div>
+
+          <div className="admin-repro-export-summary">
+            <div className="admin-repro-export-stat">
+              <span className="admin-repro-export-lbl">Legajos incluidos</span>
+              <strong className="admin-repro-export-val">{socios.length} socios</strong>
+            </div>
+            <div className="admin-repro-export-stat">
+              <span className="admin-repro-export-lbl">En proceso / sin vigencia</span>
+              <strong className="admin-repro-export-val">{kpis.enProc} trámites</strong>
+            </div>
+            <div className="admin-repro-export-stat">
+              <span className="admin-repro-export-lbl">Bloques activos</span>
+              <strong className="admin-repro-export-val">
+                {[
+                  auditReportTemplate.incluirPadronSemaforo,
+                  auditReportTemplate.incluirReprocannExpedientes,
+                  auditReportTemplate.incluirContratosArchivados,
+                  auditReportTemplate.incluirHistorialRenovaciones,
+                ].filter(Boolean).length}{' '}
+                / 4 secciones
+              </strong>
+            </div>
+            <div className="admin-repro-export-stat">
+              <span className="admin-repro-export-lbl">Formato de salida</span>
+              <strong className="admin-repro-export-val">CSV UTF-8 (Excel)</strong>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="admin-btn admin-btn-dark"
+            style={{ marginTop: 'auto' }}
+            onClick={exportarReporteConsolidadoReprocann}
+          >
+            Generar CSV Consolidado REPROCANN
+          </button>
+        </section>
+      </div>
+      )}
 
       <footer className="admin-footer-legal-strip">
         <span>Protocolo de auditoría y resguardo documental Ley 27.350</span>
@@ -489,6 +688,8 @@ export default function AdminReprocann() {
           </div>
         </form>
       </AdminDialog>
+        </>
+      )}
     </AdminShell>
   );
 }

@@ -21,6 +21,7 @@ export default function PortalDocumentos() {
     contratosDelegaciones,
     getSemaforoSocio,
     subirFirmaDocumento,
+    abrirContratoPdf,
     simularCuentaNueva,
     notify,
   } = useAdmin();
@@ -38,22 +39,25 @@ export default function PortalDocumentos() {
   const handleArchivoChange = (docId, file) => {
     setArchivosPorDoc((prev) => ({
       ...prev,
-      [docId]: file ? file.name : '',
+      [docId]: file ? { name: file.name, file } : null,
     }));
   };
 
-  const handleEnviarFirma = (doc) => {
-    const archivoNombre = archivosPorDoc[doc.id];
-    if (!archivoNombre) {
+  const handleEnviarFirma = async (doc) => {
+    const selected = archivosPorDoc[doc.id];
+    if (!selected?.file) {
       notify('Seleccioná primero la foto o PDF firmado antes de enviar.', 'warning');
       return;
     }
-    subirFirmaDocumento({
+    await subirFirmaDocumento({
       docId: doc.id,
-      archivoNombre,
+      socioId: socioActual.id,
+      tipo: doc.tipo,
+      archivoNombre: selected.name,
+      archivoFile: selected.file,
       origenFirma: 'REMOTO_PORTAL',
     });
-    setArchivosPorDoc((prev) => ({ ...prev, [doc.id]: '' }));
+    setArchivosPorDoc((prev) => ({ ...prev, [doc.id]: null }));
     if (inputRefs.current[doc.id]) {
       inputRefs.current[doc.id].value = '';
     }
@@ -101,7 +105,7 @@ export default function PortalDocumentos() {
           {misDocumentos.map((doc) => {
             const meta = DOC_STATUS_META[doc.estado] || DOC_STATUS_META.ENVIADO;
             const tipoLabel = DOC_TYPE_LABELS[doc.tipo] || doc.tipo;
-            const archivoSeleccionado = archivosPorDoc[doc.id] || '';
+            const archivoSeleccionado = archivosPorDoc[doc.id]?.name || '';
 
             return (
               <article
@@ -129,7 +133,9 @@ export default function PortalDocumentos() {
                     <button
                       type="button"
                       className="admin-btn admin-btn-outline"
-                      onClick={() => notify(`Descargando ${doc.archivoGenerado} para firma...`)}
+                      onClick={() =>
+                        abrirContratoPdf(doc.id, { inline: false, version: 'generado' })
+                      }
                     >
                       1. Descargar PDF para firmar
                     </button>
@@ -163,7 +169,9 @@ export default function PortalDocumentos() {
                     <button
                       type="button"
                       className="admin-btn admin-btn-outline"
-                      onClick={() => notify(`Abriendo documento firmado: ${doc.archivoFirmado || doc.archivoGenerado}`)}
+                      onClick={() =>
+                        abrirContratoPdf(doc.id, { inline: true, version: 'firmado' })
+                      }
                     >
                       Ver documento firmado (PDF)
                     </button>

@@ -32,11 +32,6 @@ function buildRobotsTxt() {
   return [
     'User-agent: *',
     'Allow: /',
-    'Disallow: /admin/',
-    'Disallow: /portal/',
-    'Disallow: /acceso-restringido',
-    'Disallow: /403',
-    'Disallow: /404',
     '',
     `Sitemap: ${siteUrl}/sitemap.xml`,
     '',
@@ -79,7 +74,7 @@ function buildLlmsTxt() {
     `- [Asociarse](${siteUrl}/asociarse): Requisitos de admisión, documentación REPROCANN, acompañamiento médico y solicitud de ingreso.`,
     '',
     '## Áreas privadas (no indexables)',
-    '- Portal de Socios (`/portal/`) y Backoffice Administrativo (`/admin/`) son de acceso restringido exclusivo para miembros vinculados y equipo técnico.',
+    '- Las áreas privadas de socios y gestión interna requieren autenticación y no son indexables.',
     '',
   ].join('\n');
 }

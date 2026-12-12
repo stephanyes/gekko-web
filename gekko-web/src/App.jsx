@@ -1,20 +1,32 @@
 // src/App.jsx
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
 import RouteMeta from './components/RouteMeta';
+import RouteLoader from './components/RouteLoader';
+import RouteGuard from './components/RouteGuard';
 
 import Home from './pages/Home';
 
 const AdminProvider = lazy(() => import('./data/adminStore'));
-const RouteGuard = lazy(() => import('./components/RouteGuard'));
 const AccesoNoAutorizado = lazy(() => import('./pages/AccesoNoAutorizado'));
 
 const Asociarse = lazy(() => import('./pages/Asociarse'));
 const Geneticas = lazy(() => import('./pages/Geneticas'));
 const Cultivos = lazy(() => import('./pages/Cultivos'));
+const LandingV2 = lazy(() => import('./pages/LandingV2'));
+const LandingV3 = lazy(() => import('./pages/LandingV3'));
+const LandingV4 = lazy(() => import('./pages/LandingV4'));
+const LandingV5 = lazy(() => import('./pages/LandingV5'));
+const LandingV6 = lazy(() => import('./pages/LandingV6'));
+const AsociarseV2 = lazy(() => import('./pages/AsociarseV2'));
+const AsociarseV3 = lazy(() => import('./pages/AsociarseV3'));
+const AsociarseV4 = lazy(() => import('./pages/AsociarseV4'));
+const AsociarseV5 = lazy(() => import('./pages/AsociarseV5'));
+const AsociarseV6 = lazy(() => import('./pages/AsociarseV6'));
+const VerificarQr = lazy(() => import('./pages/VerificarQr'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -29,6 +41,15 @@ const AdminStock = lazy(() => import('./pages/admin/AdminStock'));
 const AdminNuevoLote = lazy(() => import('./pages/admin/AdminNuevoLote'));
 const AdminLogistica = lazy(() => import('./pages/admin/AdminLogistica'));
 const AdminMobileOperativo = lazy(() => import('./pages/admin/AdminMobileOperativo'));
+const AdminGobernanzaResumen = lazy(() => import('./pages/admin/AdminGobernanzaResumen'));
+const AdminPendientes = lazy(() => import('./pages/admin/AdminPendientes'));
+const AdminActas = lazy(() => import('./pages/admin/AdminActas'));
+const AdminLibros = lazy(() => import('./pages/admin/AdminLibros'));
+const AdminAutoridades = lazy(() => import('./pages/admin/AdminAutoridades'));
+const AdminCuotaSocial = lazy(() => import('./pages/admin/AdminCuotaSocial'));
+const AdminConfiguracion = lazy(() => import('./pages/admin/AdminConfiguracion'));
+const AdminNovedades = lazy(() => import('./pages/admin/AdminNovedades'));
+const AdminAyuda = lazy(() => import('./pages/admin/AdminAyuda'));
 
 const MedicoLogin = lazy(() => import('./pages/medico/MedicoLogin'));
 const MedicoDashboard = lazy(() => import('./pages/medico/MedicoDashboard'));
@@ -45,25 +66,6 @@ const PortalMembresia = lazy(() => import('./pages/portal/PortalMembresia'));
 const PortalDocumentos = lazy(() => import('./pages/portal/PortalDocumentos'));
 const PortalHistoriaClinica = lazy(() => import('./pages/portal/PortalHistoriaClinica'));
 
-function RouteLoader() {
-  return (
-    <main style={{ flex: 1, display: 'grid', placeItems: 'center', padding: '4rem 1rem' }}>
-      <span
-        style={{
-          fontFamily: 'var(--font-geom)',
-          fontSize: '0.85rem',
-          fontWeight: 700,
-          letterSpacing: '0.1em',
-          textTransform: 'uppercase',
-          color: 'var(--ink-muted)',
-        }}
-      >
-        Cargando sección...
-      </span>
-    </main>
-  );
-}
-
 function isPrivatePathname(pathname) {
   return (
     pathname.startsWith('/admin') ||
@@ -75,18 +77,42 @@ function isPrivatePathname(pathname) {
 }
 
 function AppShell() {
+  const { pathname } = useLocation();
+  const isV2Showcase =
+    pathname === '/v2' ||
+    pathname.startsWith('/v2/') ||
+    pathname === '/v3' ||
+    pathname.startsWith('/v3/') ||
+    pathname === '/v4' ||
+    pathname.startsWith('/v4/') ||
+    pathname === '/v5' ||
+    pathname.startsWith('/v5/') ||
+    pathname === '/v6' ||
+    pathname.startsWith('/v6/');
+
   return (
     <>
       <RouteMeta />
       <ScrollToTop />
-      <Navbar />
+      {!isV2Showcase && <Navbar />}
 
       <Suspense fallback={<RouteLoader />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/v2" element={<LandingV2 />} />
+          <Route path="/v3" element={<LandingV3 />} />
+          <Route path="/v4" element={<LandingV4 />} />
+          <Route path="/v5" element={<LandingV5 />} />
+          <Route path="/v6" element={<LandingV6 />} />
+          <Route path="/v2/asociarse" element={<AsociarseV2 />} />
+          <Route path="/v3/asociarse" element={<AsociarseV3 />} />
+          <Route path="/v4/asociarse" element={<AsociarseV4 />} />
+          <Route path="/v5/asociarse" element={<AsociarseV5 />} />
+          <Route path="/v6/asociarse" element={<AsociarseV6 />} />
           <Route path="/asociarse" element={<Asociarse />} />
           <Route path="/geneticas" element={<Geneticas />} />
           <Route path="/cultivos" element={<Cultivos />} />
+          <Route path="/verificar" element={<VerificarQr />} />
 
           {/* Portal de Socios / Pacientes (protegido por rol SOCIO) */}
           <Route path="/portal" element={<Navigate to="/portal/resumen" replace />} />
@@ -246,6 +272,94 @@ function AppShell() {
               </RouteGuard>
             }
           />
+          <Route
+            path="/admin/resumen"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminGobernanzaResumen />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/padron-igj"
+            element={<Navigate to="/admin?tab=igj" replace />}
+          />
+          <Route
+            path="/admin/pendientes"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminPendientes />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/actas"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminActas />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/libros"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminLibros />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/autoridades"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminAutoridades />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/cuota-social"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminCuotaSocial />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/caja"
+            element={<Navigate to="/admin/finanzas?tab=caja-igj" replace />}
+          />
+          <Route
+            path="/admin/configuracion"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminConfiguracion />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/documentacion"
+            element={<Navigate to="/admin/contratos?tab=institucional" replace />}
+          />
+          <Route
+            path="/admin/novedades"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminNovedades />
+              </RouteGuard>
+            }
+          />
+          <Route
+            path="/admin/obligaciones-reprocann"
+            element={<Navigate to="/admin/reprocann?tab=obligaciones" replace />}
+          />
+          <Route
+            path="/admin/ayuda"
+            element={
+              <RouteGuard allowedRole="ADMIN" loginPath="/admin/login">
+                <AdminAyuda />
+              </RouteGuard>
+            }
+          />
 
           {/* Portal Médico (protegido por DIRECTOR_MEDICO | MEDICO) */}
           <Route path="/medico/login" element={<MedicoLogin />} />
@@ -281,7 +395,7 @@ function AppShell() {
         </Routes>
       </Suspense>
 
-      <Footer />
+      {!isV2Showcase && <Footer />}
     </>
   );
 }
@@ -289,7 +403,17 @@ function AppShell() {
 export default function App() {
   const { pathname } = useLocation();
   const needsStore = isPrivatePathname(pathname);
+  const isAdminSurface = pathname.startsWith('/admin') || pathname.startsWith('/medico');
   const [storeActivated, setStoreActivated] = useState(needsStore);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isAdminSurface) {
+      root.setAttribute('data-surface', 'admin');
+    } else {
+      root.removeAttribute('data-surface');
+    }
+  }, [isAdminSurface]);
 
   if (needsStore && !storeActivated) {
     setStoreActivated(true);
@@ -297,7 +421,7 @@ export default function App() {
 
   if (storeActivated || needsStore) {
     return (
-      <Suspense fallback={<RouteLoader />}>
+      <Suspense fallback={<RouteLoader fullViewport label="Sincronizando panel..." />}>
         <AdminProvider>
           <AppShell />
         </AdminProvider>

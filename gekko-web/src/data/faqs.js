@@ -1,44 +1,44 @@
 export const GEKKO_FAQS = [
   {
     num: '1',
-    title: '¿ES LEGAL LO QUE HACEN?',
-    question: '¿Es legal lo que hace Gekko Club Social?',
+    title: '¿ES LEGAL ASOCIARSE A GEKKO CLUB SOCIAL?',
+    question: '¿Es legal asociarse a Gekko Club Social?',
     content:
-      'Sí. Gekko funciona como una Asociación Civil vinculada a la salud bajo el marco de la Ley 27.350 y el programa REPROCANN. El acceso es exclusivo para miembros registrados y aprobados.',
+      'Sí. Funcionamos como una Asociación Civil sin fines de lucro enmarcada en la Ley Nacional 27.350 y el programa REPROCANN, con acceso exclusivo para miembros vinculados.',
   },
   {
     num: '2',
-    title: '¿NECESITO TENER REPROCANN?',
-    question: '¿Necesito tener REPROCANN para asociarme a Gekko?',
+    title: '¿PUEDO CONSULTAR SI TODAVÍA NO TENGO REPROCANN?',
+    question: '¿Puedo iniciar el ingreso si todavía no tengo REPROCANN?',
     content:
-      'Sí, es un requisito legal excluyente contar con la credencial del REPROCANN vigente y vincularse formalmente a nuestra Asociación Civil para acceder al cultivo colaborativo.',
+      'Sí. Si aún no contás con credencial vigente, te orientamos con profesionales de la salud habilitados para realizar la evaluación clínica e iniciar tu inscripción ante el Ministerio de Salud.',
   },
   {
     num: '3',
-    title: '¿QUÉ ES EL REPROCANN?',
-    question: '¿Qué es el REPROCANN?',
+    title: '¿CUÁNTO DEMORA LA VINCULACIÓN UNA VEZ APROBADO?',
+    question: '¿Cuánto demora la vinculación con la Asociación Civil?',
     content:
-      'Es el Registro del Programa de Cannabis del Ministerio de Salud, que autoriza el cultivo controlado y el acceso a derivados para fines medicinales, terapéuticos y paliativos.',
+      'Si ya tenés credencial activa, la verificación y el alta formal suelen completarse en pocos días hábiles luego de la entrevista inicial y la firma del acuerdo asociativo.',
   },
   {
     num: '4',
-    title: '¿QUIÉNES PUEDEN INSCRIBIRSE?',
-    question: '¿Quiénes pueden inscribirse en la Asociación Civil?',
+    title: '¿CÓMO FUNCIONA LA CUOTA SOCIAL?',
+    question: '¿Cómo funciona la cuota social del club?',
     content:
-      'Cualquier persona que cuente con indicación médica y haya completado el trámite oficial en la plataforma del Ministerio de Salud a través de un profesional vinculado.',
+      'La Asociación se sostiene mediante una cuota social solidaria que cubre costos de cultivo, equipamiento, análisis de lotes y seguimiento. No somos un comercio ni realizamos venta al público.',
   },
   {
     num: '5',
-    title: '¿VENDEN AL PÚBLICO EN GENERAL?',
-    question: '¿Venden cannabis medicinal al público en general?',
+    title: '¿QUÉ PASA CUANDO SE VENCE MI CREDENCIAL?',
+    question: '¿Qué pasa si está por vencer mi credencial REPROCANN?',
     content:
-      'No. Gekko no es un dispensario comercial ni un growshop. Operamos estrictamente a puertas cerradas proveyendo fitoterapia de alta calidad únicamente a nuestros socios activos.',
+      'Desde el Portal de Socios y nuestro equipo administrativo te avisamos con anticipación para coordinar la renovación médica y mantener tu vinculación al día sin interrupciones.',
   },
   {
     num: '6',
-    title: '¿HACEN ENVÍOS?',
-    question: '¿Hacen envíos para socios en CABA?',
+    title: '¿QUÉ FORMATOS HAY Y CÓMO SON LAS ENTREGAS?',
+    question: '¿Qué formatos ofrecen y cómo se coordinan las entregas?',
     content:
-      'Sí. Para garantizar la trazabilidad y discreción, la logística es gestionada directamente por nosotros con entregas seguras y exclusivas dentro del ámbito de CABA.',
+      'Trabajamos con flores secas trazables y extractos sublinguales de CBD según indicación. Las entregas se coordinan de forma segura y discreta exclusivamente para socios dentro de CABA.',
   },
 ];

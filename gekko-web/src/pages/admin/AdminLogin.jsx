@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../../data/adminContext';
-import { IS_DEMO_MODE } from '../../utils/siteConfig';
+import { IS_API_ENABLED, IS_DEMO_MODE } from '../../utils/siteConfig';
 import '../Asociarse.css';
 import '../portal/Portal.css';
 
@@ -11,17 +11,31 @@ export default function AdminLogin() {
   const { loginAdmin } = useAdmin();
 
   const [showPass, setShowPass] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [formData, setFormData] = useState({
     email: IS_DEMO_MODE ? 'admin@gekkoclub.org' : '',
-    password: IS_DEMO_MODE ? 'GekkoAdmin2026' : '',
+    password: '',
   });
 
   const redirectTo = location.state?.from?.pathname || '/admin';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    loginAdmin(formData.email);
-    navigate(redirectTo, { replace: true });
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const cleanEmail = formData.email.trim();
+      const cleanPassword = formData.password.trim();
+      const ok = await loginAdmin(cleanEmail, cleanPassword);
+      if (ok !== false) {
+        navigate(redirectTo, { replace: true });
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Credenciales inválidas');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -45,7 +59,7 @@ export default function AdminLogin() {
               <div className="step-card">
                 <div className="step-content">
                   <h3>Control por roles y auditoría</h3>
-                  <p>Padrón REPROCANN, stock del club, remitos QR y bitácora clínica protegidos.</p>
+                  <p>Padrón REPROCANN, stock del club, remitos QR y bitácora administrativa protegidos.</p>
                 </div>
               </div>
             </div>
@@ -70,6 +84,9 @@ export default function AdminLogin() {
                     className="form-input"
                     required
                     autoComplete="username"
+                    spellCheck={false}
+                    enterKeyHint="next"
+                    aria-invalid={errorMsg ? 'true' : 'false'}
                     value={formData.email}
                     onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
                   />
@@ -88,6 +105,8 @@ export default function AdminLogin() {
                       required
                       minLength={6}
                       autoComplete="current-password"
+                      enterKeyHint="done"
+                      aria-invalid={errorMsg ? 'true' : 'false'}
                       style={{ paddingInlineEnd: '96px' }}
                       value={formData.password}
                       onChange={(e) => setFormData((p) => ({ ...p, password: e.target.value }))}
@@ -104,12 +123,36 @@ export default function AdminLogin() {
                   </div>
                 </div>
 
+                {errorMsg && (
+                  <div
+                    role="alert"
+                    aria-live="polite"
+                    style={{
+                      padding: '0.75rem 1rem',
+                      borderRadius: '10px',
+                      background: 'rgba(185, 28, 28, 0.12)',
+                      border: '1px solid rgba(185, 28, 28, 0.35)',
+                      color: 'var(--status-danger, #b91c1c)',
+                      fontSize: '0.88rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {errorMsg}
+                  </div>
+                )}
+
                 <div className="form-footer">
                   <span className="form-privacy-note">
-                    Accesos auditados • Doble factor previsto en Fase 5.
+                    {IS_API_ENABLED
+                      ? 'Sesión cifrada en cookies HttpOnly + auditoría PostgreSQL.'
+                      : 'Accesos auditados • Doble factor activo en roles médicos.'}
                   </span>
-                  <button type="submit" className="pill-btn pill-primary form-submit-btn">
-                    INGRESAR AL BACKOFFICE
+                  <button
+                    type="submit"
+                    className="pill-btn pill-primary form-submit-btn"
+                    disabled={submitting}
+                  >
+                    {submitting ? 'VERIFICANDO...' : 'INGRESAR AL BACKOFFICE'}
                   </button>
                 </div>
               </form>
@@ -121,8 +164,8 @@ export default function AdminLogin() {
                     <button
                       type="button"
                       className="admin-btn admin-btn-dark admin-btn-sm"
-                      onClick={() => {
-                        loginAdmin('admin@gekkoclub.org');
+                      onClick={async () => {
+                        await loginAdmin('admin@gekkoclub.org');
                         navigate(redirectTo, { replace: true });
                       }}
                     >

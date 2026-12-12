@@ -336,8 +336,9 @@ export default function AdminNuevoLote() {
                     <input
                       id="lote-peso"
                       type="number"
-                      min={50}
+                      min={1}
                       max={10000}
+                      step={1}
                       className="admin-input"
                       required
                       placeholder="Ej: 1450"
@@ -405,8 +406,9 @@ export default function AdminNuevoLote() {
                   <input
                     id="lote-peso"
                     type="number"
-                    min={50}
+                    min={1}
                     max={10000}
+                    step={1}
                     className="admin-input"
                     required
                     placeholder="Ej: 1450"

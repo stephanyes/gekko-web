@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
 import AdminDialog from '../../components/AdminDialog';
 import AdminPagination from '../../components/AdminPagination';
 import MobileCardCarousel from '../../components/MobileCardCarousel';
 import { GlossaryHint } from '../../components/AdminGlossary';
 import { useAdmin } from '../../data/adminContext';
+import { PadronIgjPanel } from './AdminPadronIgj';
 
 const MOBILE_TABS = [
   { id: 'PADRON', tabId: 'tab-socios-padron' },
@@ -29,6 +30,10 @@ export default function AdminSocios() {
     membershipPlans,
     notify,
   } = useAdmin();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [padronTab, setPadronTab] = useState(() =>
+    searchParams.get('tab') === 'igj' ? 'IGJ' : 'OPERATIVO',
+  );
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('TODOS');
   const [paginaActual, setPaginaActual] = useState(1);
@@ -161,25 +166,58 @@ export default function AdminSocios() {
       {/* Banner Superior */}
       <section className="admin-banner">
         <div className="admin-banner-info">
-          <h1 className="admin-title">Padrón de Pacientes y Semáforos</h1>
+          <h1 className="admin-title">Asociados — Semáforos &amp; Padrón IGJ</h1>
           <p className="admin-subtitle">
-            Estado calculado automáticamente según documentación legal, vencimientos REPROCANN y solicitudes de /asociarse.
+            Gestión operativa diaria con semáforos y Padrón Maestro Societario IGJ aislado (0 datos médicos).
           </p>
         </div>
         <div className="admin-banner-actions">
           <Link to="/admin/reprocann" className="admin-btn admin-btn-amber">
             Vencimientos REPROCANN ({porVencerCount})
           </Link>
-          <button
-            type="button"
-            className="admin-btn admin-btn-primary"
-            onClick={() => setAltaModalOpen(true)}
-          >
-            + Alta Paciente Manual
-          </button>
+          {padronTab === 'OPERATIVO' && (
+            <button
+              type="button"
+              className="admin-btn admin-btn-primary"
+              onClick={() => setAltaModalOpen(true)}
+            >
+              + Alta Paciente Manual
+            </button>
+          )}
         </div>
       </section>
 
+      <div className="admin-tabs" role="tablist" aria-label="Vistas de Asociados">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={padronTab === 'OPERATIVO'}
+          className="admin-tab-btn"
+          onClick={() => {
+            setPadronTab('OPERATIVO');
+            setSearchParams({});
+          }}
+        >
+          Operativo &amp; Semáforos ({socios.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={padronTab === 'IGJ'}
+          className="admin-tab-btn"
+          onClick={() => {
+            setPadronTab('IGJ');
+            setSearchParams({ tab: 'igj' });
+          }}
+        >
+          Padrón Oficial IGJ
+        </button>
+      </div>
+
+      {padronTab === 'IGJ' ? (
+        <PadronIgjPanel embedded />
+      ) : (
+        <>
       {/* Tabs de sección solo en Mobile (<= 768px) */}
       {isCompactLayout && (
         <div className="admin-logistica-tablist" role="tablist" aria-label="Secciones de socios y altas">
@@ -314,9 +352,9 @@ export default function AdminSocios() {
                     </span>
                   </div>
                   <div className="admin-ruta-slide-row">
-                    <span className="admin-ruta-slide-lbl">REPROCANN &amp; Diagnóstico</span>
+                    <span className="admin-ruta-slide-lbl">REPROCANN &amp; Motivo</span>
                     <span className="admin-cell-main">{sol.reprocann}</span>
-                    <span className="admin-cell-sub">Patología: {sol.patologia}</span>
+                    <span className="admin-cell-sub">Motivo: {sol.patologia}</span>
                   </div>
                 </div>
 
@@ -376,42 +414,42 @@ export default function AdminSocios() {
               <div>
                 <span className="admin-cell-main">{sol.reprocann}</span>
                 <span className="admin-cell-sub">
-                  Patología: {sol.patologia} • Origen: {sol.origen}
+                  Motivo: {sol.patologia} • Origen: {sol.origen}
                 </span>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
-                <select
-                  aria-label={`Estado de solicitud ${sol.id}`}
-                  className="admin-select"
-                  style={{ width: 'auto', minBlockSize: 34, padding: '4px 10px', fontSize: '0.78rem' }}
-                  value={sol.estado || 'NUEVA'}
-                  onChange={(e) => actualizarEstadoSolicitud(sol.id, e.target.value)}
-                >
-                  <option value="NUEVA">Nueva</option>
-                  <option value="EN_PROCESO">En proceso</option>
-                  <option value="COMPLETADA">Completada</option>
-                </select>
-                <label className="admin-label" htmlFor={`plan-${sol.id}`} style={{ marginInlineEnd: 4 }}>
-                  Plan:
-                </label>
-                <select
-                  id={`plan-${sol.id}`}
-                  className="admin-select"
-                  style={{ width: 'auto', minBlockSize: 34, padding: '4px 10px', fontSize: '0.78rem' }}
-                  value={planPorSolicitud[sol.id] || sol.planSugerido}
-                  onChange={(e) =>
-                    setPlanPorSolicitud((prev) => ({ ...prev, [sol.id]: e.target.value }))
-                  }
-                >
-                  {membershipPlans.map((pl) => (
-                    <option key={pl.id} value={pl.nombre}>
-                      {pl.nombre} (${pl.precio.toLocaleString('es-AR')})
-                    </option>
-                  ))}
-                </select>
+              <div className="admin-solicitud-controls">
+                <div className="admin-solicitud-selects">
+                  <select
+                    aria-label={`Estado de solicitud ${sol.id}`}
+                    className="admin-select admin-solicitud-estado-select"
+                    value={sol.estado || 'NUEVA'}
+                    onChange={(e) => actualizarEstadoSolicitud(sol.id, e.target.value)}
+                  >
+                    <option value="NUEVA">Nueva</option>
+                    <option value="EN_PROCESO">En proceso</option>
+                    <option value="COMPLETADA">Completada</option>
+                  </select>
+                  <label className="admin-sr-only" htmlFor={`plan-${sol.id}`}>
+                    Plan asignado para {sol.nombre}
+                  </label>
+                  <select
+                    id={`plan-${sol.id}`}
+                    className="admin-select admin-solicitud-plan-select"
+                    value={planPorSolicitud[sol.id] || sol.planSugerido}
+                    onChange={(e) =>
+                      setPlanPorSolicitud((prev) => ({ ...prev, [sol.id]: e.target.value }))
+                    }
+                  >
+                    {membershipPlans.map((pl) => (
+                      <option key={pl.id} value={pl.nombre}>
+                        {pl.nombre} (${pl.precio.toLocaleString('es-AR')})
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button
                   type="button"
-                  className="admin-btn admin-btn-primary admin-btn-sm"
+                  className="admin-btn admin-btn-primary admin-btn-sm admin-solicitud-approve-btn"
                   onClick={() =>
                     aprobarSolicitud(sol.id, planPorSolicitud[sol.id] || sol.planSugerido)
                   }
@@ -510,7 +548,7 @@ export default function AdminSocios() {
                 </div>
                 <div>
                   <span className="admin-cell-main">
-                    Cuota: ${sol.cuotaNueva.toLocaleString('es-AR')} ARS
+                    Cuota: ${Number(sol.cuotaNueva || 0).toLocaleString('es-AR')} ARS
                   </span>
                   <span className="admin-cell-sub">Motivo: {sol.motivo}</span>
                 </div>
@@ -724,10 +762,17 @@ export default function AdminSocios() {
               tabIndex={0}
               role="region"
               aria-labelledby="padron-caption"
-              className="admin-table-wrapper"
+              className="admin-table-wrapper admin-table-stable"
             >
-            <table className="admin-table">
+            <table className="admin-table admin-table-fixed">
               <caption id="padron-caption">Padrón completo de socios vinculados bajo Ley 27.350</caption>
+              <colgroup>
+                <col style={{ width: '28%' }} />
+                <col style={{ width: '13%' }} />
+                <col style={{ width: '21%' }} />
+                <col style={{ width: '22%' }} />
+                <col style={{ width: '16%' }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Paciente / CUIL (Opc.)</th>
@@ -737,7 +782,7 @@ export default function AdminSocios() {
                   </th>
                   <th>Contrato / Delegación</th>
                   <th>REPROCANN &amp; Vigencia</th>
-                  <th>Acciones</th>
+                  <th style={{ textAlign: 'end' }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -802,7 +847,7 @@ export default function AdminSocios() {
                         </span>
                       </div>
                     </td>
-                    <td data-label="Acciones">
+                    <td data-label="Acciones" style={{ textAlign: 'end', whiteSpace: 'nowrap' }}>
                       <Link to={`/admin/socios/${s.id}`} className="admin-btn admin-btn-outline admin-btn-sm">
                         Ver ficha →
                       </Link>
@@ -1046,6 +1091,8 @@ export default function AdminSocios() {
           </div>
         </form>
       </AdminDialog>
+        </>
+      )}
     </AdminShell>
   );
 }

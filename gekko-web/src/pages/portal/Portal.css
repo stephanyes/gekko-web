@@ -189,7 +189,18 @@ body.is-dragging-carousel * {
 .portal-ticket-card {
   position: sticky;
   top: 104px;
+  min-block-size: 472px;
+  block-size: 472px;
   max-block-size: 472px;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-ticket-card,
+.portal-disp-grid,
+.portal-cart-item,
+.portal-opt-card {
+  font-variant-numeric: tabular-nums;
 }
 
 .portal-ticket-list {
@@ -223,6 +234,8 @@ body.is-dragging-carousel * {
 
   .portal-ticket-card {
     position: static;
+    min-block-size: 0;
+    block-size: auto;
     max-block-size: none;
   }
 

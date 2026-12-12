@@ -1,11 +1,38 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
 import AdminDialog from '../../components/AdminDialog';
 import AdminPagination from '../../components/AdminPagination';
 import { useAdmin } from '../../data/adminContext';
+import { RES_1780_CHECKLIST } from '../../data/res1780Templates';
+import {
+  listGovernanceRes1780Checklist,
+  toggleGovernanceRes1780ChecklistItem,
+} from '../../api/governance';
+import { LEGAL_DOC_MODELS, printLegalDocModel } from '../../data/legalDocModels';
+import { DocumentacionOngPanel } from './AdminDocumentacion';
+import StatuteGuidePanel from '../../components/StatuteGuidePanel';
 
 const DOCS_PER_PAGE = 5;
+const LEGACY_RES1780_STORAGE_KEY = 'gekko-res1780-checklist-v1';
+
+function readLegacyChecklistState() {
+  try {
+    const raw = localStorage.getItem(LEGACY_RES1780_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+const RES1780_TO_DOC_TYPE = {
+  'estatuto-ong': 'ESTATUTO',
+  'antecedentes-penales': 'ANTECEDENTES_PENALES',
+  'director-medico': 'DESIGNACION_DIRECTOR_MEDICO',
+  'responsable-cultivo': 'DESIGNACION_RESP_CULTIVO',
+  'geolocalizacion-predio': 'GEOLOCALIZACION_PREDIO',
+  'notificacion-municipal': 'NOTIFICACION_GCBA_CULTIVO',
+};
 
 const ESTADO_META = {
   GENERADO: { label: 'GENERADO', cls: 'admin-pill-cream' },
@@ -22,17 +49,98 @@ export default function AdminContratos() {
     marcarDocumentoEnviado,
     subirFirmaDocumento,
     archivarDocumento,
+    abrirContratoPdf,
     notify,
   } = useAdmin();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const seccionInicial =
+    tabParam === 'res1780'
+      ? 'RES_1780'
+      : tabParam === 'institucional'
+        ? 'INSTITUCIONAL'
+        : tabParam === 'estatuto'
+          ? 'ESTATUTO'
+          : 'DOCUMENTOS';
+  const [seccionActiva, setSeccionActiva] = useState(seccionInicial); // DOCUMENTOS | INSTITUCIONAL | ESTATUTO | RES_1780
+  const [checklistEstado, setChecklistEstado] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    listGovernanceRes1780Checklist()
+      .then(async (rows) => {
+        if (!active) return;
+        const map = {};
+        (Array.isArray(rows) ? rows : []).forEach((item) => {
+          map[item.itemKey] = Boolean(item.completed);
+        });
+        if (Object.keys(map).length === 0) {
+          const legacy = readLegacyChecklistState();
+          const legacyKeys = Object.keys(legacy).filter((k) => Boolean(legacy[k]));
+          if (legacyKeys.length > 0) {
+            await Promise.all(
+              legacyKeys.map((k) =>
+                toggleGovernanceRes1780ChecklistItem(k, { completed: true }).catch(() => null),
+              ),
+            );
+            legacyKeys.forEach((k) => {
+              map[k] = true;
+            });
+            try {
+              localStorage.removeItem(LEGACY_RES1780_STORAGE_KEY);
+            } catch {
+              // Ignore
+            }
+          }
+        }
+        if (active) setChecklistEstado(map);
+      })
+      .catch(() => {
+        // Fallback silencioso a datos locales si el backend aún no responde
+        if (active) setChecklistEstado(readLegacyChecklistState());
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const cambiarSeccion = (nextSec) => {
+    setSeccionActiva(nextSec);
+    if (nextSec === 'RES_1780') {
+      setSearchParams({ tab: 'res1780' }, { replace: true });
+    } else if (nextSec === 'INSTITUCIONAL') {
+      setSearchParams({ tab: 'institucional' }, { replace: true });
+    } else if (nextSec === 'ESTATUTO') {
+      setSearchParams({ tab: 'estatuto' }, { replace: true });
+    } else {
+      setSearchParams({}, { replace: true });
+    }
+  };
   const [filtro, setFiltro] = useState('TODOS');
   const [paginaDocs, setPaginaDocs] = useState(1);
   const [modalGenerarOpen, setModalGenerarOpen] = useState(false);
   const [modalClubOpen, setModalClubOpen] = useState(false);
+  const [activeDocModel, setActiveDocModel] = useState(null);
+  const [preselectedOngDocType, setPreselectedOngDocType] = useState('');
+
+  const toggleRequisito = async (id) => {
+    const nextVal = !checklistEstado[id];
+    setChecklistEstado((prev) => ({ ...prev, [id]: nextVal }));
+    try {
+      await toggleGovernanceRes1780ChecklistItem(id, { completed: nextVal });
+    } catch (err) {
+      setChecklistEstado((prev) => ({ ...prev, [id]: !nextVal }));
+      notify(err?.message || 'No se pudo guardar el progreso en PostgreSQL.');
+    }
+  };
+
+  const requisitosCompletos = RES_1780_CHECKLIST.filter((r) => Boolean(checklistEstado[r.id])).length;
 
   const [genForm, setGenForm] = useState({
     socioId: socios[0]?.id || 'GK-0142',
     tipo: 'CONTRATO_ASOCIATIVO',
+    varianteRes1780: 'ONG_INSCRIPTA',
   });
 
   const [clubForm, setClubForm] = useState({
@@ -40,6 +148,7 @@ export default function AdminContratos() {
     socioId: socios[0]?.id || 'GK-0142',
     tipo: 'CONTRATO_ASOCIATIVO',
     archivoNombre: '',
+    archivoFile: null,
   });
 
   const docsFiltrados = useMemo(() => {
@@ -62,6 +171,7 @@ export default function AdminContratos() {
         socioId: doc.socioId,
         tipo: doc.tipo,
         archivoNombre: '',
+        archivoFile: null,
       });
     } else {
       setClubForm({
@@ -69,6 +179,7 @@ export default function AdminContratos() {
         socioId: socios[0]?.id || 'GK-0142',
         tipo: 'CONTRATO_ASOCIATIVO',
         archivoNombre: '',
+        archivoFile: null,
       });
     }
     setModalClubOpen(true);
@@ -80,13 +191,18 @@ export default function AdminContratos() {
     setModalGenerarOpen(false);
   };
 
-  const handleClubSubmit = (e) => {
+  const handleClubSubmit = async (e) => {
     e.preventDefault();
-    subirFirmaDocumento({
+    if (!clubForm.archivoFile) {
+      notify('Seleccioná primero la foto o PDF firmado en el club.', 'warning');
+      return;
+    }
+    await subirFirmaDocumento({
       docId: clubForm.docId || null,
       socioId: clubForm.socioId,
       tipo: clubForm.tipo,
       archivoNombre: clubForm.archivoNombre,
+      archivoFile: clubForm.archivoFile,
       origenFirma: 'PRESENCIAL_CLUB',
     });
     setModalClubOpen(false);
@@ -117,8 +233,183 @@ export default function AdminContratos() {
         </div>
       </section>
 
+      <div className="admin-tabs" role="tablist" aria-label="Secciones de contratos y normativa">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={seccionActiva === 'DOCUMENTOS'}
+          aria-pressed={seccionActiva === 'DOCUMENTOS'}
+          className="admin-tab-btn"
+          onClick={() => cambiarSeccion('DOCUMENTOS')}
+        >
+          Contratos de Socios ({contratosDelegaciones.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={seccionActiva === 'INSTITUCIONAL'}
+          aria-pressed={seccionActiva === 'INSTITUCIONAL'}
+          className="admin-tab-btn"
+          onClick={() => cambiarSeccion('INSTITUCIONAL')}
+        >
+          Documentación Institucional ONG
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={seccionActiva === 'ESTATUTO'}
+          aria-pressed={seccionActiva === 'ESTATUTO'}
+          className="admin-tab-btn"
+          onClick={() => cambiarSeccion('ESTATUTO')}
+        >
+          Guía del Estatuto
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={seccionActiva === 'RES_1780'}
+          aria-pressed={seccionActiva === 'RES_1780'}
+          className="admin-tab-btn"
+          onClick={() => cambiarSeccion('RES_1780')}
+        >
+          Dossier &amp; Modelos Res. 1780/2025 ({requisitosCompletos}/{RES_1780_CHECKLIST.length})
+        </button>
+      </div>
+
+      {seccionActiva === 'INSTITUCIONAL' ? (
+        <DocumentacionOngPanel
+          key={preselectedOngDocType || 'default'}
+          embedded
+          initialType={preselectedOngDocType}
+        />
+      ) : seccionActiva === 'ESTATUTO' ? (
+        <StatuteGuidePanel />
+      ) : seccionActiva === 'RES_1780' ? (
+        <section className="admin-card" aria-labelledby="res1780-title">
+          <div className="admin-card-head admin-contratos-card-head">
+            <div>
+              <p className="admin-eyebrow">Ministerio de Salud • Resolución Ministerial 1780/2025</p>
+              <h2 id="res1780-title" className="admin-card-title">
+                Dossier Regulatorio ONG &amp; Modelos Oficiales REPROCANN
+              </h2>
+              <p className="admin-cell-sub">
+                Checklist operativo de los 8 requisitos para inscripción/auditoría ante REPROCANN y descarga directa de los 5 modelos oficiales en blanco.
+              </p>
+            </div>
+            <span className={`admin-pill ${requisitosCompletos === RES_1780_CHECKLIST.length ? 'admin-pill-green' : 'admin-pill-gold'}`}>
+              {requisitosCompletos} / {RES_1780_CHECKLIST.length} listos
+            </span>
+          </div>
+
+          <div className="admin-res1780-list">
+            {RES_1780_CHECKLIST.map((req) => {
+              const checked = Boolean(checklistEstado[req.id]);
+              return (
+                <article
+                  key={req.id}
+                  className={`admin-res1780-item ${checked ? 'is-done' : ''}`}
+                >
+                  <div className="admin-res1780-top">
+                    <label className="admin-res1780-check">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleRequisito(req.id)}
+                      />
+                      <span className="admin-res1780-num">{req.punto}</span>
+                      <span className="admin-cell-main">{req.titulo}</span>
+                    </label>
+                    <div className="admin-res1780-badges">
+                      <span className={`admin-pill ${req.badgeCls}`}>{req.responsable}</span>
+                      <span className="admin-pill admin-pill-cream">{req.alcance}</span>
+                      {RES1780_TO_DOC_TYPE[req.id] && (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-outline admin-btn-sm"
+                          onClick={() => {
+                            setPreselectedOngDocType(RES1780_TO_DOC_TYPE[req.id]);
+                            cambiarSeccion('INSTITUCIONAL');
+                          }}
+                        >
+                          + Subir firmado
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <p className="admin-res1780-desc">{req.descripcion}</p>
+
+                  {(() => {
+                    const textModels = Object.values(LEGAL_DOC_MODELS).filter(
+                      (m) => m.puntoRef === req.punto,
+                    );
+                    if (req.templates.length === 0 && textModels.length === 0) return null;
+                    return (
+                      <div className="admin-res1780-templates">
+                        {req.templates.map((tpl) => (
+                          <div key={tpl.id} className="admin-res1780-tpl-card">
+                            <div className="admin-res1780-tpl-info">
+                              <span className="admin-cell-main" style={{ fontSize: '0.84rem' }}>
+                                {tpl.nombre}
+                              </span>
+                              <span className="admin-cell-sub">{tpl.nota}</span>
+                            </div>
+                            <div className="admin-res1780-tpl-actions">
+                              <a
+                                href={tpl.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="admin-btn admin-btn-outline admin-btn-sm"
+                              >
+                                Ver PDF ↗
+                              </a>
+                              <a
+                                href={tpl.href}
+                                download={tpl.archivo}
+                                className="admin-btn admin-btn-primary admin-btn-sm"
+                              >
+                                Descargar
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                        {textModels.map((model) => (
+                          <div key={model.id} className="admin-res1780-tpl-card">
+                            <div className="admin-res1780-tpl-info">
+                              <span className="admin-cell-main" style={{ fontSize: '0.84rem' }}>
+                                {model.nombre}
+                              </span>
+                              <span className="admin-cell-sub">{model.nota}</span>
+                            </div>
+                            <div className="admin-res1780-tpl-actions">
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn-outline admin-btn-sm"
+                                onClick={() => setActiveDocModel(model)}
+                              >
+                                Ver / Copiar
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn-primary admin-btn-sm"
+                                onClick={() => printLegalDocModel(model)}
+                              >
+                                Imprimir / PDF
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
       <section className="admin-card" aria-labelledby="contratos-list-title">
-          <div className="admin-card-head">
+          <div className="admin-card-head admin-contratos-card-head">
             <div>
               <h2 id="contratos-list-title" className="admin-card-title">
                 Documentos emitidos y cargas presenciales ({docsFiltrados.length})
@@ -148,75 +439,84 @@ export default function AdminContratos() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {docsPaginados.map((doc) => {
-              const meta = ESTADO_META[doc.estado] || ESTADO_META.GENERADO;
-              const tipoNombre =
-                doc.tipo === 'CONTRATO_ASOCIATIVO' ? 'Contrato Asociativo' : 'Delegación de Cultivo';
-              return (
-                <article key={doc.id} className="admin-row-card">
-                  <div>
-                    <span className="admin-cell-main">
-                      {doc.numeroCorrelativo} • {tipoNombre}
-                    </span>
-                    <span className="admin-cell-sub">
-                      Paciente: {doc.socioNombre} (#{doc.socioId}) • {doc.presidenteOng} • {doc.estudioJuridico}
-                    </span>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                      <span className={`admin-pill ${meta.cls}`}>{meta.label}</span>
-                      {doc.origenFirma === 'PRESENCIAL_CLUB' && (
-                        <span className="admin-pill admin-pill-warn">Firmado presencial en Club</span>
-                      )}
-                      {doc.origenFirma === 'REMOTO_PORTAL' && (
-                        <span className="admin-pill admin-pill-cream">Subido desde Portal</span>
-                      )}
-                      {doc.archivoFirmado && (
-                        <span className="admin-cell-sub" style={{ alignSelf: 'center', marginTop: 0 }}>
-                          Archivo: {doc.archivoFirmado}
-                        </span>
-                      )}
+          <div className="admin-list-stable">
+            {docsPaginados.length === 0 ? (
+              <div className="admin-empty-state">
+                <span className="admin-empty-state-title">Sin documentos en este filtro</span>
+                <span className="admin-empty-state-desc">
+                  Probá con otra categoría o generá un nuevo contrato o delegación correlativa.
+                </span>
+              </div>
+            ) : (
+              docsPaginados.map((doc) => {
+                const meta = ESTADO_META[doc.estado] || ESTADO_META.GENERADO;
+                const tipoNombre =
+                  doc.tipo === 'CONTRATO_ASOCIATIVO' ? 'Contrato Asociativo' : 'Delegación de Cultivo';
+                return (
+                  <article key={doc.id} className="admin-row-card">
+                    <div>
+                      <span className="admin-cell-main">
+                        {doc.numeroCorrelativo} • {tipoNombre}
+                      </span>
+                      <span className="admin-cell-sub">
+                        Paciente: {doc.socioNombre} (#{doc.socioId}) • {doc.presidenteOng} • {doc.estudioJuridico}
+                      </span>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                        <span className={`admin-pill ${meta.cls}`}>{meta.label}</span>
+                        {doc.origenFirma === 'PRESENCIAL_CLUB' && (
+                          <span className="admin-pill admin-pill-warn">Firmado presencial en Club</span>
+                        )}
+                        {doc.origenFirma === 'REMOTO_PORTAL' && (
+                          <span className="admin-pill admin-pill-cream">Subido desde Portal</span>
+                        )}
+                        {doc.archivoFirmado && (
+                          <span className="admin-cell-sub" style={{ alignSelf: 'center', marginTop: 0 }}>
+                            Archivo: {doc.archivoFirmado}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {doc.estado === 'GENERADO' && (
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {doc.estado === 'GENERADO' && (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-outline admin-btn-sm"
+                          onClick={() => marcarDocumentoEnviado(doc.id)}
+                        >
+                          Enviar al Portal
+                        </button>
+                      )}
+                      {(doc.estado === 'GENERADO' || doc.estado === 'ENVIADO') && (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-amber admin-btn-sm"
+                          onClick={() => abrirSubidaClub(doc)}
+                        >
+                          Subir foto/PDF Club
+                        </button>
+                      )}
+                      {doc.estado === 'FIRMADO' && (
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-primary admin-btn-sm"
+                          onClick={() => archivarDocumento(doc.id)}
+                        >
+                          Archivar documento
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="admin-btn admin-btn-outline admin-btn-sm"
-                        onClick={() => marcarDocumentoEnviado(doc.id)}
+                        onClick={() => abrirContratoPdf(doc.id, { inline: true })}
                       >
-                        Enviar al Portal
+                        Ver PDF
                       </button>
-                    )}
-                    {(doc.estado === 'GENERADO' || doc.estado === 'ENVIADO') && (
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-amber admin-btn-sm"
-                        onClick={() => abrirSubidaClub(doc)}
-                      >
-                        Subir foto/PDF Club
-                      </button>
-                    )}
-                    {doc.estado === 'FIRMADO' && (
-                      <button
-                        type="button"
-                        className="admin-btn admin-btn-primary admin-btn-sm"
-                        onClick={() => archivarDocumento(doc.id)}
-                      >
-                        Archivar documento
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="admin-btn admin-btn-outline admin-btn-sm"
-                      onClick={() => notify(`Abriendo ${doc.archivoFirmado || doc.archivoGenerado}...`)}
-                    >
-                      Ver PDF
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
+                    </div>
+                  </article>
+                );
+              })
+            )}
           </div>
 
           <AdminPagination
@@ -244,6 +544,7 @@ export default function AdminContratos() {
             </button>
           </div>
         </section>
+      )}
 
       <footer className="admin-footer-legal-strip">
         <span>Contratos asociativos y delegaciones con numeración correlativa sin papel</span>
@@ -289,13 +590,39 @@ export default function AdminContratos() {
               onChange={(e) => setGenForm((p) => ({ ...p, tipo: e.target.value }))}
             >
               <option value="CONTRATO_ASOCIATIVO">Contrato Asociativo (Paciente ↔ ONG)</option>
-              <option value="DELEGACION_CULTIVO">Delegación de Cultivo (REPROCANN)</option>
+              <option value="DELEGACION_CULTIVO">
+                Delegación de Cultivo — DDJJ Paciente Oficial Res. 1780/2025
+              </option>
             </select>
           </div>
+          {genForm.tipo === 'DELEGACION_CULTIVO' && (
+            <div className="admin-field admin-field-full">
+              <label htmlFor="gen-variante" className="admin-label">
+                Modelo Oficial Res. 1780/2025 *
+              </label>
+              <select
+                id="gen-variante"
+                className="admin-select"
+                value={genForm.varianteRes1780}
+                onChange={(e) =>
+                  setGenForm((p) => ({ ...p, varianteRes1780: e.target.value }))
+                }
+              >
+                <option value="ONG_INSCRIPTA">
+                  DDJJ Paciente — ONG Inscripta ante REPROCANN (1 pág.)
+                </option>
+                <option value="ONG_EN_TRAMITE">
+                  DDJJ Paciente — ONG en Trámite de Inscripción (2 págs., art. 42 CN)
+                </option>
+              </select>
+            </div>
+          )}
           <div className="admin-info-box admin-field-full">
-            <span className="admin-info-lbl">Prellenado automático</span>
+            <span className="admin-info-lbl">Prellenado automático institucional</span>
             <span className="admin-info-sub">
-              Se genera con datos del socio, datos del presidente de Gekko (Mateo Villalba) y cláusulas revisadas por Palomino y Asociados.
+              {genForm.tipo === 'DELEGACION_CULTIVO'
+                ? 'Genera la Declaración Jurada oficial Res. 1780/2025 prellenada con nombre, DNI, domicilio, fecha, ONG y matrícula del profesional asignado. La línea de condición de salud queda libre para resguardar el Secreto Médico (Ley 26.529).'
+                : 'Se genera el Contrato de Adhesión Asociativa con datos del socio (nombre, DNI, domicilio), Presidencia de Gekko y cláusulas revisadas por Palomino y Asociados.'}
             </span>
           </div>
           <div className="admin-dialog-actions">
@@ -366,7 +693,11 @@ export default function AdminContratos() {
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 if (file) {
-                  setClubForm((p) => ({ ...p, archivoNombre: file.name }));
+                  setClubForm((p) => ({
+                    ...p,
+                    archivoNombre: file.name,
+                    archivoFile: file,
+                  }));
                 }
               }}
             />
@@ -383,6 +714,57 @@ export default function AdminContratos() {
             </button>
           </div>
         </form>
+      </AdminDialog>
+
+      <AdminDialog
+        open={Boolean(activeDocModel)}
+        onClose={() => setActiveDocModel(null)}
+        title={activeDocModel ? activeDocModel.nombre : 'Modelo legal'}
+      >
+        {activeDocModel && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <p className="admin-cell-sub" style={{ margin: 0 }}>
+              {activeDocModel.nota}
+            </p>
+            <pre
+              style={{
+                whiteSpace: 'pre-wrap',
+                fontFamily: 'Georgia, "Times New Roman", serif',
+                fontSize: '0.84rem',
+                lineHeight: 1.55,
+                padding: '1rem',
+                borderRadius: 10,
+                border: '1px solid var(--border-subtle)',
+                background: 'var(--bg-input)',
+                color: 'var(--ink)',
+                maxHeight: '55vh',
+                overflowY: 'auto',
+                margin: 0,
+              }}
+            >
+              {activeDocModel.content}
+            </pre>
+            <div className="admin-dialog-actions">
+              <button
+                type="button"
+                className="admin-btn admin-btn-outline"
+                onClick={() => {
+                  navigator.clipboard?.writeText(activeDocModel.content);
+                  notify('Texto copiado al portapapeles.', 'success');
+                }}
+              >
+                Copiar texto
+              </button>
+              <button
+                type="button"
+                className="admin-btn admin-btn-primary"
+                onClick={() => printLegalDocModel(activeDocModel)}
+              >
+                Imprimir / Guardar PDF
+              </button>
+            </div>
+          </div>
+        )}
       </AdminDialog>
     </AdminShell>
   );

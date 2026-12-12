@@ -87,7 +87,7 @@
 
 .hero-v2-title {
   font-family: var(--font-geom);
-  font-size: clamp(2.35rem, 5.2vw, 4.15rem);
+  font-size: clamp(2.05rem, 5.2vw, 4.15rem);
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.03em;
@@ -105,7 +105,7 @@
   font-size: clamp(0.95rem, 1.3vw, 1.08rem);
   line-height: 1.6;
   color: var(--ink-muted);
-  max-width: 620px;
+  max-width: 660px;
   margin-bottom: 1.75rem;
 }
 
@@ -194,6 +194,16 @@
 
 .batch-dock-img.is-light-cutout {
   mix-blend-mode: multiply;
+}
+
+.home-photo-zoom-btn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
 }
 
 .batch-dock-pill {

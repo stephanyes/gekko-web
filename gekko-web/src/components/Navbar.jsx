@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
 import { AdminGlossaryDialog } from './AdminGlossary';
+import SidebarIcon from './SidebarIcon';
 import { useAdminOptional } from '../data/adminContext';
 
 function BrandWordmarkSvg() {
@@ -31,13 +32,27 @@ function BrandWordmarkSvg() {
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return typeof window !== 'undefined' &&
+        localStorage.getItem('gekko-admin-sidebar-collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const location = useLocation();
   const navigate = useNavigate();
   const admin = useAdminOptional();
   const socioActual = admin?.socioActual ?? null;
   const carrito = admin?.carrito ?? [];
   const authSession = admin?.authSession ?? null;
+  const authLoading = Boolean(admin?.authLoading);
   const logout = admin?.logout ?? (() => {});
+
+  const isPendingDashboardAuth =
+    authLoading &&
+    ((location.pathname.startsWith('/admin') && location.pathname !== '/admin/login') ||
+      (location.pathname.startsWith('/medico') && location.pathname !== '/medico/login'));
 
   const toggleMobileMenu = () => setMobileOpen((prev) => !prev);
   const closeMobileMenu = () => {
@@ -56,7 +71,9 @@ export default function Navbar() {
       if (e.key === 'Escape') setMobileOpen(false);
     };
     document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [mobileOpen]);
 
   const isActive = (path) => location.pathname === path;
@@ -72,17 +89,62 @@ export default function Navbar() {
   const isPortalRoute =
     location.pathname.startsWith('/portal') &&
     location.pathname !== '/portal/login' &&
-    authSession?.role === 'SOCIO';
+    (authSession?.role === 'SOCIO' || authLoading);
 
-  const isSociosAdmin = location.pathname === '/admin' || location.pathname.startsWith('/admin/socios');
-  const isReprocannAdmin = location.pathname.startsWith('/admin/reprocann');
-  const isContratosAdmin = location.pathname.startsWith('/admin/contratos');
+  const isResumenAdmin = location.pathname.startsWith('/admin/resumen');
+  const isSociosAdmin =
+    location.pathname === '/admin' ||
+    location.pathname.startsWith('/admin/socios') ||
+    location.pathname.startsWith('/admin/padron-igj');
+  const isPendientesAdmin = location.pathname.startsWith('/admin/pendientes');
+  const isActasAdmin = location.pathname.startsWith('/admin/actas');
+  const isLibrosAdmin = location.pathname.startsWith('/admin/libros');
+  const isAutoridadesAdmin = location.pathname.startsWith('/admin/autoridades');
+  const isReprocannAdmin =
+    location.pathname.startsWith('/admin/reprocann') ||
+    location.pathname.startsWith('/admin/obligaciones-reprocann');
+  const isContratosAdmin =
+    location.pathname.startsWith('/admin/contratos') ||
+    location.pathname.startsWith('/admin/documentacion');
   const isAuditoriaAdmin = location.pathname.startsWith('/admin/auditoria');
-  const isFinanzasAdmin = location.pathname.startsWith('/admin/finanzas');
+  const isFinanzasAdmin =
+    location.pathname.startsWith('/admin/finanzas') ||
+    location.pathname.startsWith('/admin/caja');
+  const isCuotaSocialAdmin = location.pathname.startsWith('/admin/cuota-social');
+  const isConfiguracionAdmin = location.pathname.startsWith('/admin/configuracion');
+  const isNovedadesAdmin = location.pathname.startsWith('/admin/novedades');
   const isStockAdmin = location.pathname.startsWith('/admin/stock');
   const isLogisticaAdmin = location.pathname.startsWith('/admin/logistica');
+  const isAyudaAdmin = location.pathname.startsWith('/admin/ayuda');
 
   const isSidebarDashboard = isAdminRoute || isMedicoRoute;
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    document.documentElement.classList.toggle(
+      'admin-sidebar-collapsed',
+      Boolean(isSidebarDashboard && sidebarCollapsed),
+    );
+    return () => {
+      document.documentElement.classList.remove('admin-sidebar-collapsed');
+    };
+  }, [isSidebarDashboard, sidebarCollapsed]);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('gekko-admin-sidebar-collapsed', String(next));
+      } catch {
+        // Storage unavailable
+      }
+      return next;
+    });
+  };
+
+  if (isPendingDashboardAuth) {
+    return null;
+  }
 
   const handleLogout = (destino) => {
     closeMobileMenu();
@@ -90,20 +152,57 @@ export default function Navbar() {
     navigate(destino);
   };
 
-  const adminNavItems = [
-    { to: '/admin', label: 'Padrón & Semáforos', active: isSociosAdmin },
-    { to: '/admin/reprocann', label: 'Módulo REPROCANN', active: isReprocannAdmin },
-    { to: '/admin/contratos', label: 'Contratos & Delegaciones', active: isContratosAdmin },
-    { to: '/admin/auditoria', label: 'Auditoría & Logs', active: isAuditoriaAdmin },
-    { to: '/admin/finanzas', label: 'Finanzas & Planes', active: isFinanzasAdmin },
-    { to: '/admin/stock', label: 'Stock & Lotes', active: isStockAdmin },
-    { to: '/admin/logistica', label: 'Logística CABA', active: isLogisticaAdmin },
+  const adminNavSections = [
+    {
+      section: null,
+      items: [
+        { to: '/admin/resumen', label: 'Resumen IGJ', icon: 'layout-grid', active: isResumenAdmin },
+      ],
+    },
+    {
+      section: 'Administrativo',
+      items: [
+        { to: '/admin', label: 'Asociados', icon: 'users', active: isSociosAdmin },
+        { to: '/admin/pendientes', label: 'Pendientes', icon: 'inbox', active: isPendientesAdmin },
+        { to: '/admin/actas', label: 'Creación de actas', icon: 'file-pen', active: isActasAdmin },
+        { to: '/admin/libros', label: 'Libros Rubricados', icon: 'book', active: isLibrosAdmin },
+        { to: '/admin/autoridades', label: 'Autoridades', icon: 'landmark', active: isAutoridadesAdmin },
+      ],
+    },
+    {
+      section: 'Contable',
+      items: [
+        { to: '/admin/cuota-social', label: 'Cuota social', icon: 'receipt', active: isCuotaSocialAdmin },
+        { to: '/admin/finanzas', label: 'Finanzas & Caja', icon: 'wallet', active: isFinanzasAdmin },
+      ],
+    },
+    {
+      section: 'Operativo',
+      items: [
+        { to: '/admin/stock', label: 'Stock & Lotes', icon: 'package-box', active: isStockAdmin },
+        { to: '/admin/logistica', label: 'Logística CABA', icon: 'truck', active: isLogisticaAdmin },
+      ],
+    },
+    {
+      section: 'Legal & Regulatorio',
+      items: [
+        { to: '/admin/novedades', label: 'Novedades', icon: 'bell', active: isNovedadesAdmin },
+        { to: '/admin/contratos', label: 'Documentación & Contratos', icon: 'file-text', active: isContratosAdmin },
+        { to: '/admin/reprocann', label: 'REPROCANN', icon: 'leaf', active: isReprocannAdmin },
+        { to: '/admin/auditoria', label: 'Auditoría & Logs', icon: 'shield-check', active: isAuditoriaAdmin },
+        { to: '/admin/configuracion', label: 'Configuración', icon: 'gear', active: isConfiguracionAdmin },
+        { to: '/admin/ayuda', label: 'Ayuda & Flujos', icon: 'help-circle', active: isAyudaAdmin },
+      ],
+    },
   ];
+
+  const adminNavItems = adminNavSections.flatMap((group) => group.items);
 
   const medicoNavItems = [
     {
       to: '/medico',
       label: 'Agenda & Pacientes',
+      icon: 'calendar',
       active: location.pathname === '/medico' || location.pathname.startsWith('/medico/pacientes'),
     },
     ...(isDirectoraMedica
@@ -111,6 +210,7 @@ export default function Navbar() {
           {
             to: '/medico/regulatorio',
             label: 'Regulatorio MinSalud',
+            icon: 'clipboard-check',
             active: location.pathname.startsWith('/medico/regulatorio'),
           },
         ]
@@ -122,53 +222,101 @@ export default function Navbar() {
       {/* Sidebar Lateral Desktop para Backoffice Admin y Portal Médico (Penpot Página 2) */}
       {isSidebarDashboard && (
         <aside
-          className="admin-sidebar"
+          className={`admin-sidebar ${sidebarCollapsed ? 'is-collapsed' : ''}`}
           aria-label={isAdminRoute ? 'Navegación Backoffice Admin' : 'Navegación Portal Médico'}
         >
           <div className="admin-sidebar-top">
-            <Link
-              to={isAdminRoute ? '/admin' : '/medico'}
-              className="brand-logo admin-sidebar-brand"
-              aria-label="Gekko Club Social"
-            >
-              <BrandWordmarkSvg />
-            </Link>
-            <span className="admin-sidebar-role-badge">
-              {isAdminRoute
-                ? 'ADMIN • GEKKO'
-                : isDirectoraMedica
-                  ? 'DIR. MÉDICA • GEKKO'
-                  : 'MÉDICOS • GEKKO'}
-            </span>
+            <div className="admin-sidebar-header-row">
+              {!sidebarCollapsed && (
+                <Link
+                  to={isAdminRoute ? '/admin' : '/medico'}
+                  className="brand-logo admin-sidebar-brand"
+                  aria-label="Gekko Club Social"
+                >
+                  <BrandWordmarkSvg />
+                </Link>
+              )}
+              <button
+                type="button"
+                className="admin-sidebar-collapse-btn"
+                onClick={toggleSidebarCollapsed}
+                aria-expanded={!sidebarCollapsed}
+                aria-label={sidebarCollapsed ? 'Abrir menú lateral' : 'Cerrar menú lateral'}
+                title={sidebarCollapsed ? 'Abrir barra lateral' : 'Contraer barra lateral'}
+              >
+                <SidebarIcon name="panel-left" size={16} />
+              </button>
+            </div>
+            {!sidebarCollapsed && (
+              <span className="admin-sidebar-role-badge">
+                {isAdminRoute
+                  ? 'ADMIN • GEKKO'
+                  : isDirectoraMedica
+                    ? 'DIR. MÉDICA • GEKKO'
+                    : 'MÉDICOS • GEKKO'}
+              </span>
+            )}
           </div>
 
           <nav className="admin-sidebar-nav">
-            {(isAdminRoute ? adminNavItems : medicoNavItems).map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`admin-sidebar-link ${item.active ? 'is-active' : ''}`}
-                aria-current={item.active ? 'page' : undefined}
-              >
-                {item.label}
-              </Link>
-            ))}
+            {isAdminRoute
+              ? adminNavSections.map((group) => (
+                  <div key={group.section ?? 'top'}>
+                    {group.section && !sidebarCollapsed && (
+                      <div className="admin-sidebar-section-label">{group.section}</div>
+                    )}
+                    {group.items.map((item) => (
+                      <Link
+                        key={item.to}
+                        to={item.to}
+                        className={`admin-sidebar-link ${item.active ? 'is-active' : ''}`}
+                        aria-current={item.active ? 'page' : undefined}
+                        title={sidebarCollapsed ? item.label : undefined}
+                        aria-label={sidebarCollapsed ? item.label : undefined}
+                      >
+                        <SidebarIcon name={item.icon} size={16} />
+                        {!sidebarCollapsed && <span>{item.label}</span>}
+                      </Link>
+                    ))}
+                  </div>
+                ))
+              : medicoNavItems.map((item) => (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={`admin-sidebar-link ${item.active ? 'is-active' : ''}`}
+                    aria-current={item.active ? 'page' : undefined}
+                    title={sidebarCollapsed ? item.label : undefined}
+                    aria-label={sidebarCollapsed ? item.label : undefined}
+                  >
+                    <SidebarIcon name={item.icon} size={16} />
+                    {!sidebarCollapsed && <span>{item.label}</span>}
+                  </Link>
+                ))}
 
             <div className="admin-sidebar-divider" aria-hidden="true" />
 
-            <Link to="/" className="admin-sidebar-link is-subtle">
-              Web Pública ↗
+            <Link
+              to="/"
+              className="admin-sidebar-link is-subtle"
+              title={sidebarCollapsed ? 'Web Pública' : undefined}
+              aria-label={sidebarCollapsed ? 'Web Pública' : undefined}
+            >
+              <SidebarIcon name="globe" size={16} />
+              {!sidebarCollapsed && <span>Web Pública ↗</span>}
             </Link>
           </nav>
 
           <div className="admin-sidebar-foot">
-            <div className="admin-sidebar-note">
-              {isAdminRoute
-                ? 'Backoffice ONG: gestión administrativa sin acceso a HCE ni diagnósticos.'
-                : isDirectoraMedica
-                  ? 'Dirección Médica: auditoría global HCE, colaboradores e informes MinSalud.'
-                  : 'Acceso diferenciado: solo ves tus pacientes asignados y tu agenda.'}
-            </div>
+            {!sidebarCollapsed && (
+              <div className="admin-sidebar-note">
+                {isAdminRoute
+                  ? 'Backoffice ONG: gestión administrativa sin acceso a HCE ni diagnósticos.'
+                  : isDirectoraMedica
+                    ? 'Dirección Médica: auditoría global HCE, colaboradores e informes MinSalud.'
+                    : 'Acceso diferenciado: solo ves tus pacientes asignados y tu agenda.'}
+              </div>
+            )}
 
             <div className="admin-sidebar-tools">
               <ThemeToggle />
@@ -176,15 +324,19 @@ export default function Navbar() {
                 type="button"
                 className="admin-sidebar-tool-btn"
                 onClick={() => setGlossaryOpen(true)}
+                title="Glosario"
+                aria-label="Abrir glosario"
               >
-                Glosario ?
+                {sidebarCollapsed ? '?' : 'Glosario ?'}
               </button>
               <button
                 type="button"
                 className="admin-sidebar-tool-btn is-logout"
                 onClick={() => handleLogout(isAdminRoute ? '/admin/login' : '/medico/login')}
+                title="Salir"
+                aria-label="Cerrar sesión"
               >
-                Salir
+                {sidebarCollapsed ? '⏻' : 'Salir'}
               </button>
             </div>
           </div>
@@ -226,10 +378,15 @@ export default function Navbar() {
                 </Link>
                 <Link
                   to="/portal/dispensario"
-                  className={`nav-item ${location.pathname.startsWith('/portal/dispensario') ? 'active' : ''}`}
+                  className={`nav-item nav-item-cart ${location.pathname.startsWith('/portal/dispensario') ? 'active' : ''}`}
                   aria-current={location.pathname.startsWith('/portal/dispensario') ? 'page' : undefined}
                 >
-                  Dispensario {carrito.length > 0 ? `(${carrito.length})` : ''}
+                  Dispensario
+                  {carrito.length > 0 && (
+                    <span className="nav-cart-badge" aria-label={`${carrito.length} ítems en carrito`}>
+                      {carrito.length}
+                    </span>
+                  )}
                 </Link>
                 <Link
                   to="/portal/documentos"
@@ -332,8 +489,8 @@ export default function Navbar() {
               >
                 Salir
               </button>
-              <Link to="/portal/membresia" className="pill-btn pill-primary">
-                SOCIO #{socioActual?.id || ''}
+              <Link to="/portal/membresia" className="pill-btn pill-primary portal-socio-pill">
+                SOCIO #{socioActual?.id || '···'}
               </Link>
             </>
           ) : (
@@ -381,7 +538,10 @@ export default function Navbar() {
           <>
             {adminNavItems.map((item) => (
               <Link key={item.to} to={item.to} className="mobile-nav-link" onClick={closeMobileMenu}>
-                {item.label}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                  <SidebarIcon name={item.icon} size={20} />
+                  <span>{item.label}</span>
+                </span>
               </Link>
             ))}
             <div className="mobile-actions">
@@ -401,7 +561,10 @@ export default function Navbar() {
           <>
             {medicoNavItems.map((item) => (
               <Link key={item.to} to={item.to} className="mobile-nav-link" onClick={closeMobileMenu}>
-                {item.label}
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                  <SidebarIcon name={item.icon} size={20} />
+                  <span>{item.label}</span>
+                </span>
               </Link>
             ))}
             <div className="mobile-actions">

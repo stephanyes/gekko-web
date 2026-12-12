@@ -42,6 +42,9 @@ export default function AdminSocioDetalle() {
   const [modalMedicoOpen, setModalMedicoOpen] = useState(false);
   const [modalOpcionalesOpen, setModalOpcionalesOpen] = useState(false);
   const [modalDispOpen, setModalDispOpen] = useState(false);
+  const [modalBajaOpen, setModalBajaOpen] = useState(false);
+  const [motivoBaja, setMotivoBaja] = useState('Baja operativa desde legajo en Padrón');
+  const [bajaSubmitting, setBajaSubmitting] = useState(false);
   const [dispForm, setDispForm] = useState({
     loteCodigo: lotes[0]?.codigo || '#CL-2606',
     cantidad: 10,
@@ -216,8 +219,21 @@ export default function AdminSocioDetalle() {
             className="admin-btn admin-btn-ghost-dark"
             onClick={() => toggleEstadoSocio(socio.id)}
           >
-            {socio.estado === 'ACTIVO' ? 'Pausar / Dar Baja' : 'Reactivar Socio'}
+            {socio.estado === 'ACTIVO' ? 'Pausar Socio' : 'Reactivar Socio'}
           </button>
+          {(socio.estado === 'ACTIVO' || socio.estado === 'PAUSADO') && (
+            <button
+              type="button"
+              className="admin-btn admin-btn-outline"
+              style={{ color: '#DC2626', borderColor: 'rgba(220, 38, 38, 0.45)' }}
+              onClick={() => {
+                setMotivoBaja('Baja operativa desde legajo en Padrón');
+                setModalBajaOpen(true);
+              }}
+            >
+              Dar de Baja (Acta + Portal)
+            </button>
+          )}
           <button
             type="button"
             className="admin-btn admin-btn-primary"
@@ -490,7 +506,12 @@ export default function AdminSocioDetalle() {
             </div>
           ) : (
             <>
-            <div tabIndex={0} role="region" aria-labelledby="disp-caption" className="admin-table-wrapper">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="disp-caption"
+              className="admin-table-wrapper admin-table-stable-sm"
+            >
               <table className="admin-table">
                 <caption id="disp-caption">Historial de lotes entregados al socio</caption>
                 <thead>
@@ -1037,6 +1058,76 @@ export default function AdminSocioDetalle() {
               disabled={socio.reprocannEstado !== 'APROBADO'}
             >
               Confirmar y Descontar Stock
+            </button>
+          </div>
+        </form>
+      </AdminDialog>
+
+      <AdminDialog
+        open={modalBajaOpen}
+        onClose={() => !bajaSubmitting && setModalBajaOpen(false)}
+        title={`Confirmar Baja Operativa — ${socio.nombre}`}
+      >
+        <form
+          className="admin-form-grid"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBajaSubmitting(true);
+            try {
+              await toggleEstadoSocio(socio.id, {
+                darDeBaja: true,
+                motivo: motivoBaja.trim() || 'Baja operativa desde legajo en Padrón',
+              });
+              setModalBajaOpen(false);
+            } finally {
+              setBajaSubmitting(false);
+            }
+          }}
+        >
+          <div className="admin-danger-callout admin-field-full">
+            <strong>¿Dar de baja operativa a {socio.nombre} (#{socio.id})?</strong>
+            <ul className="admin-danger-callout-list">
+              <li>
+                {socio.estado === 'PAUSADO'
+                  ? 'Su legajo seguirá pausado y se desactivará definitivamente su cuenta de acceso.'
+                  : 'Se pausará su legajo operativo y se desactivará su cuenta de acceso.'}
+              </li>
+              <li>Se revocará su sesión activa en el Portal de Socios.</li>
+              <li>Se registrará el trámite en la bandeja de Pendientes de Actas (CD).</li>
+            </ul>
+          </div>
+
+          <div className="admin-field admin-field-full">
+            <label htmlFor="baja-motivo" className="admin-label">
+              Motivo de la baja (auditable) *
+            </label>
+            <textarea
+              id="baja-motivo"
+              className="admin-textarea"
+              required
+              minLength={5}
+              maxLength={300}
+              placeholder="Ej: Solicitud de baja voluntaria del asociado / incumplimiento estatutario..."
+              value={motivoBaja}
+              onChange={(e) => setMotivoBaja(e.target.value)}
+            />
+          </div>
+
+          <div className="admin-dialog-actions">
+            <button
+              type="button"
+              className="admin-btn admin-btn-outline"
+              disabled={bajaSubmitting}
+              onClick={() => setModalBajaOpen(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="admin-btn admin-btn-danger"
+              disabled={bajaSubmitting}
+            >
+              {bajaSubmitting ? 'Procesando baja...' : 'Confirmar Baja Operativa'}
             </button>
           </div>
         </form>

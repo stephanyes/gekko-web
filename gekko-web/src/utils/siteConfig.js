@@ -17,7 +17,17 @@ export const IS_DEMO_MODE =
     ? false
     : true;
 
+export const IS_API_ENABLED = !IS_DEMO_MODE;
+
+export const API_BASE_URL = String(
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || '/api'
+).replace(/\/+$/, '');
+
 export const SITE_NAME = 'Gekko Club Social';
+export const INSTAGRAM_HANDLE = '@gekkosocialclub';
+export const INSTAGRAM_URL = 'https://instagram.com/gekkosocialclub';
+export const WHATSAPP_URL =
+  'https://wa.me/5491199999999?text=Hola%20Gekko%2C%20quiero%20recibir%20informaci%C3%B3n%20para%20asociarme';
 
 export function buildCanonicalUrl(pathname, siteUrl = SITE_URL) {
   const base = normalizeSiteUrl(siteUrl);
@@ -46,7 +56,7 @@ export function buildHomeJsonLd(siteUrl = SITE_URL) {
             name: 'Argentina',
           },
         },
-        sameAs: ['https://instagram.com/gekkosocialclub'],
+        sameAs: [INSTAGRAM_URL],
         knowsAbout: [
           'Ley Nacional 27.350',
           'REPROCANN',
@@ -100,6 +110,48 @@ export const PUBLIC_ROUTE_META = {
     robots: 'index, follow',
     ogType: 'website',
   },
+  '/v4': {
+    title: 'Gekko Club Social • Archivo Botánico Vivo & REPROCANN',
+    description:
+      'Asociación Civil sin fines de lucro bajo Ley 27.350 y REPROCANN. Catálogo trazado, salas reales con LED Omnigrow y Growtech y acompañamiento médico.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
+  '/v4/asociarse': {
+    title: 'Pase de Admisión · Gekko Club Social',
+    description:
+      'Solicitá tu entrevista de admisión y vinculación REPROCANN en Gekko Club Social.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
+  '/v5': {
+    title: 'Gekko Club Social · Asociación Civil REPROCANN en Buenos Aires',
+    description:
+      'Asociación Civil sin fines de lucro bajo Ley 27.350 y REPROCANN en Buenos Aires. Catálogo sensorial trazado, salas reales con LED Omnigrow y Growtech y acompañamiento médico.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
+  '/v5/asociarse': {
+    title: 'Solicitar Admisión · Gekko Club Social',
+    description:
+      'Iniciá tu solicitud de admisión y vinculación REPROCANN con Gekko Club Social en Buenos Aires.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
+  '/v6': {
+    title: 'Gekko Club Social · Vitrina Botánica & REPROCANN en Buenos Aires',
+    description:
+      'Asociación Civil sin fines de lucro bajo Ley 27.350 y REPROCANN en Buenos Aires. Explorador interactivo de flores y aceites trazados, cultivo con LED Omnigrow y Growtech y acompañamiento médico.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
+  '/v6/asociarse': {
+    title: 'Admisión Paso a Paso · Gekko Club Social',
+    description:
+      'Completá tu solicitud de admisión paso a paso y coordiná tu vinculación REPROCANN con Gekko Club Social.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
 };
 
 export function getRouteMeta(pathname, siteUrl = SITE_URL) {
@@ -146,6 +198,18 @@ export function getRouteMeta(pathname, siteUrl = SITE_URL) {
     return {
       title: 'Portal de Socios • Gekko Club Social',
       description: 'Área privada de acceso exclusivo para socios activos registrados en REPROCANN.',
+      robots: 'noindex, nofollow',
+      canonical: null,
+      ogType: 'website',
+      jsonLd: null,
+      isPublic: false,
+    };
+  }
+
+  if (cleanPath === '/verificar') {
+    return {
+      title: 'Verificación QR Ley 27.350 • Gekko Club Social',
+      description: 'Validación criptográfica pública de remitos, credenciales y lotes sin exposición de datos sensibles.',
       robots: 'noindex, nofollow',
       canonical: null,
       ogType: 'website',

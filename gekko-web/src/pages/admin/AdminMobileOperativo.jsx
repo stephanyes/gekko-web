@@ -13,6 +13,7 @@ export default function AdminMobileOperativo() {
     socios,
     solicitudesAlta,
     actualizarEstadoPedido,
+    validarQrOperativo,
     toggleVisibilidadLote,
     notify,
   } = useAdmin();
@@ -109,7 +110,7 @@ export default function AdminMobileOperativo() {
             aria-selected={vista === 'ESCANER'}
             onClick={() => setVista('ESCANER')}
           >
-            Simulador QR ({pedidos.filter((p) => p.estado !== 'ENTREGADO').length} por entregar)
+            Simulador QR ({pedidos.filter((p) => p.estado !== 'ENTREGADO' && p.estado !== 'CANCELADO').length} por entregar)
           </button>
           <button
             type="button"
@@ -191,7 +192,11 @@ export default function AdminMobileOperativo() {
                 </div>
                 <span
                   className={`admin-pill ${
-                    pedidoActual.estado === 'ENTREGADO' ? 'admin-pill-green' : 'admin-pill-gold'
+                    pedidoActual.estado === 'ENTREGADO'
+                      ? 'admin-pill-green'
+                      : pedidoActual.estado === 'CANCELADO'
+                      ? 'admin-pill-danger'
+                      : 'admin-pill-gold'
                   }`}
                 >
                   {pedidoActual.estado}
@@ -217,9 +222,20 @@ export default function AdminMobileOperativo() {
                 <button
                   type="button"
                   className="admin-btn admin-btn-gold"
-                  onClick={() => actualizarEstadoPedido(pedidoActual.remito, 'ENTREGADO')}
+                  disabled={pedidoActual.estado === 'ENTREGADO' || pedidoActual.estado === 'CANCELADO'}
+                  onClick={() => {
+                    if (pedidoActual.qrToken && validarQrOperativo) {
+                      validarQrOperativo(pedidoActual.qrToken).catch(() => {});
+                    } else {
+                      actualizarEstadoPedido(pedidoActual.remito, 'ENTREGADO');
+                    }
+                  }}
                 >
-                  Confirmar Entrega en Puerta
+                  {pedidoActual.estado === 'CANCELADO'
+                    ? 'Pedido Cancelado'
+                    : pedidoActual.estado === 'ENTREGADO'
+                    ? 'Entrega Confirmada ✔'
+                    : 'Confirmar Entrega en Puerta'}
                 </button>
                 <button
                   type="button"

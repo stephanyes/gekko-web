@@ -39,6 +39,9 @@ export default function AdminStock() {
   const gramosFloresTotal = lotes
     .filter((l) => l.unidad === 'g')
     .reduce((acc, l) => acc + l.stockActualGr, 0);
+  const lotesFlores = useMemo(() => lotes.filter((l) => l.unidad === 'g'), [lotes]);
+  const lotesExtractos = useMemo(() => lotes.filter((l) => l.unidad !== 'g'), [lotes]);
+  const lotesVisibles = useMemo(() => lotes.filter((l) => l.visiblePortal), [lotes]);
   const lotesCriticos = useMemo(
     () =>
       lotes.filter(
@@ -47,27 +50,25 @@ export default function AdminStock() {
     [lotes]
   );
   const pedidosPorPreparar = useMemo(
-    () => pedidos.filter((p) => p.estado !== 'ENTREGADO'),
+    () => pedidos.filter((p) => p.estado !== 'ENTREGADO' && p.estado !== 'CANCELADO'),
     [pedidos]
   );
 
   const lotesFiltrados = useMemo(() => {
-    if (filtroLotes === 'VISIBLES') return lotes.filter((l) => l.visiblePortal);
-    if (filtroLotes === 'CRITICOS') {
-      return lotes.filter(
-        (l) => (l.unidad === 'g' && l.stockActualGr < 100) || (l.unidad !== 'g' && l.stockActualGr <= 5)
-      );
-    }
+    if (filtroLotes === 'FLORES') return lotesFlores;
+    if (filtroLotes === 'EXTRACTOS') return lotesExtractos;
+    if (filtroLotes === 'VISIBLES') return lotesVisibles;
+    if (filtroLotes === 'CRITICOS') return lotesCriticos;
     return lotes;
-  }, [lotes, filtroLotes]);
+  }, [lotes, lotesFlores, lotesExtractos, lotesVisibles, lotesCriticos, filtroLotes]);
 
   const pedidosFiltrados = useMemo(
     () => (filtroPedidos === 'ACTIVOS' ? pedidosPorPreparar : pedidos),
     [pedidos, pedidosPorPreparar, filtroPedidos]
   );
 
-  const pagLotesSegura = Math.min(paginaLotes, Math.max(1, Math.ceil(lotes.length / STOCK_PER_PAGE)));
-  const lotesPaginados = lotes.slice((pagLotesSegura - 1) * STOCK_PER_PAGE, pagLotesSegura * STOCK_PER_PAGE);
+  const pagLotesSegura = Math.min(paginaLotes, Math.max(1, Math.ceil(lotesFiltrados.length / STOCK_PER_PAGE)));
+  const lotesPaginados = lotesFiltrados.slice((pagLotesSegura - 1) * STOCK_PER_PAGE, pagLotesSegura * STOCK_PER_PAGE);
 
   const pagPedidosSegura = Math.min(paginaPedidos, Math.max(1, Math.ceil(pedidos.length / PEDIDOS_PER_PAGE)));
   const pedidosPaginados = pedidos.slice((pagPedidosSegura - 1) * PEDIDOS_PER_PAGE, pagPedidosSegura * PEDIDOS_PER_PAGE);
@@ -231,6 +232,8 @@ export default function AdminStock() {
               <div className="admin-ruta-filters" role="group" aria-label="Filtrar lotes">
                 {[
                   { id: 'TODOS', label: `Todos (${lotes.length})` },
+                  { id: 'FLORES', label: `Flores (${lotesFlores.length})` },
+                  { id: 'EXTRACTOS', label: `Aceites (${lotesExtractos.length})` },
                   { id: 'VISIBLES', label: 'Visibles' },
                   { id: 'CRITICOS', label: `Crít. (${lotesCriticos.length})` },
                 ].map((f) => (
@@ -322,9 +325,46 @@ export default function AdminStock() {
             />
         ) : (
           <>
-          <div tabIndex={0} role="region" aria-labelledby="lotes-caption" className="admin-table-wrapper">
-            <table className="admin-table">
+          <div className="admin-stock-filter-bar">
+            <div className="admin-tabs" role="group" aria-label="Filtrar lotes por tipo o estado">
+              {[
+                { id: 'TODOS', label: `Todos (${lotes.length})` },
+                { id: 'FLORES', label: `Flores (${lotesFlores.length})` },
+                { id: 'EXTRACTOS', label: `Aceites / Extractos (${lotesExtractos.length})` },
+                { id: 'VISIBLES', label: `Visibles (${lotesVisibles.length})` },
+                { id: 'CRITICOS', label: `Stock Crítico (${lotesCriticos.length})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className="admin-tab-btn"
+                  aria-pressed={filtroLotes === f.id}
+                  onClick={() => {
+                    setFiltroLotes(f.id);
+                    setPaginaLotes(1);
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="lotes-caption"
+            className="admin-table-wrapper admin-table-stable"
+          >
+            <table className="admin-table admin-stock-table admin-table-fixed">
               <caption id="lotes-caption">Stock disponible en sede por lote</caption>
+              <colgroup>
+                <col style={{ width: '25%' }} />
+                <col style={{ width: '17%' }} />
+                <col style={{ width: '26%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '16%' }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Lote &amp; Genética</th>
@@ -334,8 +374,13 @@ export default function AdminStock() {
                   <th>Portal Socios</th>
                 </tr>
               </thead>
-              <tbody>
-                {lotesPaginados.map((l) => {
+              <tbody key={filtroLotes}>
+                {lotesPaginados.length === 0 ? (
+                  <tr>
+                    <td colSpan={5}>No hay lotes que coincidan con el filtro seleccionado.</td>
+                  </tr>
+                ) : (
+                lotesPaginados.map((l) => {
                   const isCrit =
                     (l.unidad === 'g' && l.stockActualGr < 100) ||
                     (l.unidad !== 'g' && l.stockActualGr <= 5);
@@ -367,8 +412,8 @@ export default function AdminStock() {
                         </div>
                       </td>
                       <td data-label="Stock Actual">
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
-                          <span className={`admin-pill ${isCrit ? 'admin-pill-warn' : 'admin-pill-green'}`}>
+                        <div className="admin-stock-cell">
+                          <span className={`admin-pill admin-stock-qty-pill ${isCrit ? 'admin-pill-warn' : 'admin-pill-green'}`}>
                             {l.stockActualGr} {l.unidad}
                           </span>
                           <button
@@ -393,7 +438,7 @@ export default function AdminStock() {
                       <td data-label="Dispensario">
                         <button
                           type="button"
-                          className={`admin-btn admin-btn-sm ${
+                          className={`admin-btn admin-btn-sm admin-portal-toggle-btn ${
                             l.visiblePortal ? 'admin-btn-dark' : 'admin-btn-outline'
                           }`}
                           onClick={() => toggleVisibilidadLote(l.codigo)}
@@ -403,12 +448,13 @@ export default function AdminStock() {
                       </td>
                     </tr>
                   );
-                })}
+                })
+                )}
               </tbody>
             </table>
           </div>
           <AdminPagination
-            totalItems={lotes.length}
+            totalItems={lotesFiltrados.length}
             pageSize={STOCK_PER_PAGE}
             currentPage={pagLotesSegura}
             onPageChange={setPaginaLotes}
@@ -475,12 +521,18 @@ export default function AdminStock() {
                         className={`admin-pill ${
                           p.estado === 'ENTREGADO'
                             ? 'admin-pill-green'
+                            : p.estado === 'CANCELADO'
+                            ? 'admin-pill-danger'
                             : p.estado === 'EN CAMINO'
                             ? 'admin-pill-gold'
                             : 'admin-pill-cream'
                         }`}
                       >
-                        {p.estado === 'ENTREGADO' ? '✔ ENTREGADO' : `● ${p.estado}`}
+                        {p.estado === 'ENTREGADO'
+                          ? '✔ ENTREGADO'
+                          : p.estado === 'CANCELADO'
+                          ? '✕ CANCELADO'
+                          : `● ${p.estado}`}
                       </span>
                     </div>
                     <span className="admin-cell-main">{p.socioNombre}</span>
@@ -554,12 +606,18 @@ export default function AdminStock() {
                   className={`admin-pill ${
                     p.estado === 'ENTREGADO'
                       ? 'admin-pill-green'
+                      : p.estado === 'CANCELADO'
+                      ? 'admin-pill-danger'
                       : p.estado === 'EN CAMINO'
                       ? 'admin-pill-gold'
                       : 'admin-pill-cream'
                   }`}
                 >
-                  {p.estado === 'ENTREGADO' ? '✔ ENTREGADO' : `● ${p.estado}`}
+                  {p.estado === 'ENTREGADO'
+                    ? '✔ ENTREGADO'
+                    : p.estado === 'CANCELADO'
+                    ? '✕ CANCELADO'
+                    : `● ${p.estado}`}
                 </span>
               </div>
               <div className="admin-queue-actions">

@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { publicApi } from '../api/endpoints';
+import { IS_API_ENABLED } from '../utils/siteConfig';
 import './Geneticas.css';
-import cogolloLight from '../assets/cogollo_light.webp';
-import cogolloDark from '../assets/cogollo_dark.webp';
-import foto1 from '../assets/1.webp';
-import foto2 from '../assets/2.webp';
+import ImageLightbox from '../components/ImageLightbox';
+import florFrutilato from '../assets/flor_frutilato.webp';
+import florKingJuice from '../assets/flor_king_juice.webp';
+import florCubanAffair from '../assets/flor_cuban_affair.webp';
 import aceite from '../assets/aceite.webp';
-import { useActiveTheme } from '../utils/useActiveTheme';
 import { FlaskLabIcon, ShieldLegalIcon, TrichomeIcon } from '../components/GekkoIcons';
 
 const STRAINS_DATA = [
@@ -21,12 +22,12 @@ const STRAINS_DATA = [
     cbdLabel: 'CBD Equil.',
     barPct: 72,
     isCbdFocus: false,
-    imgLight: cogolloLight,
-    imgDark: cogolloDark,
-    width: 1400,
-    height: 782,
+    img: florFrutilato,
+    width: 1200,
+    height: 900,
     altText: 'Flor terapéutica Frutilato cultivada en salas Gekko',
     terpenes: 'Limoneno · Mirceno · Cariofileno',
+    usageNote: 'Perfil equilibrado · Flor seca trazable',
     desc: 'Destaca por un aroma dulzón intenso a frutas maduras y notas cremosas. Brinda un perfil equilibrado, óptimo para aliviar tensiones diarias sin perder claridad.',
     specs: [
       { label: 'Quimiotipo', val: 'Híbrida Cítrica' },
@@ -48,12 +49,12 @@ const STRAINS_DATA = [
     cbdLabel: 'CBD 1.1%',
     barPct: 80,
     isCbdFocus: false,
-    imgLight: foto1,
-    imgDark: foto1,
-    width: 820,
-    height: 1458,
-    altText: 'Sala de cultivo King Juice Gekko',
+    img: florKingJuice,
+    width: 1200,
+    height: 900,
+    altText: 'Flor King Juice cultivada en salas Gekko',
     terpenes: 'Terpinoleno · Pineno · Ocimeno',
+    usageNote: 'Orientación diurna · Flor seca trazable',
     desc: 'Perfil cítrico intenso y tropical. Orientada a acompañamiento diurno con claridad mental y energía estable.',
     specs: [
       { label: 'Quimiotipo', val: 'Sativa Dominante' },
@@ -75,12 +76,12 @@ const STRAINS_DATA = [
     cbdLabel: 'CBD < 0.8%',
     barPct: 88,
     isCbdFocus: false,
-    imgLight: foto2,
-    imgDark: foto2,
-    width: 820,
-    height: 1458,
-    altText: 'Cultivo Cuban Affair Gekko',
+    img: florCubanAffair,
+    width: 1200,
+    height: 900,
+    altText: 'Flor Cuban Affair cultivada en salas Gekko',
     terpenes: 'Cariofileno · Linalool · Humuleno',
+    usageNote: 'Orientación nocturna · Flor seca trazable',
     desc: 'Alta densidad de tricomas y notas terrosas especiadas. Indicada para relajación corporal y acompañamiento del descanso nocturno.',
     specs: [
       { label: 'Quimiotipo', val: 'Índica Dominante' },
@@ -102,12 +103,12 @@ const STRAINS_DATA = [
     cbdLabel: 'Full Spectrum',
     barPct: 92,
     isCbdFocus: true,
-    imgLight: aceite,
-    imgDark: aceite,
+    img: aceite,
     width: 966,
     height: 1200,
     altText: 'Gotero de Aceite CBD Premium 30ml Gekko',
     terpenes: 'Linalool · Bisabolol · Beta-Mirceno',
+    usageNote: 'Gotero 30 ml · Administración sublingual',
     desc: 'Formulación sublingual en aceite bio-orgánico de rápida absorción, ideal para dosificación diaria precisa y acompañamiento nocturno sin combustión.',
     specs: [
       { label: 'Quimiotipo', val: 'CBD Full Spectrum' },
@@ -129,16 +130,99 @@ const FILTERS = [
   { id: 'aceites', label: 'Aceites CBD' },
 ];
 
+function mapApiGeneticaToStrain(lote, idx) {
+  const tipoLower = String(lote.tipo || '').toLowerCase();
+  const isExtract =
+    tipoLower.includes('aceite') ||
+    tipoLower.includes('extracto') ||
+    tipoLower.includes('sublingual');
+  const category = isExtract ? 'aceites' : 'flores';
+  const chemotype = isExtract
+    ? 'aceites'
+    : tipoLower.includes('sativa')
+      ? 'sativa'
+      : tipoLower.includes('índica') || tipoLower.includes('indica')
+        ? 'indica'
+        : 'hibrida';
+  const isCbdFocus = lote.ratioPerfil === 'ALTO_CBD' || isExtract;
+  const img = isExtract
+    ? aceite
+    : lote.ratioPerfil === 'ALTO_THC'
+      ? florKingJuice
+      : lote.ratioPerfil === 'BALANCEADO_1_1'
+        ? florFrutilato
+        : florCubanAffair;
+  const terpenosList = Array.isArray(lote.terpenosTop) ? lote.terpenosTop : [];
+  const terpenes =
+    terpenosList.length > 0 ? terpenosList.join(' · ') : lote.terpenos || 'Perfil completo';
+  const parsedThc = parseFloat(String(lote.thc || '0').replace(',', '.')) || 15;
+  const barPct = isCbdFocus ? 82 : Math.min(95, Math.max(35, Math.round(parsedThc * 3.4)));
+
+  return {
+    id: `${lote.codigo}-${idx}`,
+    lote: `LOTE ${lote.codigo}`,
+    category,
+    chemotype,
+    name: lote.genetica,
+    badge: lote.tipo,
+    thcLabel: `THC ${lote.thc}`,
+    cbdLabel: `CBD ${lote.cbd}`,
+    barPct,
+    isCbdFocus,
+    img,
+    width: 1200,
+    height: 900,
+    altText: `${lote.genetica} (${lote.codigo}) cultivada en ${lote.sala}`,
+    terpenes,
+    usageNote: `${lote.sala} · Ensayo ${lote.ensayo}`,
+    desc: `Lote analizado ${lote.codigo} (${lote.tipo}, ratio ${lote.ratioPerfil}). Perfil certificado con ${lote.thc} THC, ${lote.cbd} CBD y ${lote.terpenos} de terpenos totales.`,
+    specs: [
+      { label: 'Quimiotipo', val: lote.tipo },
+      { label: 'Potencia THC', val: lote.thc },
+      { label: 'Perfil CBD', val: lote.cbd },
+      { label: 'CBG', val: lote.cbg || '—' },
+      { label: 'Terpenos', val: terpenes },
+      { label: 'Ensayo COA', val: lote.ensayo },
+    ],
+  };
+}
+
 export default function Geneticas() {
-  const isDark = useActiveTheme() === 'dark';
+  const [liveStrains, setLiveStrains] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selectedStrain, setSelectedStrain] = useState(null);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
   const dialogRef = useRef(null);
+
+  useEffect(() => {
+    if (!IS_API_ENABLED) return undefined;
+    let active = true;
+    const load = () => {
+      publicApi
+        .listGeneticas()
+        .then((res) => {
+          if (active && Array.isArray(res?.geneticas)) {
+            setLiveStrains(res.geneticas.map(mapApiGeneticaToStrain));
+          }
+        })
+        .catch(() => {
+          // Mantiene fallback estático si el backend no está encendido
+        });
+    };
+    load();
+    window.addEventListener('focus', load);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', load);
+    };
+  }, []);
+
+  const strainsSource = liveStrains ?? STRAINS_DATA;
 
   const filteredStrains = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return STRAINS_DATA.filter((item) => {
+    return strainsSource.filter((item) => {
       const matchesFilter =
         activeFilter === 'all' ||
         item.category === activeFilter ||
@@ -152,7 +236,7 @@ export default function Geneticas() {
         item.lote.toLowerCase().includes(q)
       );
     });
-  }, [activeFilter, query]);
+  }, [activeFilter, query, strainsSource]);
 
   const openStrainModal = (strain) => {
     setSelectedStrain(strain);
@@ -234,7 +318,7 @@ export default function Geneticas() {
               onClick={() => setActiveFilter(f.id)}
             >
               {f.label}
-              {f.id === 'all' ? ` (${STRAINS_DATA.length})` : ''}
+              {f.id === 'all' ? ` (${strainsSource.length})` : ''}
             </button>
           ))}
         </div>
@@ -275,26 +359,28 @@ export default function Geneticas() {
         </div>
       ) : (
         <section className="strains-grid-v2" aria-label="Listado de genéticas">
-          {filteredStrains.map((strain, idx) => {
-            const hasThemeVariant = strain.imgLight !== strain.imgDark;
-            const imgSrc = isDark ? strain.imgDark : strain.imgLight;
-            const blendClass = hasThemeVariant && !isDark ? ' is-light-cutout' : '';
-
-            return (
+          {filteredStrains.map((strain, idx) => (
               <article className="strain-card-v2" key={strain.id}>
                 <div className="strain-media-v2">
                   <span className="strain-badge-v2">{strain.badge}</span>
                   <span className="strain-lote-v2">{strain.lote}</span>
-                  <img
-                    className={`strain-img-v2${blendClass}`}
-                    src={imgSrc}
-                    alt={strain.altText}
-                    width={strain.width}
-                    height={strain.height}
-                    fetchPriority={idx === 0 ? 'high' : undefined}
-                    loading={idx === 0 ? undefined : 'lazy'}
-                    decoding="async"
-                  />
+                  <button
+                    type="button"
+                    className="strain-media-zoom-btn"
+                    onClick={() => setLightboxIndex(idx)}
+                    aria-label={`Ampliar foto de ${strain.name}`}
+                  >
+                    <img
+                      className="strain-img-v2"
+                      src={strain.img}
+                      alt={strain.altText}
+                      width={strain.width}
+                      height={strain.height}
+                      fetchPriority={idx === 0 ? 'high' : undefined}
+                      loading={idx === 0 ? undefined : 'lazy'}
+                      decoding="async"
+                    />
+                  </button>
                 </div>
 
                 <div className="strain-body-v2">
@@ -316,7 +402,7 @@ export default function Geneticas() {
 
                   <div className="strain-coa-chip">
                     <FlaskLabIcon size={18} body="#0D8A5E" detail="#F8F9F6" />
-                    <span>Lote testeado · Perfil disponible</span>
+                    <span>{strain.usageNote}</span>
                   </div>
 
                   <button
@@ -328,8 +414,7 @@ export default function Geneticas() {
                   </button>
                 </div>
               </article>
-            );
-          })}
+          ))}
         </section>
       )}
 
@@ -370,17 +455,22 @@ export default function Geneticas() {
             <div className="strain-dialog-grid">
               <div className="strain-dialog-media-col">
                 <div className="strain-dialog-photo">
-                  <img
-                    src={isDark ? selectedStrain.imgDark : selectedStrain.imgLight}
-                    alt={selectedStrain.altText}
-                    width={selectedStrain.width}
-                    height={selectedStrain.height}
-                    className={
-                      selectedStrain.imgLight !== selectedStrain.imgDark && !isDark
-                        ? 'is-light-cutout'
-                        : ''
-                    }
-                  />
+                  <button
+                    type="button"
+                    className="strain-media-zoom-btn"
+                    onClick={() => {
+                      const idx = filteredStrains.findIndex((s) => s.id === selectedStrain.id);
+                      setLightboxIndex(idx >= 0 ? idx : 0);
+                    }}
+                    aria-label={`Ver en pantalla completa: ${selectedStrain.name}`}
+                  >
+                    <img
+                      src={selectedStrain.img}
+                      alt={selectedStrain.altText}
+                      width={selectedStrain.width}
+                      height={selectedStrain.height}
+                    />
+                  </button>
                 </div>
 
                 <div className="strain-dialog-coa-box">
@@ -440,6 +530,20 @@ export default function Geneticas() {
           </div>
         )}
       </dialog>
+
+      <ImageLightbox
+        items={filteredStrains.map((s) => ({
+          src: s.img,
+          alt: s.altText,
+          caption: `${s.name} (${s.lote}) · ${s.thcLabel} · ${s.terpenes}`,
+          width: s.width,
+          height: s.height,
+          tag: `${s.badge} • ${s.lote}`,
+        }))}
+        activeIndex={lightboxIndex}
+        onChangeIndex={setLightboxIndex}
+        onClose={() => setLightboxIndex(null)}
+      />
     </main>
   );
 }

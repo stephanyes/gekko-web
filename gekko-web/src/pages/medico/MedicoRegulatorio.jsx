@@ -5,6 +5,7 @@ import AdminDialog from '../../components/AdminDialog';
 import AdminPagination from '../../components/AdminPagination';
 import { GlossaryHint } from '../../components/AdminGlossary';
 import { useAdmin } from '../../data/adminContext';
+import { MEDICO_RES_1780_TEMPLATES } from '../../data/res1780Templates';
 
 const MEDICOS_PER_PAGE = 5;
 
@@ -29,6 +30,7 @@ export default function MedicoRegulatorio() {
     medicosDirectory,
     hcePorSocio,
     eventosAdversos,
+    reporteMinSaludApi,
     exportarInformeSemestralMinSalud,
     agregarMedicoColaborador,
     asignarMedicoSocio,
@@ -50,6 +52,33 @@ export default function MedicoRegulatorio() {
   const [asignarMedicoNombre, setAsignarMedicoNombre] = useState(medicosDirectory[0]?.nombre || '');
 
   const stats = useMemo(() => {
+    if (reporteMinSaludApi) {
+      const topCie = (reporteMinSaludApi.distribucionCie10 || [])
+        .map((c) => [`${c.code} • ${c.label}`, c.count])
+        .sort((a, b) => b[1] - a[1]);
+      const ratioCount = reporteMinSaludApi.ratiosDistribucion || {
+        ALTO_CBD: 0,
+        BALANCEADO_1_1: 0,
+        ALTO_THC: 0,
+      };
+      const evMap = reporteMinSaludApi.eventosAdversosPorSeveridad || {};
+      const totalEventos =
+        Number(evMap.LEVE || 0) +
+        Number(evMap.MODERADA || 0) +
+        Number(evMap.GRAVE || 0);
+      return {
+        totalHce: reporteMinSaludApi.totalPacientesConHce ?? 0,
+        topCie,
+        ratioCount,
+        evaDolorProm:
+          reporteMinSaludApi.promediosEva?.dolor != null
+            ? Number(reporteMinSaludApi.promediosEva.dolor).toFixed(1)
+            : '—',
+        totalEventos,
+        eventosAbiertos: totalEventos,
+      };
+    }
+
     const entries = Object.values(hcePorSocio);
     const cieCount = {};
     const ratioCount = { ALTO_CBD: 0, BALANCEADO_1_1: 0, ALTO_THC: 0 };
@@ -81,7 +110,7 @@ export default function MedicoRegulatorio() {
       totalEventos: eventosAdversos.length,
       eventosAbiertos: eventosAdversos.filter((e) => e.estado !== 'RESUELTO').length,
     };
-  }, [hcePorSocio, eventosAdversos]);
+  }, [reporteMinSaludApi, hcePorSocio, eventosAdversos]);
 
   const totalPages = Math.max(1, Math.ceil(medicosDirectory.length / MEDICOS_PER_PAGE));
   const pagSegura = Math.min(paginaMedicos, totalPages);
@@ -313,6 +342,49 @@ export default function MedicoRegulatorio() {
           </div>
         )}
 
+        {tabReg === 'INFORME' && (
+          <div className="admin-res1780-medico-box">
+            <div className="admin-card-head" style={{ marginBottom: 12 }}>
+              <div>
+                <p className="admin-eyebrow">Resolución Ministerial 1780/2025</p>
+                <h2 className="admin-card-title" style={{ fontSize: '1rem' }}>
+                  Modelos Oficiales de Dirección Médica y Pacientes
+                </h2>
+              </div>
+              <span className="admin-pill admin-pill-blue">PDF Oficiales</span>
+            </div>
+            <div className="admin-res1780-templates">
+              {MEDICO_RES_1780_TEMPLATES.map((tpl) => (
+                <div key={tpl.id} className="admin-res1780-tpl-card">
+                  <div className="admin-res1780-tpl-info">
+                    <span className="admin-cell-main" style={{ fontSize: '0.84rem' }}>
+                      {tpl.nombre}
+                    </span>
+                    <span className="admin-cell-sub">{tpl.nota}</span>
+                  </div>
+                  <div className="admin-res1780-tpl-actions">
+                    <a
+                      href={tpl.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="admin-btn admin-btn-outline admin-btn-sm"
+                    >
+                      Ver PDF ↗
+                    </a>
+                    <a
+                      href={tpl.href}
+                      download={tpl.archivo}
+                      className="admin-btn admin-btn-primary admin-btn-sm"
+                    >
+                      Descargar
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {tabReg === 'FARMACO' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {eventosAdversos.length === 0 ? (
@@ -391,7 +463,12 @@ export default function MedicoRegulatorio() {
               </div>
             </div>
 
-            <div tabIndex={0} role="region" aria-labelledby="med-dir-caption" className="admin-table-wrapper">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="med-dir-caption"
+              className="admin-table-wrapper admin-table-stable-sm"
+            >
               <table className="admin-table">
                 <caption id="med-dir-caption">Profesionales habilitados en el Portal Médico</caption>
                 <thead>

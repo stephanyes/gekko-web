@@ -86,10 +86,14 @@ export default function PortalMembresia() {
     setPerfilModalOpen(false);
   };
 
-  const handleSolicitarCambioSubmit = (e) => {
+  const handleSolicitarCambioSubmit = async (e) => {
     e.preventDefault();
     if (!planSeleccionadoNombre) return;
-    const ok = solicitarCambioPlanSocio(socioActual.id, planSeleccionadoNombre, motivoCambio);
+    const ok = await solicitarCambioPlanSocio(
+      socioActual.id,
+      planSeleccionadoNombre,
+      motivoCambio,
+    );
     if (ok) {
       setPlanesModalOpen(false);
       setMotivoCambio('');
@@ -273,9 +277,19 @@ export default function PortalMembresia() {
             </div>
 
             <div className="admin-qr-box" style={{ backgroundColor: '#F3EFE6' }} aria-label="Código QR Credencial Socio">
-              <span className="admin-qr-badge" style={{ backgroundColor: '#1A382B', color: '#D4A359' }}>
-                QR SOCIO
-              </span>
+              {socioActual.credencialQrPngDataUrl ? (
+                <img
+                  src={socioActual.credencialQrPngDataUrl}
+                  alt={`QR verificable credencial ${socioActual.id}`}
+                  width={96}
+                  height={96}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '6px' }}
+                />
+              ) : (
+                <span className="admin-qr-badge" style={{ backgroundColor: '#1A382B', color: '#D4A359' }}>
+                  QR SOCIO
+                </span>
+              )}
             </div>
           </div>
 

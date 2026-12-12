@@ -7,7 +7,10 @@ export default function AdminShell({ children }) {
     const root = document.documentElement;
     root.setAttribute('data-surface', 'admin');
     return () => {
-      root.removeAttribute('data-surface');
+      const path = typeof window !== 'undefined' ? window.location.pathname : '';
+      if (!/(^|\/)(admin|medico)(\/|$)/.test(path)) {
+        root.removeAttribute('data-surface');
+      }
     };
   }, []);
 

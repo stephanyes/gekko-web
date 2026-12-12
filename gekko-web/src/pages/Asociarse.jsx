@@ -1,6 +1,8 @@
 // src/pages/Asociarse.jsx
 import { useState, useSyncExternalStore } from 'react';
+import { publicApi } from '../api/endpoints';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
+import { IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
 import {
   ShieldLegalIcon,
   DocMedIcon,
@@ -56,11 +58,11 @@ export default function Asociarse() {
     celular: '',
     email: '',
     reprocann: 'aprobado',
-    asunto: '',
     consulta: ''
   });
 
   const [status, setStatus] = useState('idle'); // 'idle' | 'submitting' | 'submitted'
+  const [submitError, setSubmitError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -83,8 +85,9 @@ export default function Asociarse() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
     setStatus('submitting');
 
     const telefonoCompleto = [formData.codigoArea, formData.celular].filter(Boolean).join(' ').trim();
@@ -95,13 +98,42 @@ export default function Asociarse() {
         ? 'Trámite en curso'
         : 'Sin trámite';
 
+    if (IS_API_ENABLED) {
+      try {
+        await publicApi.createSolicitudAlta({
+          nombre: formData.nombre.trim(),
+          email: formData.email.trim(),
+          telefono: telefonoCompleto || '11 0000-0000',
+          tieneReprocann: formData.reprocann === 'aprobado',
+          reprocannEstado,
+          motivoConsulta: formData.consulta.trim() || undefined,
+          planSugeridoId: 'equilibrio-30',
+          origen: '/asociarse',
+          consentimientoAceptado: true,
+        });
+        setStatus('submitted');
+        setFormData({
+          nombre: '',
+          codigoArea: '',
+          celular: '',
+          email: '',
+          reprocann: 'aprobado',
+          consulta: '',
+        });
+      } catch (err) {
+        setSubmitError(err?.message || 'No se pudo enviar la solicitud. Intentá nuevamente.');
+        setStatus('idle');
+      }
+      return;
+    }
+
     setTimeout(() => {
       const altaPayload = {
         nombre: formData.nombre,
         email: formData.email,
         telefono: telefonoCompleto || 'A confirmar',
         reprocann: reprocannEstado,
-        patologia: formData.asunto || formData.consulta,
+        motivoConsulta: formData.consulta,
         origen: 'Web /asociarse',
       };
       if (admin?.solicitarAltaPortal) {
@@ -116,7 +148,6 @@ export default function Asociarse() {
         celular: '',
         email: '',
         reprocann: 'aprobado',
-        asunto: '',
         consulta: '',
       });
 
@@ -223,7 +254,7 @@ export default function Asociarse() {
             </div>
 
             <a
-              href="https://wa.me/5491199999999?text=Hola%20Gekko%2C%20quiero%20recibir%20informaci%C3%B3n%20para%20asociarme"
+              href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="admissions-wa-card"
@@ -363,24 +394,7 @@ export default function Asociarse() {
                   </div>
                 </div>
 
-                {/* Fila 5: Asunto */}
-                <div className="form-group">
-                  <label htmlFor="asunto" className="form-label">
-                    ASUNTO *
-                  </label>
-                  <input
-                    type="text"
-                    id="asunto"
-                    name="asunto"
-                    className="form-input"
-                    required
-                    placeholder="Motivo de tu mensaje"
-                    value={formData.asunto}
-                    onChange={handleChange}
-                  />
-                </div>
-
-                {/* Fila 6: Consulta */}
+                {/* Fila 5: Consulta */}
                 <div className="form-group">
                   <label htmlFor="consulta" className="form-label">
                     CONSULTA *
@@ -390,11 +404,29 @@ export default function Asociarse() {
                     name="consulta"
                     className="form-textarea"
                     required
-                    placeholder="Escribí aquí tu mensaje o consulta sobre vinculación..."
+                    placeholder="Contanos brevemente tu situación o consulta sobre vinculación..."
                     value={formData.consulta}
                     onChange={handleChange}
                   ></textarea>
                 </div>
+
+                {submitError && (
+                  <div
+                    role="alert"
+                    aria-live="polite"
+                    style={{
+                      padding: '0.75rem 1rem',
+                      borderRadius: '10px',
+                      background: 'rgba(185, 28, 28, 0.12)',
+                      border: '1px solid rgba(185, 28, 28, 0.35)',
+                      color: 'var(--status-danger, #b91c1c)',
+                      fontSize: '0.88rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {submitError}
+                  </div>
+                )}
 
                 {/* Botón Submit + Nota de Confidencialidad */}
                 <div className="form-footer">

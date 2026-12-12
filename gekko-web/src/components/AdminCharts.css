@@ -1,0 +1,607 @@
+/* ==========================================================================
+   AdminCharts — Gráficos ejecutivos SVG interactivos (Light & Dark Admin)
+   ========================================================================== */
+.gchart-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  flex: 1;
+}
+
+.gchart-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gchart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gchart-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-input);
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.gchart-legend-pill.is-static {
+  cursor: default;
+}
+
+.gchart-legend-pill.is-off {
+  opacity: 0.42;
+}
+
+.gchart-legend-pill:hover:not(.is-static) {
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+.gchart-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.gchart-swatch.is-ingreso {
+  background-color: #10B981;
+}
+
+.gchart-swatch.is-egreso {
+  background-color: #F43F5E;
+}
+
+.gchart-swatch.is-neto-line {
+  width: 14px;
+  height: 3px;
+  border-radius: 999px;
+  background-color: #3B82F6;
+}
+
+.gchart-swatch.is-volumen {
+  background-color: #D4A359;
+}
+
+.gchart-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9px;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.gchart-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.gchart-mode-btn.is-active {
+  background-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.gchart-stage {
+  position: relative;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-input);
+  padding: 12px 12px 8px;
+}
+
+.gchart-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  user-select: none;
+}
+
+.gchart-grid-line {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.gchart-zero-line {
+  stroke: var(--ink-muted);
+  stroke-opacity: 0.35;
+  stroke-width: 1.25;
+}
+
+.gchart-crosshair {
+  stroke: #3B82F6;
+  stroke-opacity: 0.4;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.gchart-axis-tick {
+  fill: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.gchart-x-label {
+  fill: var(--ink-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: fill 140ms ease;
+}
+
+.gchart-x-label.is-active {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.gchart-hover-band {
+  fill: transparent;
+  transition: fill 140ms ease;
+}
+
+.gchart-hover-band.is-visible {
+  fill: rgba(59, 130, 246, 0.08);
+}
+
+[data-theme="dark"] .gchart-hover-band.is-visible {
+  fill: rgba(148, 163, 184, 0.08);
+}
+
+.gchart-bar {
+  transition: opacity 150ms ease;
+}
+
+.gchart-dimmed {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}
+
+.gchart-net-line {
+  fill: none;
+  stroke: #3B82F6;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gchart-vol-line {
+  fill: none;
+  stroke: #D4A359;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gchart-eva-line {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gchart-eva-line.is-dolor {
+  stroke: #F43F5E;
+}
+
+.gchart-eva-line.is-sueno {
+  stroke: #10B981;
+}
+
+.gchart-eva-line.is-ansiedad {
+  stroke: #3B82F6;
+}
+
+.gchart-node {
+  fill: var(--bg-card);
+  stroke-width: 2.4;
+  transition: r 140ms ease;
+}
+
+.gchart-node.is-net {
+  stroke: #3B82F6;
+}
+
+.gchart-node.is-pos {
+  stroke: #10B981;
+}
+
+.gchart-node.is-neg {
+  stroke: #F43F5E;
+}
+
+.gchart-node.is-vol {
+  stroke: #D4A359;
+}
+
+.gchart-hit-target {
+  cursor: pointer;
+  outline: none;
+}
+
+/* Floating Tooltip */
+.gchart-tooltip {
+  position: absolute;
+  top: 12px;
+  transform: translateX(12px);
+  z-index: 6;
+  min-width: 215px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gchart-tooltip.is-flip-left {
+  transform: translateX(calc(-100% - 12px));
+}
+
+[data-theme="dark"] .gchart-tooltip {
+  background-color: #0F1722;
+  border-color: #2D3D52;
+}
+
+.gchart-tooltip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+.gchart-tooltip-chip {
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-muted);
+}
+
+.gchart-tooltip-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gchart-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.76rem;
+}
+
+.gchart-tooltip-row.is-strong {
+  font-weight: 700;
+}
+
+.gchart-tooltip-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+}
+
+.gchart-tooltip-val {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.gchart-tooltip-val.is-pos,
+.gchart-summary-val.is-pos {
+  color: #10B981;
+}
+
+.gchart-tooltip-val.is-neg,
+.gchart-summary-val.is-neg {
+  color: #F43F5E;
+}
+
+.gchart-tooltip-val.is-blue,
+.gchart-summary-val.is-blue {
+  color: #3B82F6;
+}
+
+.gchart-tooltip-divider {
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 2px 0;
+}
+
+.gchart-tooltip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.gchart-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.gchart-dot.is-ingreso {
+  background-color: #10B981;
+}
+
+.gchart-dot.is-egreso {
+  background-color: #F43F5E;
+}
+
+.gchart-dot.is-neto {
+  background-color: #3B82F6;
+}
+
+.gchart-dot.is-volumen {
+  background-color: #D4A359;
+}
+
+/* Telemetry Summary Strip */
+.gchart-summary-strip {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+}
+
+.gchart-summary-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gchart-summary-lbl {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gchart-summary-val {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Donut Chart + Synced Breakdown */
+.gdonut-root {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gdonut-visual {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  margin-inline: auto;
+}
+
+.gdonut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gdonut-track {
+  stroke: var(--border-subtle);
+  opacity: 0.55;
+}
+
+.gdonut-seg {
+  cursor: pointer;
+  transition: stroke-width 150ms ease, opacity 150ms ease;
+}
+
+.gdonut-seg.is-dimmed {
+  opacity: 0.3;
+}
+
+.gdonut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+}
+
+.gdonut-center-lbl {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.2;
+  max-width: 104px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gdonut-center-val {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.gdonut-center-pct {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.gdonut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.gdonut-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.gdonut-row.is-hovered {
+  background-color: var(--bg-input);
+}
+
+.gdonut-row.is-zero {
+  opacity: 0.52;
+}
+
+.gdonut-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.79rem;
+}
+
+.gdonut-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.gdonut-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.gdonut-row-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.gdonut-row-pct {
+  display: inline-block;
+  min-width: 34px;
+  text-align: end;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.gdonut-bar-track {
+  height: 5px;
+  width: 100%;
+  border-radius: 9999px;
+  background-color: var(--border-subtle);
+  overflow: hidden;
+}
+
+.gdonut-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 220ms ease;
+}
+
+/* EVA Clinical Deltas */
+.gchart-eva-deltas {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gchart-delta-chip {
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gchart-delta-chip.is-good {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #10B981;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.gchart-delta-chip.is-warn {
+  background-color: rgba(244, 63, 94, 0.14);
+  color: #F43F5E;
+  border: 1px solid rgba(244, 63, 94, 0.35);
+}
+
+@media (max-width: 900px) {
+  .gchart-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .gchart-tooltip {
+    display: none;
+  }
+}

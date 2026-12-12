@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../../data/adminContext';
-import { IS_DEMO_MODE } from '../../utils/siteConfig';
+import { IS_API_ENABLED, IS_DEMO_MODE } from '../../utils/siteConfig';
 import '../Asociarse.css';
 import './Portal.css';
 
@@ -11,24 +11,37 @@ export default function PortalLogin() {
   const { socios, socioActivoId, loginSocio } = useAdmin();
 
   const [showPass, setShowPass] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [loginData, setLoginData] = useState({
     email: IS_DEMO_MODE ? 'martin.gomez@email.com' : '',
-    password: IS_DEMO_MODE ? 'GekkoDemo2026' : '',
+    password: '',
   });
 
   const redirectTo = location.state?.from?.pathname || '/portal/resumen';
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
-    loginSocio(loginData.email);
-    navigate(redirectTo, { replace: true });
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const cleanEmail = loginData.email.trim();
+      const cleanPassword = loginData.password.trim();
+      const ok = await loginSocio(cleanEmail, cleanPassword);
+      if (ok !== false) {
+        navigate(redirectTo, { replace: true });
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Credenciales inválidas');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <main className="portal-auth-main">
       <div className="admissions-container">
         <div className="portal-auth-grid">
-          {/* Columna Izquierda: Copys compactos alineados verticalmente con el form */}
           <section className="admissions-copy portal-auth-copy">
             <div className="admissions-eyebrow">
               <span className="eyebrow-text">PORTAL DE SOCIOS</span>
@@ -63,7 +76,6 @@ export default function PortalLogin() {
             </div>
           </section>
 
-          {/* Columna Derecha: Formulario centrado */}
           <section className="admissions-form-section" aria-label="Acceso al portal">
             <div className="form-card portal-auth-card">
               <div className="form-header">
@@ -76,18 +88,20 @@ export default function PortalLogin() {
               <form className="admissions-form" onSubmit={handleLoginSubmit}>
                 <div className="form-group">
                   <label htmlFor="login-email" className="form-label">
-                    EMAIL O DNI VINCULADO *
+                    {IS_API_ENABLED ? 'CORREO ELECTRÓNICO *' : 'EMAIL O DNI VINCULADO *'}
                   </label>
                   <input
                     id="login-email"
                     name="email"
-                    type="text"
+                    type={IS_API_ENABLED ? 'email' : 'text'}
                     className="form-input"
                     required
                     autoComplete="username"
                     autoCorrect="off"
                     autoCapitalize="none"
                     spellCheck={false}
+                    enterKeyHint="next"
+                    aria-invalid={errorMsg ? 'true' : 'false'}
                     placeholder="tuemail@ejemplo.com"
                     value={loginData.email}
                     onChange={(e) => setLoginData((p) => ({ ...p, email: e.target.value }))}
@@ -107,6 +121,8 @@ export default function PortalLogin() {
                       required
                       minLength={6}
                       autoComplete="current-password"
+                      enterKeyHint="done"
+                      aria-invalid={errorMsg ? 'true' : 'false'}
                       style={{ paddingInlineEnd: '96px' }}
                       value={loginData.password}
                       onChange={(e) => setLoginData((p) => ({ ...p, password: e.target.value }))}
@@ -123,12 +139,34 @@ export default function PortalLogin() {
                   </div>
                 </div>
 
+                {errorMsg && (
+                  <div
+                    role="alert"
+                    aria-live="polite"
+                    style={{
+                      padding: '0.75rem 1rem',
+                      borderRadius: '10px',
+                      background: 'rgba(185, 28, 28, 0.12)',
+                      border: '1px solid rgba(185, 28, 28, 0.35)',
+                      color: 'var(--status-danger, #b91c1c)',
+                      fontSize: '0.88rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {errorMsg}
+                  </div>
+                )}
+
                 <div className="form-footer">
                   <span className="form-privacy-note">
                     Datos clínicos resguardados bajo Ley 25.326.
                   </span>
-                  <button type="submit" className="pill-btn pill-primary form-submit-btn">
-                    INGRESAR AL PORTAL
+                  <button
+                    type="submit"
+                    className="pill-btn pill-primary form-submit-btn"
+                    disabled={submitting}
+                  >
+                    {submitting ? 'INGRESANDO...' : 'INGRESAR AL PORTAL'}
                   </button>
                 </div>
               </form>
@@ -144,8 +182,8 @@ export default function PortalLogin() {
                         className={`admin-btn admin-btn-sm ${
                           socioActivoId === s.id ? 'admin-btn-dark' : 'admin-btn-outline'
                         }`}
-                        onClick={() => {
-                          loginSocio(s.id);
+                        onClick={async () => {
+                          await loginSocio(s.id);
                           navigate(redirectTo, { replace: true });
                         }}
                       >

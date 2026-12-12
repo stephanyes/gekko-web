@@ -1,4 +1,67 @@
 /* ==========================================================================
+   Visually Stable Web Font Fallbacks (Metric-matched to prevent CLS on swap)
+   ========================================================================== */
+@font-face {
+  font-family: "Outfit Fallback";
+  src: local("Liberation Sans"), local("Arial"), local("DejaVu Sans"), local("Helvetica Neue");
+  font-weight: 100 500;
+  size-adjust: 104%;
+  ascent-override: 96%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Outfit Fallback";
+  src: local("Liberation Sans Bold"), local("Arial Bold"), local("DejaVu Sans Bold"), local("Helvetica Neue Bold");
+  font-weight: 600 900;
+  size-adjust: 112%;
+  ascent-override: 92%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src: local("Liberation Sans"), local("Arial"), local("DejaVu Sans"), local("Helvetica Neue");
+  font-weight: 100 500;
+  size-adjust: 104%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans Fallback";
+  src: local("Liberation Sans Bold"), local("Arial Bold"), local("DejaVu Sans Bold"), local("Helvetica Neue Bold");
+  font-weight: 600 900;
+  size-adjust: 108%;
+  ascent-override: 92%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Liberation Sans"), local("Arial"), local("DejaVu Sans"), local("Helvetica Neue");
+  font-weight: 100 500;
+  size-adjust: 106%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Liberation Sans Bold"), local("Arial Bold"), local("DejaVu Sans Bold"), local("Helvetica Neue Bold");
+  font-weight: 600 900;
+  size-adjust: 108%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+/* ==========================================================================
    Design System & Scale Tokens
    ========================================================================== */
 :root {
@@ -27,8 +90,8 @@
   --btn-secondary: rgba(243, 239, 230, 0.94);
   --pill-bg: #1A382B;
   --pill-ink: #F5E6CC;
-  --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-geom: "Outfit", sans-serif;
+  --font-ui: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-geom: "Outfit", "Outfit Fallback", sans-serif;
   scrollbar-color: rgba(26, 56, 43, 0.45) #E6E1D6;
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -69,11 +132,24 @@
   box-shadow: none !important;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html, body, #root, main {
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
   position: relative;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 #root {
@@ -84,6 +160,7 @@ html, body, #root, main {
 
 #root > main {
   flex: 1 0 auto;
+  min-block-size: calc(100dvh - 88px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -251,6 +328,35 @@ textarea {
   position: absolute;
   inset: auto 0 -6px;
   border-block-end: 2px solid var(--accent-ink);
+}
+
+.nav-item-cart {
+  position: relative;
+}
+
+.nav-cart-badge {
+  position: absolute;
+  inset-block-start: -9px;
+  inset-inline-end: -14px;
+  min-inline-size: 17px;
+  block-size: 17px;
+  padding-inline: 4px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: #07120D;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.portal-socio-pill {
+  min-inline-size: 168px;
+  font-variant-numeric: tabular-nums;
 }
 
 .main-nav-pill .nav-item {
@@ -472,7 +578,9 @@ textarea {
     background: var(--bg-page);
     backdrop-filter: blur(24px);
     -webkit-backdrop-filter: blur(24px);
-    z-index: 40;
+    z-index: 90;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     opacity: 0;
     transform: translateY(-6px);
     pointer-events: none;
@@ -899,4 +1007,542 @@ textarea {
 img, picture, svg, video {
   max-width: 100%;
   height: auto;
+}
+
+/* ==========================================================================
+   Surface Base Admin Eager (evita flash de fondo botánico al refrescar /admin o /medico)
+   ========================================================================== */
+:root[data-surface="admin"],
+[data-surface="admin"] {
+  --bg-page: #FAFAFA;
+  --bg-card: #FFFFFF;
+  --bg-input: #F8FAFC;
+  --ink: #09090B;
+  --ink-muted: #71717A;
+  --border-subtle: #E4E4E7;
+  --loader-skel-a: #F1F5F9;
+  --loader-skel-b: #E2E8F0;
+  --loader-accent: #2563EB;
+}
+
+:root[data-theme="dark"][data-surface="admin"],
+[data-theme="dark"] [data-surface="admin"] {
+  --bg-page: #0B1016;
+  --bg-card: #121A24;
+  --bg-input: #0E151D;
+  --ink: #F1F5F9;
+  --ink-muted: #94A3B8;
+  --border-subtle: #243041;
+  --loader-skel-a: #182330;
+  --loader-skel-b: #223042;
+  --loader-accent: #3B82F6;
+}
+
+/* ==========================================================================
+   RouteLoader — Skeleton nativo del Dashboard Admin/Médico y Loader Público
+   ========================================================================== */
+@keyframes gekko-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes gekko-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gekko-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--loader-skel-a, #F1F5F9) 25%,
+    var(--loader-skel-b, #E2E8F0) 50%,
+    var(--loader-skel-a, #F1F5F9) 75%
+  );
+  background-size: 200% 100%;
+  animation: gekko-shimmer 1.6s ease-in-out infinite;
+}
+
+.gekko-loader-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in srgb, var(--loader-accent, var(--accent)) 28%, transparent);
+  border-top-color: var(--loader-accent, var(--accent));
+  animation: gekko-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+.gekko-admin-loader {
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 100dvh;
+  background-color: var(--bg-page);
+  color: var(--ink);
+  font-family: "Inter", "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  display: flex;
+}
+
+.gekko-admin-loader-sidebar {
+  display: none;
+}
+
+.gekko-admin-loader-main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 20px 40px;
+}
+
+.gekko-admin-loader-inner {
+  width: 100%;
+  max-width: 1344px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gekko-loader-banner {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 24px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gekko-loader-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.gekko-skel-eyebrow {
+  width: 124px;
+  height: 11px;
+}
+
+.gekko-skel-title {
+  width: min(340px, 85%);
+  height: 26px;
+}
+
+.gekko-skel-sub {
+  width: min(460px, 95%);
+  height: 13px;
+}
+
+.gekko-loader-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gekko-loader-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gekko-loader-kpi-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gekko-loader-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gekko-skel-kpi-lbl {
+  width: 110px;
+  height: 12px;
+}
+
+.gekko-skel-pill {
+  width: 72px;
+  height: 22px;
+  border-radius: 9999px;
+}
+
+.gekko-skel-kpi-val {
+  width: 78px;
+  height: 30px;
+}
+
+.gekko-skel-kpi-sub {
+  width: 82%;
+  height: 11px;
+}
+
+.gekko-loader-table-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gekko-loader-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gekko-skel-card-title {
+  width: 210px;
+  height: 20px;
+}
+
+.gekko-loader-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gekko-skel-tab {
+  width: 84px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.gekko-loader-rows {
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--bg-input);
+}
+
+.gekko-loader-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.gekko-loader-row:last-child {
+  border-block-end: none;
+}
+
+.gekko-loader-row-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.gekko-skel-row-main {
+  width: min(260px, 72%);
+  height: 14px;
+}
+
+.gekko-skel-row-sub {
+  width: min(190px, 54%);
+  height: 11px;
+}
+
+.gekko-skel-btn {
+  width: 92px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+@media (min-width: 1025px) {
+  .gekko-admin-loader.is-full-viewport .gekko-admin-loader-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 248px;
+    background-color: var(--bg-card);
+    border-inline-end: 1px solid var(--border-subtle);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .gekko-loader-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px;
+  }
+
+  .gekko-loader-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #D4A359, #B07824);
+    flex-shrink: 0;
+  }
+
+  .gekko-skel-brand {
+    width: 96px;
+    height: 20px;
+  }
+
+  .gekko-skel-badge {
+    width: 136px;
+    height: 24px;
+    border-radius: 9999px;
+    margin-inline-start: 6px;
+  }
+
+  .gekko-loader-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .gekko-skel-nav {
+    width: 100%;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .gekko-skel-nav.is-active {
+    opacity: 0.9;
+  }
+
+  .gekko-admin-loader-main {
+    margin-inline-start: 248px;
+    padding: 24px 28px 40px;
+  }
+}
+
+@media (max-width: 980px) {
+  .gekko-loader-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .gekko-loader-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Critical Admin/Medico Shell Layout (loaded eagerly to prevent FOUC CLS
+   between auth hydration in Navbar and lazy-loaded Admin.css chunks)
+   ========================================================================== */
+.admin-sidebar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 248px;
+  background-color: #FFFFFF;
+  border-inline-end: 1px solid #E4E4E7;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 16px 18px;
+  gap: 18px;
+  z-index: 120;
+  overflow-y: auto;
+}
+
+.admin-sidebar-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding-block-end: 14px;
+  border-block-end: 1px solid #E4E4E7;
+}
+
+.admin-sidebar-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-sidebar-brand .brand-logo-desktop {
+  height: 32px;
+  width: auto;
+}
+
+.admin-sidebar-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background-color: #FEF3C7;
+  border: 1px solid #D4A359;
+  color: #92400E;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.admin-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.admin-sidebar-link {
+  display: flex;
+  align-items: center;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: #3F3F46;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.admin-sidebar-divider {
+  block-size: 1px;
+  background-color: #E4E4E7;
+  margin-block: 8px;
+}
+
+.admin-sidebar-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-sidebar-note {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #E4E4E7;
+  background-color: #FAFAFA;
+  color: #52525B;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.admin-sidebar-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-sidebar-tool-btn {
+  flex: 1;
+  min-block-size: 36px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #E4E4E7;
+  background-color: #FFFFFF;
+  color: #09090B;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-theme="dark"][data-surface="admin"] .admin-sidebar {
+  background-color: #0E151D;
+  border-inline-end-color: #243041;
+}
+
+.admin-mobile-only-header {
+  display: none !important;
+}
+
+.gekko-admin-loader-mobile-header {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .admin-sidebar {
+    display: none;
+  }
+
+  .admin-mobile-only-header {
+    display: flex !important;
+  }
+
+  .gekko-admin-loader.is-full-viewport {
+    flex-direction: column;
+  }
+
+  .gekko-admin-loader.is-full-viewport .gekko-admin-loader-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: calc(100% - 32px);
+    height: 60px;
+    margin: 12px auto 0;
+    padding: 0 18px;
+    border-radius: 16px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+}
+
+/* Loader minimalista para páginas públicas y pantallas de login */
+.gekko-public-loader {
+  flex: 1 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(32dvh, 260px) 1.25rem 3rem;
+  background-color: var(--bg-page);
+}
+
+.gekko-public-loader-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  border-radius: 9999px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink);
+}
+
+.gekko-public-loader-text {
+  font-family: var(--font-geom);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gekko-skel,
+  .gekko-loader-spinner {
+    animation: none;
+  }
 }

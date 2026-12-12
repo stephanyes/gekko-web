@@ -1,12 +1,14 @@
 import { memo, useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import cogolloLight from '../assets/cogollo_light.webp';
-import cogolloDark from '../assets/cogollo_dark.webp';
-import fotoVertical from '../assets/2.webp';
+import ImageLightbox from '../components/ImageLightbox';
+import ReprocannCredentialCard from '../components/ReprocannCredentialCard';
+import florCubanAffair from '../assets/flor_cuban_affair.webp';
+import florFrutilato from '../assets/flor_frutilato.webp';
+import florSpotlightDark from '../assets/flor_spotlight_dark.webp';
 import salaFloracionGeneral from '../assets/sala_floracion_general.webp';
 import aceite from '../assets/aceite.webp';
 import { GEKKO_FAQS } from '../data/faqs';
-import { useActiveTheme } from '../utils/useActiveTheme';
+import { WHATSAPP_URL } from '../utils/siteConfig';
 import {
   ShieldLegalIcon,
   FlaskLabIcon,
@@ -17,7 +19,6 @@ import {
   WhatsAppGummyIcon,
   TrichomeIcon,
   ClimateLeafIcon,
-  GekkoMonogramIcon,
 } from '../components/GekkoIcons';
 import './Home.css';
 
@@ -79,7 +80,7 @@ const FaqAndContactSection = memo(function FaqAndContactSection() {
           </p>
           <div className="cta-final-actions">
             <a
-              href="https://wa.me/5491199999999?text=Hola%20Gekko%2C%20quiero%20recibir%20informaci%C3%B3n%20para%20asociarme"
+              href={WHATSAPP_URL}
               className="cta-btn-solid"
               target="_blank"
               rel="noopener noreferrer"
@@ -99,36 +100,33 @@ const FaqAndContactSection = memo(function FaqAndContactSection() {
 
 export default function Home() {
   const [activeSlide, setActiveSlide] = useState(1);
+  const [lightboxState, setLightboxState] = useState({ items: [], index: null });
   const dockTrackRef = useRef(null);
   const { hash, key } = useLocation();
-  const activeTheme = useActiveTheme();
-  const isDark = activeTheme === 'dark';
 
   const heroBatches = [
     {
-      loteTag: 'LOTE #04 • FLOR TERAPÉUTICA',
+      loteTag: 'LOTE #04 • ÍNDICA DOMINANTE',
       title: 'Cuban Affair',
       thc: '24.2%',
       cbd: '< 0.8%',
-      terp: 'Mirceno+',
-      imgLight: cogolloLight,
-      imgDark: cogolloDark,
-      width: 1400,
-      height: 782,
+      terp: 'Cariofileno+',
+      img: florCubanAffair,
+      width: 1200,
+      height: 900,
       alt: 'Flor Cuban Affair cultivada en salas Gekko',
       featured: false,
     },
     {
-      loteTag: 'LOTE #09 • RESERVA CABA',
-      title: 'Kush Medicinal',
-      thc: '19.5%',
-      cbd: '2.4%',
-      terp: 'Linalool+',
-      imgLight: fotoVertical,
-      imgDark: fotoVertical,
-      width: 820,
-      height: 1458,
-      alt: 'Sala de cultivo equipada Kush Medicinal',
+      loteTag: 'LOTE #05 • HÍBRIDA CÍTRICA',
+      title: 'Frutilato',
+      thc: '21.4%',
+      cbd: 'Equil.',
+      terp: 'Limoneno+',
+      img: florFrutilato,
+      width: 1200,
+      height: 900,
+      alt: 'Flor Frutilato cultivada en salas Gekko',
       featured: true,
     },
     {
@@ -137,8 +135,7 @@ export default function Home() {
       thc: '< 0.3%',
       cbd: 'Full Spectrum',
       terp: 'Linalool+',
-      imgLight: aceite,
-      imgDark: aceite,
+      img: aceite,
       width: 966,
       height: 1200,
       alt: 'Gotero Aceite CBD Premium 30ml Gekko',
@@ -258,35 +255,50 @@ export default function Home() {
 
             <div className="hero-trust-strip">
               <span>✓ Ley 27.350</span>
-              <span>✓ Salas con parámetros medidos</span>
-              <span>✓ Lotes testeados</span>
+              <span>✓ Salas propias</span>
+              <span>✓ Acompañamiento médico</span>
             </div>
           </div>
 
           {/* Panoramic 3-Card Live Batch Dock */}
           <div className="hero-dock-wrap" aria-label="Lotes recientes del club">
             <div className="hero-dock-grid" ref={dockTrackRef}>
-              {heroBatches.map((batch, idx) => {
-                const hasThemeVariant = batch.imgLight !== batch.imgDark;
-                const imgSrc = isDark ? batch.imgDark : batch.imgLight;
-                const blendClass = hasThemeVariant && !isDark ? ' is-light-cutout' : '';
-                return (
+              {heroBatches.map((batch, idx) => (
                   <article
                     key={batch.title}
                     className={`batch-dock-card ${batch.featured ? 'is-featured' : ''}`}
                   >
                     <div className="batch-dock-media">
                       <span className="batch-dock-pill">● {batch.loteTag}</span>
-                      <img
-                        src={imgSrc}
-                        alt={batch.alt}
-                        width={batch.width}
-                        height={batch.height}
-                        className={`batch-dock-img${blendClass}`}
-                        fetchPriority={idx === 1 ? 'high' : 'low'}
-                        loading={idx === 1 ? undefined : 'lazy'}
-                        decoding={idx === 1 ? 'sync' : 'async'}
-                      />
+                      <button
+                        type="button"
+                        className="home-photo-zoom-btn"
+                        onClick={() =>
+                          setLightboxState({
+                            items: heroBatches.map((b) => ({
+                              src: b.img,
+                              alt: b.alt,
+                              caption: `${b.title} · THC ${b.thc} · CBD ${b.cbd} · ${b.terp}`,
+                              width: b.width,
+                              height: b.height,
+                              tag: b.loteTag,
+                            })),
+                            index: idx,
+                          })
+                        }
+                        aria-label={`Ampliar foto de ${batch.title}`}
+                      >
+                        <img
+                          src={batch.img}
+                          alt={batch.alt}
+                          width={batch.width}
+                          height={batch.height}
+                          className="batch-dock-img"
+                          fetchPriority={idx === 1 ? 'high' : 'low'}
+                          loading={idx === 1 ? undefined : 'lazy'}
+                          decoding={idx === 1 ? 'sync' : 'async'}
+                        />
+                      </button>
                     </div>
                     <div className="batch-dock-body">
                       <h2 className="batch-dock-title">{batch.title}</h2>
@@ -309,8 +321,7 @@ export default function Home() {
                       </Link>
                     </div>
                   </article>
-                );
-              })}
+              ))}
             </div>
 
             {/* Mobile Carousel Controls */}
@@ -344,18 +355,40 @@ export default function Home() {
       <section className="bento-section" id="club" aria-labelledby="club-heading">
         <div className="bento-inner">
           <div className="bento-photo-card">
-            <img
-              src={salaFloracionGeneral}
-              alt="Sala de cultivo equipada de Gekko Club Social"
-              width={1400}
-              height={1050}
-              loading="lazy"
-              decoding="async"
-              className="bento-photo-img"
-            />
+            <button
+              type="button"
+              className="home-photo-zoom-btn"
+              onClick={() =>
+                setLightboxState({
+                  items: [
+                    {
+                      src: salaFloracionGeneral,
+                      alt: 'Sala de cultivo equipada de Gekko Club Social',
+                      caption:
+                        'Salas equipadas con control de clima, luz, riego y seguimiento diario de cada ciclo.',
+                      width: 1400,
+                      height: 1050,
+                      tag: 'SALAS DE CULTIVO • CABA',
+                    },
+                  ],
+                  index: 0,
+                })
+              }
+              aria-label="Ampliar foto de sala de cultivo equipada"
+            >
+              <img
+                src={salaFloracionGeneral}
+                alt="Sala de cultivo equipada de Gekko Club Social"
+                width={1400}
+                height={1050}
+                loading="lazy"
+                decoding="async"
+                className="bento-photo-img"
+              />
+            </button>
             <span className="bento-photo-badge">● CABA • A PUERTAS CERRADAS</span>
             <div className="bento-photo-caption">
-              Salas equipadas con control de clima, luz, riego y seguimiento diario de cada ciclo.
+              Sala de floración cerrada con luminarias LED en línea y mesas elevadas de drenaje.
             </div>
           </div>
 
@@ -379,18 +412,18 @@ export default function Home() {
                   <ClimateLeafIcon size={34} />
                 </div>
                 <div className="bento-stat-text">
-                  <strong>Parámetros medidos</strong>
-                  <span>Clima, luz, riego y nutrición controlados en sala.</span>
+                  <strong>2 Salas dedicadas</strong>
+                  <span>Vegetación y floración separadas con control diario.</span>
                 </div>
               </div>
 
               <div className="bento-stat-tile">
                 <div className="gummy-icon-dock">
-                  <FlaskLabIcon size={28} body="#0D8A5E" detail="#F8F9F6" />
+                  <HeartMedIcon size={28} body="#B07824" detail="#F8F9F6" />
                 </div>
                 <div className="bento-stat-text">
-                  <strong>Lotes testeados</strong>
-                  <span>Análisis de potencia y perfil terpénico por cosecha.</span>
+                  <strong>Entregas en CABA</strong>
+                  <span>Logística propia, discreta y trazable solo para socios.</span>
                 </div>
               </div>
             </div>
@@ -568,24 +601,21 @@ export default function Home() {
          ===================================================================== */}
       <section className="reprocann-v2-section" id="reprocann" aria-labelledby="reprocann-heading">
         <div className="reprocann-v2-inner">
-          {/* Izquierda: Pass ilustrativo (cero PII real) */}
+          {/* Izquierda: Credencial oficial ilustrativa (cero PII real) */}
           <div className="reprocann-pass-stage">
-            <div className="reprocann-pass-card">
-              <div className="reprocann-pass-header">
-                <span>CREDENCIAL REPROCANN • MINSAL</span>
-                <GekkoMonogramIcon size={24} />
-              </div>
-              <div className="reprocann-pass-body">
-                <div className="reprocann-pass-qr" aria-hidden="true">QR</div>
-                <div className="reprocann-pass-lines">
-                  <strong>SOCIO VINCULADO</strong>
-                  <span className="reprocann-pass-sub">Ley Nacional 27.350 · Vigencia activa</span>
-                  <div className="pass-skeleton-bar" />
-                  <div className="pass-skeleton-bar is-short" />
-                  <span className="reprocann-pass-status">● ESTADO: HABILITADO</span>
-                </div>
-              </div>
-            </div>
+            <ReprocannCredentialCard
+              nombre="Martín Gómez (Ejemplo)"
+              dni="00.000.000"
+              ubicacion="CABA / COMUNA 14 / PALERMO"
+              domicilio="Asociación Civil Gekko · Sede registrada"
+              codigoPostal="1425"
+              idTramite="108420"
+              fechaEmision="01/12/2026"
+              fechaVencimiento="01/12/2029"
+              modalidad="Paciente vinculado a ONG"
+              estado="APROBADO"
+              isIllustration
+            />
 
             <div className="reprocann-pass-chips">
               <span>MINSAL · Ley 27.350</span>
@@ -634,44 +664,25 @@ export default function Home() {
               </li>
             </ul>
 
-            <Link to="/asociarse" className="pill-btn pill-primary reprocann-v2-cta">
-              Consultar requisitos ↗
-            </Link>
+            <a href="#faq" className="pill-btn pill-primary reprocann-v2-cta">
+              Ver preguntas frecuentes ↓
+            </a>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          06. RESPALDO INSTITUCIONAL (4 TILES) + SPOTLIGHT BOTÁNICO POP-OUT
+          06. SPOTLIGHT BOTÁNICO POP-OUT
          ===================================================================== */}
-      <section className="backing-spotlight-section" aria-label="Respaldo institucional y variedades">
-        <div className="backing-strip-grid">
-          <div className="backing-tile">
-            <strong>MINISTERIO DE SALUD</strong>
-            <span>Nación Argentina</span>
-          </div>
-          <div className="backing-tile">
-            <strong>REPROCANN</strong>
-            <span>Ley Nacional 27.350</span>
-          </div>
-          <div className="backing-tile">
-            <strong>LOTES TESTEADOS</strong>
-            <span>Perfil de cannabinoides</span>
-          </div>
-          <div className="backing-tile">
-            <strong>ASOCIACIÓN CIVIL</strong>
-            <span>Sin fines de lucro · CABA</span>
-          </div>
-        </div>
-
+      <section className="backing-spotlight-section" aria-label="Variedades y lotes analizados">
         <div className="spotlight-popout-stage">
           <div className="spotlight-popout-card">
             <img
-              src={cogolloDark}
+              src={florSpotlightDark}
               alt=""
               aria-hidden="true"
-              width={1400}
-              height={782}
+              width={1200}
+              height={900}
               loading="lazy"
               decoding="async"
               className="spotlight-pop-img is-top-left"
@@ -708,6 +719,13 @@ export default function Home() {
           07. FAQ ACORDEÓN + PROTOCOLO + CTA FINAL
          ===================================================================== */}
       <FaqAndContactSection />
+
+      <ImageLightbox
+        items={lightboxState.items}
+        activeIndex={lightboxState.index}
+        onChangeIndex={(nextIdx) => setLightboxState((prev) => ({ ...prev, index: nextIdx }))}
+        onClose={() => setLightboxState({ items: [], index: null })}
+      />
     </main>
   );
 }

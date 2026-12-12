@@ -1,0 +1,584 @@
+/* ==========================================================================
+   Gekko Club Social — Asociarse V4 (Pase de Admisión Compacto · 1 Viewport)
+   Paleta: Mineral & Clorofila Viva (#111412 / #F4F3EE / #E8E6DF / #3E6B48 / #C8E05A)
+   ========================================================================== */
+
+.av4-root {
+  --av4-dark: #111412;
+  --av4-slate: #181d1a;
+  --av4-mineral: #f4f3ee;
+  --av4-stone: #e8e6df;
+  --av4-ink: #111412;
+  --av4-muted: #4a524c;
+  --av4-chlorophyll: #3e6b48;
+  --av4-lime: #c8e05a;
+  --av4-line: rgba(17, 20, 18, 0.12);
+  --av4-serif: 'Instrument Serif', Georgia, serif;
+  --av4-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --av4-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  background: var(--av4-dark);
+  color: var(--av4-mineral);
+  font-family: var(--av4-sans);
+}
+
+.av4-ambient-bg {
+  position: fixed;
+  inset: 0;
+  background-size: cover;
+  background-position: center bottom;
+  opacity: 0.24;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.av4-ambient-vignette {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(17, 20, 18, 0.42) 0%, rgba(17, 20, 18, 0.9) 76%),
+    linear-gradient(180deg, rgba(17, 20, 18, 0.82) 0%, rgba(17, 20, 18, 0.55) 45%, rgba(17, 20, 18, 0.92) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.av4-root *,
+.av4-root *::before,
+.av4-root *::after {
+  box-sizing: border-box;
+}
+
+.av4-header {
+  position: relative;
+  z-index: 2;
+  border-bottom: 1px solid rgba(244, 243, 238, 0.12);
+  padding: 0.85rem 1.5rem;
+  background: rgba(17, 20, 18, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+.av4-header-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.av4-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: var(--av4-mineral);
+}
+
+.av4-brand-word {
+  font-family: var(--av4-serif);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.av4-brand-tag {
+  font-family: var(--av4-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--av4-lime);
+  padding-left: 0.55rem;
+  border-left: 1px solid rgba(244, 243, 238, 0.2);
+}
+
+.av4-back-link {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--av4-mineral);
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.av4-back-link:hover {
+  opacity: 1;
+  color: var(--av4-lime);
+}
+
+.av4-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.av4-pass-shell {
+  width: 100%;
+  max-width: 1140px;
+  display: grid;
+  grid-template-columns: 0.82fr 1.18fr;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(244, 243, 238, 0.16);
+  background: #faf9f5;
+  color: var(--av4-ink);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 860px) {
+  .av4-pass-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .av4-brand-tag {
+    display: none;
+  }
+}
+
+/* ── Left Darkroom Live Pass ── */
+.av4-pass-card {
+  position: relative;
+  background-color: #161c18;
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(200, 224, 90, 0.12), transparent 48%),
+    linear-gradient(rgba(244, 243, 238, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 243, 238, 0.04) 1px, transparent 1px),
+    linear-gradient(180deg, #161c18 0%, #101411 100%);
+  background-size: auto, 28px 28px, 28px 28px, 100% 100%;
+  color: var(--av4-mineral);
+  padding: 1.85rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid rgba(244, 243, 238, 0.08);
+}
+
+.av4-pass-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.av4-pass-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.av4-pass-mono {
+  font-family: var(--av4-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.09em;
+  color: rgba(244, 243, 238, 0.7);
+}
+
+.av4-pass-status {
+  font-family: var(--av4-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: var(--av4-lime);
+  color: var(--av4-ink);
+}
+
+.av4-pass-title {
+  font-family: var(--av4-serif);
+  font-weight: 400;
+  font-size: clamp(2rem, 3.2vw, 2.7rem);
+  line-height: 1;
+  margin: 0 0 0.5rem;
+}
+
+.av4-pass-title em {
+  font-style: italic;
+  color: var(--av4-lime);
+}
+
+.av4-pass-sub {
+  margin: 0;
+  font-size: 0.94rem;
+  color: rgba(244, 243, 238, 0.82);
+}
+
+.av4-pass-divider {
+  height: 1px;
+  background: rgba(244, 243, 238, 0.14);
+  margin: 1.1rem 0;
+}
+
+.av4-pass-specs {
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.av4-pass-specs dt {
+  font-family: var(--av4-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--av4-lime);
+  margin-bottom: 0.15rem;
+}
+
+.av4-pass-specs dd {
+  margin: 0;
+  font-size: 0.86rem;
+  color: rgba(244, 243, 238, 0.86);
+}
+
+.av4-pass-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgba(244, 243, 238, 0.14);
+  font-family: var(--av4-mono);
+  font-size: 0.66rem;
+  color: rgba(244, 243, 238, 0.65);
+}
+
+.av4-pass-foot a {
+  color: var(--av4-lime);
+  text-decoration: none;
+}
+
+/* ── Right Compact 3-Step Assistant ── */
+.av4-wizard {
+  padding: 1.75rem 2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+@media (max-width: 600px) {
+  .av4-wizard {
+    padding: 1.35rem 1.25rem;
+  }
+}
+
+.av4-stepper {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.av4-step-pill {
+  border: 1px solid var(--av4-line);
+  background: var(--av4-mineral);
+  color: var(--av4-muted);
+  font-family: var(--av4-mono);
+  font-size: 0.72rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.av4-step-pill.is-active {
+  background: var(--av4-ink);
+  color: var(--av4-lime);
+  border-color: var(--av4-ink);
+  font-weight: 600;
+}
+
+.av4-step-pill.is-done {
+  background: rgba(62, 107, 72, 0.14);
+  color: var(--av4-chlorophyll);
+  border-color: rgba(62, 107, 72, 0.3);
+}
+
+.av4-form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.av4-step-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.1rem;
+}
+
+.av4-pane-title {
+  font-family: var(--av4-serif);
+  font-weight: 400;
+  font-size: 1.8rem;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.av4-route-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.av4-route-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid var(--av4-line);
+  background: var(--av4-mineral);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.av4-route-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.av4-route-option.is-selected {
+  background: #ffffff;
+  border-color: var(--av4-chlorophyll);
+  box-shadow: 0 0 0 2px rgba(62, 107, 72, 0.2);
+}
+
+.av4-route-opt-code {
+  font-family: var(--av4-mono);
+  font-size: 0.68rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+  background: var(--av4-stone);
+  color: var(--av4-chlorophyll);
+  font-weight: 600;
+}
+
+.av4-route-option.is-selected .av4-route-opt-code {
+  background: var(--av4-chlorophyll);
+  color: var(--av4-mineral);
+}
+
+.av4-route-opt-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.av4-route-opt-main strong {
+  font-size: 0.95rem;
+}
+
+.av4-route-opt-main em {
+  font-style: normal;
+  font-size: 0.82rem;
+  color: var(--av4-muted);
+}
+
+.av4-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .av4-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.av4-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.av4-field.is-full {
+  grid-column: 1 / -1;
+}
+
+.av4-field span {
+  font-family: var(--av4-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--av4-muted);
+}
+
+.av4-field input {
+  padding: 0.72rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--av4-line);
+  background: var(--av4-mineral);
+  font-family: var(--av4-sans);
+  font-size: 0.94rem;
+  color: var(--av4-ink);
+}
+
+.av4-field input:focus {
+  outline: 2px solid var(--av4-chlorophyll);
+  outline-offset: 1px;
+  background: #ffffff;
+}
+
+.av4-review-box {
+  background: var(--av4-mineral);
+  border: 1px solid var(--av4-line);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.av4-review-box > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.88rem;
+}
+
+.av4-review-box span {
+  color: var(--av4-muted);
+}
+
+.av4-legal-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--av4-muted);
+}
+
+.av4-error {
+  margin: 0;
+  padding: 0.6rem 0.85rem;
+  border-radius: 10px;
+  background: #fdecea;
+  color: #8c2318;
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.av4-pane-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.av4-btn-primary,
+.av4-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.78rem 1.35rem;
+  border-radius: 999px;
+  font-family: var(--av4-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.av4-btn-primary {
+  background: var(--av4-chlorophyll);
+  color: var(--av4-mineral);
+}
+
+.av4-btn-primary:hover {
+  background: #2f5738;
+}
+
+.av4-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.av4-btn-secondary {
+  background: transparent;
+  border-color: var(--av4-line);
+  color: var(--av4-ink);
+}
+
+.av4-success {
+  margin: auto 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.av4-success-badge {
+  width: fit-content;
+  font-family: var(--av4-mono);
+  font-size: 0.7rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--av4-lime);
+  color: var(--av4-ink);
+  font-weight: 600;
+}
+
+.av4-success h2 {
+  font-family: var(--av4-serif);
+  font-weight: 400;
+  font-size: 2rem;
+  margin: 0;
+}
+
+.av4-success p {
+  margin: 0;
+  color: var(--av4-muted);
+}
+
+.av4-success-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+}
+
+/* ── Compact Always-Visible Footer ── */
+.av4-footer {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(244, 243, 238, 0.12);
+  padding: 0.85rem 1.5rem;
+  font-size: 0.78rem;
+  color: rgba(244, 243, 238, 0.68);
+  background: rgba(17, 20, 18, 0.72);
+}
+
+.av4-footer-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.av4-footer-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.av4-footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--av4-mineral);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.av4-footer-links a:hover {
+  color: var(--av4-lime);
+}

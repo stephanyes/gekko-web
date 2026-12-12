@@ -1,5 +1,3 @@
-import { useId } from 'react';
-
 const DROPLET_PATH =
   'M103.6,72.3c9.1-10.5,19.2-20.4,30.3-29.8,26.7,22.6,48.7,49.1,66.1,79.5,10.1,17.6,19.1,37.7,19.7,57.9.6,19.6-7.6,39.8-20.7,54.4-16.1,18-39.4,29.7-63.9,29.8-14.3,0-22-6.6-17.1-21.5,3.5-10.7,9.3-23.6,16.9-31.5,8.2-8.5,23.1-16.8,35.4-14.6,2.5,1.6,4.1,2.5,4.8,2.8,7.8,2.9,16.6-1.7,16.2-10.7-.4-10.4-13.3-15.4-20.6-7.5-.8.8-1.6,1.7-2.4,2.7-.6.7-1.3,1.2-2.2,1.6-3.2,1.3-6.8,1.8-10.8,1.5-4.7-.4-8.2-3.9-6.3-8.7.9-2.3,2.3-4.7,4.1-7.2,2.7-3.7,6.1-7.8,10.1-12.4,1.2-1.3,2.4-2.3,3.8-3,3.2-.7,5.7-.9,7.9-2.2,12.9-8.2.5-27.4-12-19.6-3.9,2.5-5.8,6.1-5.5,10.9.3,4.5-1.5,6.7-4.5,10.6-2.4,3.1-11.1,14.4-15.8,14.4-7.6,0-6-16-5.6-21,.3-3.2,1.3-6,3.2-8.2,1.5-1.8,2.5-3.3,2.9-4.3,3.2-8.1-3.6-16.7-12.3-15.6-7.5.9-12.3,9.3-8.5,16.1.3.6,1.4,2.1,4,5.3.6,1.6.6,3.3.6,5.9,0,5.5-.7,20.2-5.4,23.5-5.5,3.8-15.5-4.6-15.6-10.4,0-1.2-.1-2.7-.3-4.3-1.8-5.6-5.4-8.7-10.7-9.3-13.9-1.6-17.5,19.8-3.4,22.4,4.4.8,7.1,1.5,10,4.5,1.9,1.9,3.7,4.2,5.3,6.8,9.5,15.3,1.5,31.5-12.8,40-11.4,6.7-23.7,4.7-31.2-5.9-7.5-10.5-10.7-25.5-10-37.5.5-8.1,2.4-16.5,5.7-25.3,11.2-29.4,29.6-55.9,50.6-80.1Z';
 
@@ -205,9 +203,8 @@ export function WhatsAppGummyIcon({ size = 20, body = '#10B981', detail = '#0712
 }
 
 export function TrichomeIcon({ size = 28, className = '' }) {
-  const uid = useId();
-  const headId = `tric-head-${uid}`;
-  const stalkId = `tric-stalk-${uid}`;
+  const headId = 'gekko-tric-head-grad';
+  const stalkId = 'gekko-tric-stalk-grad';
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       <defs>
@@ -238,8 +235,7 @@ export function TrichomeIcon({ size = 28, className = '' }) {
 }
 
 export function ClimateLeafIcon({ size = 28, className = '' }) {
-  const uid = useId();
-  const leafId = `leaf-grad-${uid}`;
+  const leafId = 'gekko-climate-leaf-grad';
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       <defs>
@@ -304,8 +300,7 @@ export function GekkoMonogramIcon({ size = 28, className = '' }) {
 }
 
 export function GekkoDropletIcon({ size = 24, className = '' }) {
-  const uid = useId();
-  const gradId = `drop-grad-${uid}`;
+  const gradId = 'gekko-droplet-grad';
   return (
     <svg width={size} height={Math.round(size * 1.25)} viewBox="42 26 196 248" fill="none" className={className} aria-hidden="true">
       <defs>

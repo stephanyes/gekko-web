@@ -105,7 +105,7 @@ export default function PortalCheckout() {
     [carrito, saldoPlanAntes, goterosRestantes, extraGramPriceSocio, wellnessPack.precio]
   );
 
-  const handleConfirm = (e) => {
+  const handleConfirm = async (e) => {
     e.preventDefault();
     if (!habilitadoDispensar) {
       notify(
@@ -128,7 +128,7 @@ export default function PortalCheckout() {
       notify('Debés aceptar la declaración jurada Ley 27.350', 'error');
       return;
     }
-    const pedido = confirmarPedidoSocio({ modalidad, franja, indicaciones });
+    const pedido = await confirmarPedidoSocio({ modalidad, franja, indicaciones });
     if (pedido) {
       navigate('/portal/historial');
     }

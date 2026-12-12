@@ -193,6 +193,36 @@
   background-color: var(--bg-card);
 }
 
+.carousel-zoom-pill {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  background-color: rgba(11, 25, 19, 0.84);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 163, 89, 0.45);
+  color: #F5E6CC;
+  font-family: var(--font-geom);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.carousel-zoom-pill:hover {
+  background-color: #D4A359;
+  border-color: #D4A359;
+  color: #07120D;
+}
+
 .carousel-counter-pill {
   position: absolute;
   top: 16px;
@@ -233,6 +263,16 @@
   scroll-snap-align: start;
   scroll-snap-stop: always;
   position: relative;
+}
+
+.carousel-slide-trigger {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
 }
 
 .carousel-slide img {

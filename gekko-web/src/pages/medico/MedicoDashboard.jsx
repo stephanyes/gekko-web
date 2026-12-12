@@ -429,9 +429,21 @@ export default function MedicoDashboard() {
               </select>
             </div>
 
-            <div tabIndex={0} role="region" aria-labelledby="med-pac-caption" className="admin-table-wrapper">
-              <table className="admin-table">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="med-pac-caption"
+              className="admin-table-wrapper admin-table-stable"
+            >
+              <table className="admin-table admin-table-fixed">
                 <caption id="med-pac-caption">Listado de pacientes vinculados al equipo médico</caption>
+                <colgroup>
+                  <col style={{ width: '27%' }} />
+                  <col style={{ width: '17%' }} />
+                  <col style={{ width: '19%' }} />
+                  <col style={{ width: '19%' }} />
+                  <col style={{ width: '18%' }} />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>
@@ -515,9 +527,21 @@ export default function MedicoDashboard() {
         {/* TAB 3: RENOVACIONES REPROCANN */}
         {vistaPrincipal === 'REPROCANN' && (
           <>
-            <div tabIndex={0} role="region" aria-labelledby="med-repro-caption" className="admin-table-wrapper">
-              <table className="admin-table">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-labelledby="med-repro-caption"
+              className="admin-table-wrapper admin-table-stable"
+            >
+              <table className="admin-table admin-table-fixed">
                 <caption id="med-repro-caption">Pacientes con REPROCANN en trámite o próximos a vencer</caption>
+                <colgroup>
+                  <col style={{ width: '24%' }} />
+                  <col style={{ width: '21%' }} />
+                  <col style={{ width: '20%' }} />
+                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '20%' }} />
+                </colgroup>
                 <thead>
                   <tr>
                     <th>Paciente</th>
@@ -580,7 +604,7 @@ export default function MedicoDashboard() {
 
         {/* TAB 4: FARMACOVIGILANCIA DEDICADA */}
         {vistaPrincipal === 'FARMACO' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="admin-list-stable-sm">
             {eventosEnAlcance.length === 0 ? (
               <div className="admin-empty-state">
                 <span className="admin-empty-state-title">Sin eventos adversos registrados</span>

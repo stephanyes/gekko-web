@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import './Cultivos.css';
+import ImageLightbox from '../components/ImageLightbox';
 import salaCanopyLed from '../assets/sala_canopy_led.webp';
 import salaRiegoPulsos from '../assets/sala_riego_pulsos.webp';
 import salaVegetacionPanoramica from '../assets/sala_vegetacion_panoramica.webp';
 import salaFloracionGeneral from '../assets/sala_floracion_general.webp';
-import salaLedEspectro from '../assets/sala_led_espectro.webp';
-import salaFloresDetalle from '../assets/sala_flores_detalle.webp';
+import sala2ColaPanelLed from '../assets/sala2_cola_panel_led.webp';
+import sala2BarrasLed from '../assets/sala2_barras_led.webp';
+import sala2MacroTricomas from '../assets/sala2_macro_tricomas.webp';
 import {
   ClimateLeafIcon,
   LeafAeroIcon,
   BadgeCheckIcon,
-  FlaskLabIcon,
+  ShieldLegalIcon,
 } from '../components/GekkoIcons';
 
 const MEASURED_PARAMS = [
@@ -31,9 +33,9 @@ const MEASURED_PARAMS = [
     desc: 'Mesas elevadas de drenaje con riego automatizado y nutrición orgánica.',
   },
   {
-    icon: <FlaskLabIcon size={26} body="#0D8A5E" detail="#F8F9F6" />,
-    title: 'Lotes testeados',
-    desc: 'Testeamos cada cosecha para compartir datos reales de potencia y terpenos.',
+    icon: <ShieldLegalIcon size={26} body="#1A382B" detail="#F3EFE6" />,
+    title: 'Filtrado y bioseguridad',
+    desc: 'Renovación de aire con carbón activo e higiene estricta entre ciclos.',
   },
 ];
 
@@ -54,21 +56,21 @@ const ROOMS_DATA = [
         width: 1400,
         height: 1050,
         alt: 'Dosel vegetal parejo bajo barras LED de espectro completo en sala cerrada',
-        caption: 'Dosel uniforme bajo barras LED de espectro completo y malla de soporte.',
+        caption: 'Malla de contención y cobertura lumínica pareja a lo largo de toda la mesa.',
       },
       {
         src: salaRiegoPulsos,
         width: 1400,
         height: 1050,
         alt: 'Mesas elevadas de drenaje y sistema de riego por goteo automatizado',
-        caption: 'Mesas elevadas de drenaje con riego automatizado y control de nutrición.',
+        caption: 'Líneas de goteo calibradas por pulsos sobre bandejas elevadas de drenaje.',
       },
       {
         src: salaVegetacionPanoramica,
         width: 1400,
         height: 1050,
         alt: 'Vista panorámica de la sala de vegetación equipada en ambiente limpio',
-        caption: 'Ambiente cerrado de fácil higienización y circulación de aire controlada.',
+        caption: 'Recinto aislado con superficies lavables y circulación de aire continua.',
       },
     ],
   },
@@ -84,31 +86,38 @@ const ROOMS_DATA = [
     ],
     slides: [
       {
+        src: sala2ColaPanelLed,
+        width: 1200,
+        height: 900,
+        alt: 'Floración avanzada bajo luminaria LED de espectro completo en Sala 2',
+        caption: 'Floración avanzada bajo paneles LED de espectro completo con control diario de clima.',
+      },
+      {
+        src: sala2BarrasLed,
+        width: 1200,
+        height: 900,
+        alt: 'Desarrollo floral parejo bajo barras LED calibradas en Sala 2',
+        caption: 'Distribución lumínica uniforme sobre cada cola para maduración homogénea.',
+      },
+      {
+        src: sala2MacroTricomas,
+        width: 1200,
+        height: 900,
+        alt: 'Detalle macro de densidad de tricomas y maduración antes de cosecha',
+        caption: 'Seguimiento de densidad de tricomas y punto óptimo de maduración previo al corte.',
+      },
+      {
         src: salaFloracionGeneral,
         width: 1400,
         height: 1050,
         alt: 'Vista general de la sala de floración equipada con luminarias LED en línea',
-        caption: 'Sala de floración completa con distribución lumínica uniforme sobre toda la mesa.',
-      },
-      {
-        src: salaLedEspectro,
-        width: 1400,
-        height: 1050,
-        alt: 'Luminaria LED de espectro completo sobre dosel en floración',
-        caption: 'Luminarias LED de alta eficiencia y lectura continua de clima en sala.',
-      },
-      {
-        src: salaFloresDetalle,
-        width: 1200,
-        height: 900,
-        alt: 'Detalle de formación floral y pistilos en malla de cultivo',
-        caption: 'Desarrollo floral parejo y seguimiento diario de maduración antes del corte.',
+        caption: 'Vista general de sala cerrada con luminarias en línea y mesas elevadas.',
       },
     ],
   },
 ];
 
-function RoomCarousel({ slides, roomName, isFirstRoom }) {
+function RoomCarousel({ slides, roomName, isFirstRoom, onOpenLightbox }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const trackRef = useRef(null);
 
@@ -164,6 +173,21 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
       aria-roledescription="carousel"
       aria-label={`Galería de ${roomName}`}
     >
+      <button
+        type="button"
+        className="carousel-zoom-pill"
+        onClick={() => onOpenLightbox(currentIndex)}
+        aria-label={`Ampliar foto actual de ${roomName}`}
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9" />
+          <polyline points="9 21 3 21 3 15" />
+          <line x1="21" y1="3" x2="14" y2="10" />
+          <line x1="3" y1="21" x2="10" y2="14" />
+        </svg>
+        <span>Ampliar</span>
+      </button>
+
       <span className="carousel-counter-pill" aria-live="polite">
         0{currentIndex + 1} / 0{slides.length}
       </span>
@@ -184,16 +208,23 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
               aria-roledescription="slide"
               aria-label={`${index + 1} de ${slides.length}`}
             >
-              <img
-                src={slide.src}
-                alt={slide.alt}
-                width={slide.width}
-                height={slide.height}
-                draggable={false}
-                fetchPriority={isInitialLcp ? 'high' : index > 0 ? 'low' : undefined}
-                loading={isInitialLcp ? undefined : 'lazy'}
-                decoding="async"
-              />
+              <button
+                type="button"
+                className="carousel-slide-trigger"
+                onClick={() => onOpenLightbox(index)}
+                aria-label={`Ver imagen ampliada: ${slide.alt}`}
+              >
+                <img
+                  src={slide.src}
+                  alt={slide.alt}
+                  width={slide.width}
+                  height={slide.height}
+                  draggable={false}
+                  fetchPriority={isInitialLcp ? 'high' : index > 0 ? 'low' : undefined}
+                  loading={isInitialLcp ? undefined : 'lazy'}
+                  decoding="async"
+                />
+              </button>
               <div className="slide-caption">{slide.caption}</div>
             </div>
           );
@@ -238,6 +269,22 @@ function RoomCarousel({ slides, roomName, isFirstRoom }) {
 }
 
 export default function Cultivos() {
+  const [lightboxState, setLightboxState] = useState({ items: [], index: null });
+
+  const openRoomLightbox = (room, index) => {
+    setLightboxState({
+      items: room.slides.map((s) => ({
+        src: s.src,
+        alt: s.alt,
+        caption: s.caption,
+        width: s.width,
+        height: s.height,
+        tag: room.tag,
+      })),
+      index,
+    });
+  };
+
   return (
     <main className="page-container cultivos-page">
       <section className="cultivos-hero-header">
@@ -287,6 +334,7 @@ export default function Cultivos() {
             slides={room.slides}
             roomName={room.name}
             isFirstRoom={roomIdx === 0}
+            onOpenLightbox={(idx) => openRoomLightbox(room, idx)}
           />
         </section>
       ))}
@@ -309,6 +357,13 @@ export default function Cultivos() {
           </Link>
         </div>
       </section>
+
+      <ImageLightbox
+        items={lightboxState.items}
+        activeIndex={lightboxState.index}
+        onChangeIndex={(nextIdx) => setLightboxState((prev) => ({ ...prev, index: nextIdx }))}
+        onClose={() => setLightboxState({ items: [], index: null })}
+      />
     </main>
   );
 }

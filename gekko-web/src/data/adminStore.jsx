@@ -1,4 +1,29 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  mapAdminSocioFromApi,
+  mapAuditLogFromApi,
+  mapContratoFromApi,
+  mapFinanzasMovementFromApi,
+  mapHceFromApi,
+  mapLoteFromApi,
+  mapMedicoPacienteFromApi,
+  mapPedidoEstadoToApi,
+  mapPedidoFromApi,
+  mapPlanFromApi,
+  mapSocioResumenToSocio,
+  mapSolicitudAltaFromApi,
+  mapSolicitudCambioPlanFromApi,
+} from '../api/adapters';
+import {
+  adminApi,
+  authApi,
+  documentsApi,
+  medicoApi,
+  privacyApi,
+  publicApi,
+  socioApi,
+} from '../api/endpoints';
+import { IS_API_ENABLED } from '../utils/siteConfig';
 import { AdminContext, PENDING_ALTAS_KEY } from './adminContext';
 import {
   EXTRA_GRAM_PRICE,
@@ -1080,6 +1105,7 @@ export function AdminProvider({ children }) {
   const [solicitudesCambioPlan, setSolicitudesCambioPlan] = useState([]);
   const [contratosDelegaciones, setContratosDelegaciones] = useState(INITIAL_CONTRATOS_DELEGACIONES);
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
+  const [auditLogsTotal, setAuditLogsTotal] = useState(null);
   const [auditReportTemplate, setAuditReportTemplate] = useState(INITIAL_AUDIT_TEMPLATE);
   const [finanzasMovimientos, setFinanzasMovimientos] = useState(INITIAL_FINANZAS_MOVIMIENTOS);
   const [medicosDirectory, setMedicosDirectory] = useState(INITIAL_MEDICOS_DIRECTORY);
@@ -1094,7 +1120,11 @@ export function AdminProvider({ children }) {
   const [extraGramPrice, setExtraGramPrice] = useState(EXTRA_GRAM_PRICE);
   const [wellnessPack, setWellnessPack] = useState(WELLNESS_PACK);
   const [simularCuentaNueva, setSimularCuentaNueva] = useState(false);
-  const [authSession, setAuthSession] = useState(readStoredAuth);
+  const [authSession, setAuthSession] = useState(() =>
+    IS_API_ENABLED ? null : readStoredAuth(),
+  );
+  const [authLoading, setAuthLoading] = useState(IS_API_ENABLED);
+  const [reporteMinSaludApi, setReporteMinSaludApi] = useState(null);
   const [socioActivoId, setSocioActivoId] = useState(() => {
     const stored = readStoredAuth();
     return stored?.role === 'SOCIO' && stored?.socioId ? stored.socioId : 'GK-0142';
@@ -1180,7 +1210,309 @@ export function AdminProvider({ children }) {
     }, detail ? 5000 : 4000);
   };
 
-  const loginSocio = (identificador) => {
+  const buildSessionFromApiUser = useCallback((user) => {
+    if (!user) return null;
+    return {
+      id: user.id,
+      role: user.role,
+      email: user.email,
+      socioId: user.socioId || null,
+      patientUuid: user.patientUuid || null,
+      matricula: user.matriculaNacional || '',
+      mfaEnabled: Boolean(user.mfaEnabled),
+      mfaVerified: Boolean(user.mfaVerified),
+      mfaSetupRequired: Boolean(user.mfaSetupRequired),
+      nombre:
+        user.role === 'ADMIN'
+          ? 'Dirección & Administración ONG'
+          : user.role === 'DIRECTOR_MEDICO'
+            ? 'Dirección Médica'
+            : user.role === 'MEDICO'
+              ? 'Médico Prescriptor'
+              : user.email,
+      nombreCorto: user.email.split('@')[0],
+    };
+  }, []);
+
+  const hydrateForUser = useCallback(async (user) => {
+    if (!IS_API_ENABLED || !user) return;
+    try {
+      if (user.role === 'ADMIN') {
+        const [
+          sociosRes,
+          lotesRes,
+          pedidosRes,
+          solAltaRes,
+          planCambiosRes,
+          finanzasRes,
+          planesRes,
+          auditRes,
+          contratosRes,
+        ] = await Promise.allSettled([
+          adminApi.listSocios(),
+          adminApi.listLotes(),
+          adminApi.listPedidos(),
+          adminApi.listSolicitudesAlta(),
+          adminApi.listCambiosPlan(),
+          adminApi.listFinanzas(),
+          adminApi.listPlanes(),
+          adminApi.listAuditoria(100),
+          adminApi.listContratos(),
+        ]);
+
+        const mappedSocios =
+          sociosRes.status === 'fulfilled' && Array.isArray(sociosRes.value?.socios)
+            ? sociosRes.value.socios.map(mapAdminSocioFromApi)
+            : null;
+        if (mappedSocios) {
+          setSocios(mappedSocios);
+        }
+        const mappedPlans =
+          planesRes.status === 'fulfilled' && Array.isArray(planesRes.value?.planes)
+            ? planesRes.value.planes.map(mapPlanFromApi)
+            : null;
+        if (mappedPlans) {
+          setMembershipPlans(mappedPlans);
+        }
+        const plansById = new Map((mappedPlans || []).map((p) => [p.id, p]));
+        const sociosById = new Map((mappedSocios || []).map((s) => [s.id, s]));
+
+        if (lotesRes.status === 'fulfilled' && Array.isArray(lotesRes.value?.lotes)) {
+          setLotes(lotesRes.value.lotes.map(mapLoteFromApi));
+        }
+        if (pedidosRes.status === 'fulfilled' && Array.isArray(pedidosRes.value?.pedidos)) {
+          setPedidos(pedidosRes.value.pedidos.map(mapPedidoFromApi));
+        }
+        if (
+          solAltaRes.status === 'fulfilled' &&
+          Array.isArray(solAltaRes.value?.solicitudes)
+        ) {
+          setSolicitudesAlta(
+            solAltaRes.value.solicitudes.map(mapSolicitudAltaFromApi),
+          );
+        }
+        if (
+          planCambiosRes.status === 'fulfilled' &&
+          Array.isArray(planCambiosRes.value?.solicitudes)
+        ) {
+          setSolicitudesCambioPlan(
+            planCambiosRes.value.solicitudes
+              .filter((sol) => sol.estado === 'PENDIENTE')
+              .map((sol) =>
+                mapSolicitudCambioPlanFromApi(sol, { plansById, sociosById }),
+              ),
+          );
+        }
+        const rawMovements =
+          finanzasRes.status === 'fulfilled'
+            ? finanzasRes.value?.movements ?? finanzasRes.value?.movimientos
+            : null;
+        if (Array.isArray(rawMovements)) {
+          setFinanzasMovimientos(rawMovements.map(mapFinanzasMovementFromApi));
+        }
+        if (planesRes.status === 'fulfilled') {
+          if (planesRes.value?.tarifasGlobales?.precioGramoExcedenteArs) {
+            setExtraGramPrice(planesRes.value.tarifasGlobales.precioGramoExcedenteArs);
+          }
+          if (planesRes.value?.tarifasGlobales?.precioPackBienestarArs) {
+            setWellnessPack((prev) => ({
+              ...prev,
+              precio: planesRes.value.tarifasGlobales.precioPackBienestarArs,
+            }));
+          }
+        }
+        if (auditRes.status === 'fulfilled' && Array.isArray(auditRes.value?.logs)) {
+          setAuditLogs(auditRes.value.logs.map(mapAuditLogFromApi));
+          setAuditLogsTotal(
+            typeof auditRes.value?.total === 'number'
+              ? auditRes.value.total
+              : auditRes.value.logs.length,
+          );
+        }
+        if (
+          contratosRes.status === 'fulfilled' &&
+          Array.isArray(contratosRes.value?.contratos)
+        ) {
+          setContratosDelegaciones(
+            contratosRes.value.contratos.map(mapContratoFromApi),
+          );
+        }
+      } else if (user.role === 'SOCIO') {
+        const [resumenRes, lotesRes, pedidosRes, credRes, contratosRes, hceRes] =
+          await Promise.allSettled([
+            socioApi.getResumen(),
+            socioApi.listLotes(),
+            socioApi.listPedidos(),
+            socioApi.getCredencial(),
+            socioApi.listContratos(),
+            socioApi.getHceResumen(),
+          ]);
+
+        const apiPedidos =
+          pedidosRes.status === 'fulfilled' && Array.isArray(pedidosRes.value?.pedidos)
+            ? pedidosRes.value.pedidos
+            : [];
+        const credencial =
+          credRes.status === 'fulfilled' ? credRes.value?.credencial : null;
+
+        if (resumenRes.status === 'fulfilled' && resumenRes.value?.socio) {
+          const mappedSocio = mapSocioResumenToSocio(
+            resumenRes.value,
+            apiPedidos,
+            credencial,
+          );
+          setSocios([mappedSocio]);
+          setSocioActivoId(mappedSocio.id);
+          if (resumenRes.value?.tarifasVigentes?.precioGramoExcedenteArs) {
+            setExtraGramPrice(resumenRes.value.tarifasVigentes.precioGramoExcedenteArs);
+          }
+          if (resumenRes.value?.tarifasVigentes?.precioPackBienestarArs) {
+            setWellnessPack((prev) => ({
+              ...prev,
+              precio: resumenRes.value.tarifasVigentes.precioPackBienestarArs,
+            }));
+          }
+          if (hceRes.status === 'fulfilled' && hceRes.value) {
+            setHcePorSocio((prev) => ({
+              ...prev,
+              [mappedSocio.id]: mapHceFromApi(hceRes.value),
+            }));
+          }
+        }
+        if (lotesRes.status === 'fulfilled' && Array.isArray(lotesRes.value?.lotes)) {
+          setLotes(lotesRes.value.lotes.map(mapLoteFromApi));
+        }
+        setPedidos(apiPedidos.map(mapPedidoFromApi));
+        if (
+          contratosRes.status === 'fulfilled' &&
+          Array.isArray(contratosRes.value?.contratos)
+        ) {
+          setContratosDelegaciones(
+            contratosRes.value.contratos.map(mapContratoFromApi),
+          );
+        }
+      } else if (user.role === 'DIRECTOR_MEDICO' || user.role === 'MEDICO') {
+        if (!user.mfaVerified) return;
+        const calls = [medicoApi.listPacientes(), medicoApi.listTurnos()];
+        if (user.role === 'DIRECTOR_MEDICO') {
+          calls.push(medicoApi.getReporteMinSalud());
+        }
+        const [pacRes, turnosRes, repRes] = await Promise.allSettled(calls);
+        if (pacRes.status === 'fulfilled' && Array.isArray(pacRes.value?.pacientes)) {
+          setSocios(pacRes.value.pacientes.map(mapMedicoPacienteFromApi));
+        }
+        if (turnosRes.status === 'fulfilled' && Array.isArray(turnosRes.value?.turnos)) {
+          setTurnosMedicos(
+            turnosRes.value.turnos.map((t) => ({
+              id: t.id,
+              socioId: t.socioId,
+              socioNombre: t.socio?.nombre || t.socioId,
+              fecha: new Date(t.fechaHora).toISOString().slice(0, 10),
+              hora: new Date(t.fechaHora).toTimeString().slice(0, 5),
+              modalidad: t.modalidad,
+              estado: t.estado,
+              motivo: t.motivoOperativo || 'Seguimiento clínico',
+            })),
+          );
+        }
+        if (repRes?.status === 'fulfilled') {
+          setReporteMinSaludApi(repRes.value);
+        }
+      }
+    } catch {
+      // Mantiene estado previo si hay error parcial de red
+    }
+  }, []);
+
+  const refreshSessionFromApi = useCallback(async () => {
+    if (!IS_API_ENABLED) return null;
+    try {
+      const res = await authApi.me();
+      const user = res?.user || null;
+      const session = buildSessionFromApiUser(user);
+      setAuthSession(session);
+      if (user) {
+        await hydrateForUser(user);
+      }
+      return user;
+    } catch {
+      setAuthSession(null);
+      return null;
+    }
+  }, [buildSessionFromApiUser, hydrateForUser]);
+
+  const lastSyncRef = useRef(0);
+
+  const refreshLiveData = useCallback(
+    async ({ force = false } = {}) => {
+      if (!IS_API_ENABLED || !authSession) return;
+      const now = Date.now();
+      if (!force && now - lastSyncRef.current < 2000) return;
+      lastSyncRef.current = now;
+      await hydrateForUser(authSession);
+    },
+    [authSession, hydrateForUser],
+  );
+
+  // Sincronización automática al volver a enfocar la pestaña (Admin <-> Socio casi en vivo)
+  useEffect(() => {
+    if (!IS_API_ENABLED || !authSession || typeof window === 'undefined') return undefined;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        refreshLiveData();
+      }
+    };
+    const onFocus = () => {
+      refreshLiveData();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [authSession, refreshLiveData]);
+
+  useEffect(() => {
+    if (!IS_API_ENABLED) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await authApi.me();
+        if (!active) return;
+        const user = res?.user || null;
+        setAuthSession(buildSessionFromApiUser(user));
+        if (user) {
+          await hydrateForUser(user);
+        }
+      } catch {
+        if (active) setAuthSession(null);
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [buildSessionFromApiUser, hydrateForUser]);
+
+  const loginSocio = async (identificador, password) => {
+    if (IS_API_ENABLED) {
+      const res = await authApi.login({
+        email: (identificador || '').trim(),
+        password: (password || '').trim(),
+      });
+      const user = res?.user;
+      if (!user || user.role !== 'SOCIO') {
+        await authApi.logout().catch(() => {});
+        throw new Error('Esta cuenta no corresponde a un Socio del portal.');
+      }
+      setAuthSession(buildSessionFromApiUser(user));
+      await hydrateForUser(user);
+      notify(`Sesión iniciada: ${user.email}`);
+      return user;
+    }
+
     const query = (identificador || '').trim().toLowerCase();
     const matched =
       socios.find(
@@ -1201,7 +1533,23 @@ export function AdminProvider({ children }) {
     return matched;
   };
 
-  const loginAdmin = (email = 'admin@gekkoclub.org') => {
+  const loginAdmin = async (email = 'admin@gekkoclub.org', password) => {
+    if (IS_API_ENABLED) {
+      const res = await authApi.login({
+        email: (email || '').trim(),
+        password: (password || '').trim(),
+      });
+      const user = res?.user;
+      if (!user || user.role !== 'ADMIN') {
+        await authApi.logout().catch(() => {});
+        throw new Error('Esta cuenta no tiene permisos de Backoffice Admin.');
+      }
+      setAuthSession(buildSessionFromApiUser(user));
+      await hydrateForUser(user);
+      notify('Acceso administrativo habilitado');
+      return user;
+    }
+
     const cleanEmail = (email || '').trim() || 'admin@gekkoclub.org';
     persistAuth({
       role: 'ADMIN',
@@ -1209,9 +1557,37 @@ export function AdminProvider({ children }) {
       email: cleanEmail,
     });
     notify('Acceso administrativo habilitado');
+    return true;
   };
 
-  const loginMedico = (identificador = 'directora@gekkoclub.org') => {
+  const loginMedico = async (
+    identificador = 'directora@gekkoclub.org',
+    password,
+    totpCode,
+  ) => {
+    if (IS_API_ENABLED) {
+      const res = await authApi.login({
+        email: (identificador || '').trim(),
+        password: (password || '').trim(),
+        ...(totpCode ? { totpCode: totpCode.trim() } : {}),
+      });
+      const user = res?.user;
+      if (!user || (user.role !== 'DIRECTOR_MEDICO' && user.role !== 'MEDICO')) {
+        await authApi.logout().catch(() => {});
+        throw new Error('Esta cuenta no corresponde a un profesional médico.');
+      }
+      setAuthSession(buildSessionFromApiUser(user));
+      if (!user.mfaSetupRequired) {
+        await hydrateForUser(user);
+        notify(
+          user.role === 'DIRECTOR_MEDICO'
+            ? `Sesión Directora Médica: ${user.email}`
+            : `Sesión Médico Prescriptor: ${user.email}`,
+        );
+      }
+      return user;
+    }
+
     const query = (identificador || '').trim().toLowerCase();
     const matched =
       medicosDirectory.find(
@@ -1238,16 +1614,38 @@ export function AdminProvider({ children }) {
     return matched;
   };
 
-  const logout = () => {
+  const logout = async () => {
+    if (IS_API_ENABLED) {
+      await authApi.logout().catch(() => {});
+      setAuthSession(null);
+      setCarrito([]);
+      notify('Sesión cerrada');
+      return;
+    }
     persistAuth(null);
     notify('Sesión cerrada');
   };
 
   // Aprobar solicitud pendiente -> crea nuevo socio
-  const aprobarSolicitud = (solId, planNombre = 'Plan Equilibrio (30 g)') => {
+  const aprobarSolicitud = async (solId, planNombre = 'Plan Equilibrio (30 g)') => {
     const sol = solicitudesAlta.find((s) => s.id === solId);
     if (!sol) return;
-    const planObj = getPlanByName(planNombre);
+    const planObj =
+      membershipPlans.find((p) => p.nombre === planNombre) ||
+      getPlanByName(planNombre);
+
+    if (IS_API_ENABLED) {
+      try {
+        const res = await adminApi.aprobarSolicitudAlta(solId, {
+          planId: planObj.id,
+        });
+        await hydrateForUser(authSession);
+        notify(`✔ Socio ${sol.nombre} aprobado (#${res?.socio?.id || solId})`);
+      } catch (err) {
+        notify(err?.message || 'No se pudo aprobar la solicitud', 'error');
+      }
+      return;
+    }
     const newId = `GK-${143 + socios.length}`;
     const newSocio = {
       id: newId,
@@ -1312,10 +1710,38 @@ export function AdminProvider({ children }) {
     notify(`✔ Socio ${sol.nombre} aprobado y asignado con legajo #${newId}`);
   };
 
-  const agregarSocioManual = (payload) => {
-    const newId = `GK-${145 + socios.length}`;
-    const planObj = getPlanByName(payload.planNombre);
+  const agregarSocioManual = async (payload) => {
+    const planObj =
+      membershipPlans.find((p) => p.nombre === payload.planNombre) ||
+      getPlanByName(payload.planNombre);
     const sinCuentaWeb = payload.accesoWeb === 'SIN_CUENTA_WEB';
+
+    if (IS_API_ENABLED) {
+      try {
+        const res = await adminApi.createSocio({
+          nombre: (payload.nombre || '').trim(),
+          dni: (payload.dni || '').trim(),
+          cuil: (payload.cuil || '').trim() || undefined,
+          estadoCivil: (payload.estadoCivil || '').trim() || undefined,
+          profesion: (payload.profesion || '').trim() || undefined,
+          accesoWeb: sinCuentaWeb ? 'SIN_CUENTA_WEB' : 'CON_CUENTA_WEB',
+          contactoAsistido: (payload.contactoAsistido || '').trim() || undefined,
+          email: sinCuentaWeb ? undefined : (payload.email || '').trim() || undefined,
+          telefono: (payload.telefono || '+54 9 11 0000-0000').trim(),
+          barrio: (payload.barrio || 'Palermo, CABA').trim(),
+          domicilio: (payload.domicilio || 'Declarado en REPROCANN').trim(),
+          planId: planObj.id,
+        });
+        await hydrateForUser(authSession);
+        notify(
+          `✔ Alta ${sinCuentaWeb ? 'asistida (sin cuenta web)' : 'manual'} guardada: ${payload.nombre} (#${res?.socio?.id || 'OK'})`,
+        );
+      } catch (err) {
+        notify(err?.message || 'Error al crear socio', 'error');
+      }
+      return;
+    }
+    const newId = `GK-${145 + socios.length}`;
     setSocios((prev) => [
       {
         id: newId,
@@ -1380,7 +1806,7 @@ export function AdminProvider({ children }) {
     );
   };
 
-  const registrarDispensacionAsistida = (
+  const registrarDispensacionAsistida = async (
     socioId,
     { loteCodigo, cantidad, modalidad = 'Retiro Presencial en Sede (Asistido)', observacion = '' }
   ) => {
@@ -1388,8 +1814,27 @@ export function AdminProvider({ children }) {
     const lote = lotes.find((l) => l.codigo === loteCodigo);
     const qty = Math.max(1, Math.floor(Number(cantidad) || 0));
     if (!socio || !lote) {
-      notify('No se encontró el socio o el lote seleccionado.', { type: 'error' });
+      notify('No se encontró el socio o el lote seleccionado.', 'error');
       return false;
+    }
+
+    if (IS_API_ENABLED) {
+      try {
+        const res = await adminApi.createPedidoAsistido({
+          socioId,
+          modalidad: modalidad.includes('Sede') ? 'SEDE' : 'DOMICILIO',
+          franja: modalidad.includes('Sede') ? 'Presencial en Sede' : 'A coordinar',
+          indicaciones: (observacion || '').trim() || undefined,
+          declaracionLey27350: true,
+          items: [{ loteCodigo, cantidad: qty }],
+        });
+        await hydrateForUser(authSession);
+        notify(`✔ Dispensación asistida registrada (${res?.pedido?.remito || 'OK'})`);
+        return true;
+      } catch (err) {
+        notify(err?.message || 'Error al registrar dispensación asistida', 'error');
+        return false;
+      }
     }
     if (socio.reprocannEstado !== 'APROBADO') {
       notify('Bloqueado por Ley 27.350: el socio no tiene REPROCANN APROBADO vigente.', {
@@ -1521,7 +1966,32 @@ export function AdminProvider({ children }) {
     return true;
   };
 
-  const toggleEstadoSocio = (socioId) => {
+  const toggleEstadoSocio = async (socioId, options = {}) => {
+    const { darDeBaja = false, motivo } = options;
+    if (IS_API_ENABLED) {
+      const target = socios.find((s) => s.id === socioId);
+      const nextEstado = darDeBaja
+        ? 'PAUSADO'
+        : target?.estado === 'ACTIVO'
+          ? 'PAUSADO'
+          : 'ACTIVO';
+      try {
+        await adminApi.toggleSocioEstado(socioId, {
+          estadoManual: nextEstado,
+          ...(darDeBaja ? { darDeBaja: true } : {}),
+          ...(motivo ? { motivo } : {}),
+        });
+        await hydrateForUser(authSession);
+        notify(
+          darDeBaja
+            ? `✔ Baja operativa de ${target?.nombre || socioId}: acceso revocado y enviado a Pendientes de Actas`
+            : `Estado de ${target?.nombre || socioId} actualizado a ${nextEstado}`,
+        );
+      } catch (err) {
+        notify(err?.message || 'No se pudo cambiar el estado del socio', 'error');
+      }
+      return;
+    }
     setSocios((prev) =>
       prev.map((s) => {
         if (s.id !== socioId) return s;
@@ -1551,7 +2021,24 @@ export function AdminProvider({ children }) {
     notify(`✔ Membresía actualizada a ${planObj.nombre}`);
   };
 
-  const registrarPagoSocio = (socioId) => {
+  const registrarPagoSocio = async (socioId) => {
+    if (IS_API_ENABLED) {
+      const socio = socios.find((s) => s.id === socioId);
+      const periodo = new Date().toISOString().slice(0, 7);
+      try {
+        await adminApi.registrarPagoCuota(socioId, {
+          periodo,
+          montoArs: socio?.cuotaMonto || 130000,
+          medioPago: 'Transferencia',
+          comprobanteRef: `REC-${Date.now().toString().slice(-5)}`,
+        });
+        await hydrateForUser(authSession);
+        notify('✔ Pago de cuota social registrado en PostgreSQL y Caja');
+      } catch (err) {
+        notify(err?.message || 'Error al registrar pago de cuota', 'error');
+      }
+      return;
+    }
     const socio = socios.find((s) => s.id === socioId);
     const comprobante = `#REC-${Math.floor(8900 + Math.random() * 900)}`;
     setSocios((prev) =>
@@ -1583,7 +2070,28 @@ export function AdminProvider({ children }) {
     notify('✔ Pago de cuota social registrado en el legajo y en Caja');
   };
 
-  const agregarNotaBitacora = (socioId, nota) => {
+  const agregarNotaBitacora = async (socioId, nota) => {
+    if (IS_API_ENABLED) {
+      const catRaw = String(nota.categoria || '').toUpperCase();
+      const categoriaApi = catRaw.includes('CUOTA') || catRaw.includes('ADMIN')
+        ? 'ADMIN_CUOTA'
+        : catRaw.includes('LEGAL')
+          ? 'LEGAL_ONG'
+          : 'SEGUIMIENTO_OPERATIVO';
+      try {
+        await adminApi.addBitacoraNota(socioId, {
+          categoria: categoriaApi,
+          firmante: (nota.firmante || authSession?.nombre || 'Admin Sede').trim(),
+          loteRef: (nota.lote || '').trim() || undefined,
+          resumen: (nota.resumen || '').trim(),
+          detalle: (nota.detalle || '').trim(),
+        });
+        notify('✔ Nueva nota incorporada a la bitácora del legajo');
+      } catch (err) {
+        notify(err?.message || 'Error al guardar nota en bitácora', 'error');
+      }
+      return;
+    }
     setSocios((prev) =>
       prev.map((s) => {
         if (s.id !== socioId) return s;
@@ -1609,18 +2117,64 @@ export function AdminProvider({ children }) {
     notify('✔ Nueva nota incorporada con firma digital al legajo');
   };
 
-  const agregarLote = (nuevoLote) => {
+  const agregarLote = async (nuevoLote) => {
+    if (IS_API_ENABLED) {
+      const tipoLower = String(nuevoLote.tipo || '').toLowerCase();
+      const ratioPerfil = tipoLower.includes('cbd')
+        ? 'ALTO_CBD'
+        : tipoLower.includes('1:1') || tipoLower.includes('balance')
+          ? 'BALANCEADO_1_1'
+          : 'ALTO_THC';
+      try {
+        await adminApi.createLote({
+          codigo: (nuevoLote.codigo || '').trim(),
+          genetica: (nuevoLote.genetica || '').trim(),
+          tipo: (nuevoLote.tipo || 'Híbrida').trim(),
+          ratioPerfil,
+          sala: (nuevoLote.sala || nuevoLote.ubicacion || 'Sala 1 - Canning').trim(),
+          fechaCurado:
+            nuevoLote.fechaCurado || new Date().toISOString().slice(0, 10),
+          responsable: (nuevoLote.responsable || 'Responsable Cultivo').trim(),
+          pesoInicial: Math.max(1, Number(nuevoLote.pesoInicialGr || nuevoLote.stockActualGr || 100)),
+          unidad: nuevoLote.unidad === 'frascos' ? 'FRASCOS' : 'GRAMOS',
+          thc: (nuevoLote.thc || '0%').trim(),
+          cbd: (nuevoLote.cbd || '0%').trim(),
+          cbg: (nuevoLote.cbg || '0%').trim(),
+          terpenos: (nuevoLote.terpenos || '0%').trim(),
+          terpenosTop: Array.isArray(nuevoLote.terpenosTop)
+            ? nuevoLote.terpenosTop
+            : [],
+          ensayo: (nuevoLote.ensayo || `#AR-${Date.now().toString().slice(-4)}`).trim(),
+          visiblePortal: nuevoLote.visiblePortal !== false,
+        });
+        await hydrateForUser(authSession);
+        notify(`✔ Lote ${nuevoLote.codigo} (${nuevoLote.genetica}) guardado en PostgreSQL`);
+      } catch (err) {
+        notify(err?.message || 'Error al crear lote', 'error');
+      }
+      return;
+    }
     setLotes((prev) => [nuevoLote, ...prev]);
     notify(`✔ Lote ${nuevoLote.codigo} (${nuevoLote.genetica}) ingresado al stock del club`);
   };
 
-  const toggleVisibilidadLote = (codigo) => {
+  const toggleVisibilidadLote = async (codigo) => {
     const target = lotes.find((l) => l.codigo === codigo);
     if (!target) return;
     const estabaVisible = target.visiblePortal;
-    setLotes((prev) =>
-      prev.map((l) => (l.codigo === codigo ? { ...l, visiblePortal: !l.visiblePortal } : l))
-    );
+    if (IS_API_ENABLED) {
+      try {
+        await adminApi.toggleLoteVisibilidad(codigo, !estabaVisible);
+        await hydrateForUser(authSession);
+      } catch (err) {
+        notify(err?.message || 'Error al cambiar visibilidad del lote', 'error');
+        return;
+      }
+    } else {
+      setLotes((prev) =>
+        prev.map((l) => (l.codigo === codigo ? { ...l, visiblePortal: !l.visiblePortal } : l))
+      );
+    }
     notify(
       estabaVisible
         ? `Lote ${target.codigo} (${target.genetica}) pausado en el portal`
@@ -1632,7 +2186,29 @@ export function AdminProvider({ children }) {
     );
   };
 
-  const actualizarEstadoPedido = (remito, nuevoEstado) => {
+  const actualizarEstadoPedido = async (remito, nuevoEstado) => {
+    if (IS_API_ENABLED) {
+      try {
+        const estadoApi = mapPedidoEstadoToApi(nuevoEstado);
+        if (estadoApi === 'CANCELADO') {
+          await adminApi.cancelarPedido(remito, 'Cancelación operativa desde Backoffice');
+          await hydrateForUser(authSession);
+          notify(`Pedido ${remito} actualizado a "${nuevoEstado}"`);
+        } else {
+          const res = await adminApi.actualizarEstadoPedido(remito, estadoApi);
+          await hydrateForUser(authSession);
+          const exc = res?.excedenteLedgerMovement;
+          notify(
+            exc
+              ? `Pedido ${remito} entregado · Ingreso por excedente asentado en Caja (+$${Number(exc.montoArs).toLocaleString('es-AR')} ARS)`
+              : `Pedido ${remito} actualizado a "${nuevoEstado}"`,
+          );
+        }
+      } catch (err) {
+        notify(err?.message || 'No se pudo actualizar el pedido', 'error');
+      }
+      return;
+    }
     setPedidos((prev) => prev.map((p) => (p.remito === remito ? { ...p, estado: nuevoEstado } : p)));
     notify(`Pedido ${remito} actualizado a "${nuevoEstado}"`);
   };
@@ -1678,8 +2254,30 @@ export function AdminProvider({ children }) {
 
   const vaciarCarrito = () => setCarrito([]);
 
-  const confirmarPedidoSocio = ({ modalidad, franja, indicaciones }) => {
+  const confirmarPedidoSocio = async ({ modalidad, franja, indicaciones }) => {
     if (!socioActual || carrito.length === 0) return null;
+
+    if (IS_API_ENABLED) {
+      try {
+        const res = await socioApi.createPedido({
+          modalidad: modalidad === 'SEDE' ? 'SEDE' : 'DOMICILIO',
+          franja: franja || '14:00 a 18:00 hs',
+          indicaciones: indicaciones || undefined,
+          declaracionLey27350: true,
+          items: carrito.map((item) => ({
+            loteCodigo: item.codigo,
+            cantidad: Number(item.gramos),
+          })),
+        });
+        setCarrito([]);
+        await hydrateForUser(authSession);
+        notify(`✔ Pedido ${res.pedido.remito} confirmado con QR legal Ley 27.350`);
+        return mapPedidoFromApi(res.pedido);
+      } catch (err) {
+        notify(err?.message || 'No se pudo confirmar el pedido', 'error');
+        return null;
+      }
+    }
 
     if (socioActual.estado !== 'ACTIVO') {
       notify(
@@ -1848,7 +2446,20 @@ export function AdminProvider({ children }) {
     notify('✔ Certificado REPROCANN enviado. Queda en revisión hasta validación de Administración o tu Médico.');
   };
 
-  const solicitarBajaPrivacidad = (socioId, motivo = '') => {
+  const solicitarBajaPrivacidad = async (socioId, motivo = '') => {
+    if (IS_API_ENABLED) {
+      try {
+        await privacyApi.requestDelete(
+          motivo.trim() || 'Solicitud de baja Ley 25.326 desde Portal Socio',
+        );
+        notify(
+          '✔ Solicitud de baja procesada (Ley 25.326). HCE retenida en guarda legal 10 años (Ley 26.529).',
+        );
+      } catch (err) {
+        notify(err?.message || 'Error al registrar solicitud de baja', 'error');
+      }
+      return;
+    }
     appendAudit(
       'PRIVACY_DELETE_REQUEST',
       `#${socioId}`,
@@ -1907,7 +2518,7 @@ export function AdminProvider({ children }) {
     notify('✔ Datos de perfil actualizados correctamente');
   };
 
-  const actualizarPlanMembresia = (planId, updates) => {
+  const actualizarPlanMembresia = async (planId, updates) => {
     const prevPlan = membershipPlans.find((p) => p.id === planId);
     if (!prevPlan) return;
     const nextGramos = Math.max(1, Number(updates.gramos ?? prevPlan.gramos));
@@ -1917,6 +2528,25 @@ export function AdminProvider({ children }) {
     const nextGoteros = Math.max(0, Number(updates.goterosIncluidos ?? prevPlan.goterosIncluidos));
     const nextNombre = (updates.nombre || prevPlan.nombre).trim();
     const nextDesc = (updates.descripcion ?? prevPlan.descripcion).trim();
+
+    if (IS_API_ENABLED) {
+      try {
+        await adminApi.updatePlanPrecio(planId, {
+          nombre: nextNombre,
+          gramosTope: nextGramos,
+          precioMensual: nextPrecio,
+          precioGramo: nextPrecioGramo,
+          enviosIncluidos: nextEnvios,
+          goterosIncluidos: nextGoteros,
+          descripcion: nextDesc,
+        });
+        await hydrateForUser(authSession);
+        notify(`✔ ${nextNombre} actualizado en PostgreSQL`);
+      } catch (err) {
+        notify(err?.message || 'Error al actualizar el plan', 'error');
+      }
+      return;
+    }
 
     setMembershipPlans((prev) =>
       prev.map((p) =>
@@ -1958,12 +2588,26 @@ export function AdminProvider({ children }) {
     notify(`✔ ${nextNombre} actualizado en todo el sistema`);
   };
 
-  const ajustarStockLote = (loteCodigo, { nuevoStock, tipo = 'AJUSTE_MERMA', motivo = '' }) => {
+  const ajustarStockLote = async (loteCodigo, { nuevoStock, tipo = 'AJUSTE_MERMA', motivo = '' }) => {
     const target = lotes.find((l) => l.codigo === loteCodigo);
     if (!target) return;
     const nextVal = Math.max(0, Number(nuevoStock));
     const diff = nextVal - target.stockActualGr;
     const isCrit = target.unidad === 'g' ? nextVal < 100 : nextVal <= 5;
+
+    if (IS_API_ENABLED) {
+      try {
+        await adminApi.ajustarStockLote(loteCodigo, {
+          nuevoStock: nextVal,
+          motivo: motivo.trim() || `Ajuste ${tipo}`,
+        });
+        await hydrateForUser(authSession);
+        notify(`✔ Stock de ${target.genetica} (${loteCodigo}) actualizado a ${nextVal} ${target.unidad}`);
+      } catch (err) {
+        notify(err?.message || 'No se pudo registrar el ajuste de stock', 'error');
+      }
+      return;
+    }
 
     setLotes((prev) =>
       prev.map((l) =>
@@ -1980,7 +2624,24 @@ export function AdminProvider({ children }) {
     notify(`✔ Stock de ${target.genetica} (${loteCodigo}) actualizado a ${nextVal} ${target.unidad}`);
   };
 
-  const actualizarConfigPrecios = ({ extraGramPrice: nextExtra, wellnessPackPrecio }) => {
+  const actualizarConfigPrecios = async ({ extraGramPrice: nextExtra, wellnessPackPrecio }) => {
+    if (IS_API_ENABLED) {
+      try {
+        await adminApi.updateConfigPrecios({
+          ...(nextExtra !== undefined
+            ? { precioGramoExcedenteArs: Math.max(0, Number(nextExtra)) }
+            : {}),
+          ...(wellnessPackPrecio !== undefined
+            ? { precioPackBienestarArs: Math.max(0, Number(wellnessPackPrecio)) }
+            : {}),
+        });
+        await hydrateForUser(authSession);
+        notify('✔ Tarifario general actualizado en PostgreSQL');
+      } catch (err) {
+        notify(err?.message || 'No se pudo actualizar el tarifario', 'error');
+      }
+      return;
+    }
     if (nextExtra !== undefined) {
       const val = Math.max(0, Number(nextExtra));
       setExtraGramPrice(val);
@@ -1997,7 +2658,34 @@ export function AdminProvider({ children }) {
     notify('✔ Tarifario general actualizado');
   };
 
-  const solicitarAltaPortal = (payload) => {
+  const solicitarAltaPortal = async (payload) => {
+    if (IS_API_ENABLED) {
+      try {
+        const res = await publicApi.createSolicitudAlta({
+          nombre: payload.nombre,
+          email: payload.email,
+          telefono: payload.telefono || '11 0000-0000',
+          barrio: payload.barrio || 'CABA (a confirmar)',
+          domicilio: payload.domicilio || 'A confirmar en entrevista',
+          tieneReprocann: String(payload.reprocann || '')
+            .toLowerCase()
+            .includes('aprob'),
+          reprocannEstado: payload.reprocann || 'En trámite',
+          motivoConsulta:
+            payload.motivoConsulta || payload.consulta || undefined,
+          planSugeridoId: payload.planSugeridoId || 'equilibrio-30',
+          origen: payload.origen || '/asociarse',
+          consentimientoAceptado: true,
+        });
+        notify(
+          `Solicitud recibida (#${res.solicitud.id}). Nuestro equipo la revisará desde Admisión.`,
+        );
+        return res.solicitud;
+      } catch (err) {
+        notify(err?.message || 'No se pudo enviar la solicitud', 'error');
+        throw err;
+      }
+    }
     const newSol = {
       id: `SOL-${306 + solicitudesAlta.length}`,
       nombre: payload.nombre,
@@ -2017,10 +2705,30 @@ export function AdminProvider({ children }) {
     notify(`Solicitud recibida (#${newSol.id}). Nuestro equipo la revisará desde Admisión.`);
   };
 
-  const solicitarCambioPlanSocio = (socioId, planSolicitadoNombre, motivo = '') => {
+  const solicitarCambioPlanSocio = async (socioId, planSolicitadoNombre, motivo = '') => {
     const socio = socios.find((s) => s.id === socioId);
     if (!socio) return false;
     if (socio.planNombre === planSolicitadoNombre) return false;
+
+    const planNuevo =
+      membershipPlans.find((p) => p.nombre === planSolicitadoNombre) ||
+      getPlanByName(planSolicitadoNombre);
+
+    if (IS_API_ENABLED) {
+      try {
+        const res = await socioApi.solicitarCambioPlan({
+          planSolicitadoId: planNuevo.id,
+          motivo: motivo.trim() || 'Ajuste mensual de cobertura',
+        });
+        notify(
+          `Solicitud #${res.solicitud.id} enviada a Administración para cambio a ${planNuevo.nombre}`,
+        );
+        return true;
+      } catch (err) {
+        notify(err?.message || 'No se pudo enviar el cambio de plan', 'error');
+        return false;
+      }
+    }
 
     const yaTienePendiente = solicitudesCambioPlan.some((r) => r.socioId === socioId);
     if (yaTienePendiente) {
@@ -2028,7 +2736,6 @@ export function AdminProvider({ children }) {
       return false;
     }
 
-    const planNuevo = getPlanByName(planSolicitadoNombre);
     const nuevaSol = {
       id: `CP-${401 + solicitudesCambioPlan.length}`,
       socioId: socio.id,
@@ -2046,9 +2753,24 @@ export function AdminProvider({ children }) {
     return true;
   };
 
-  const resolverSolicitudCambioPlan = (solicitudId, aprobar) => {
+  const resolverSolicitudCambioPlan = async (solicitudId, aprobar) => {
     const sol = solicitudesCambioPlan.find((r) => r.id === solicitudId);
     if (!sol) return;
+    if (IS_API_ENABLED) {
+      try {
+        if (aprobar) {
+          await adminApi.aprobarCambioPlan(solicitudId);
+          notify(`✔ Cambio de plan #${solicitudId} aprobado`);
+        } else {
+          await adminApi.rechazarCambioPlan(solicitudId);
+          notify(`Solicitud de cambio de plan #${solicitudId} rechazada`);
+        }
+        await hydrateForUser(authSession);
+      } catch (err) {
+        notify(err?.message || 'Error al resolver cambio de plan', 'error');
+      }
+      return;
+    }
     if (aprobar) {
       cambiarPlanSocio(sol.socioId, sol.planSolicitado);
       agregarNotaBitacora(sol.socioId, {
@@ -2090,16 +2812,49 @@ export function AdminProvider({ children }) {
     [contratosDelegaciones]
   );
 
-  const actualizarEstadoSolicitud = (solId, nuevoEstado) => {
+  const actualizarEstadoSolicitud = async (solId, nuevoEstado) => {
+    if (IS_API_ENABLED && nuevoEstado === 'RECHAZADA') {
+      try {
+        await adminApi.rechazarSolicitudAlta(solId, {
+          motivo: 'Rechazada desde bandeja de admisión',
+        });
+        await hydrateForUser(authSession);
+        notify(`Solicitud ${solId} marcada como RECHAZADA`);
+      } catch (err) {
+        notify(err?.message || 'No se pudo actualizar la solicitud', 'error');
+      }
+      return;
+    }
     setSolicitudesAlta((prev) =>
       prev.map((s) => (s.id === solId ? { ...s, estado: nuevoEstado } : s))
     );
     notify(`Solicitud ${solId} marcada como ${nuevoEstado.replace('_', ' ')}`);
   };
 
-  const generarDocumentoLegal = ({ socioId, tipo }) => {
+  const generarDocumentoLegal = async ({
+    socioId,
+    tipo,
+    varianteRes1780 = 'ONG_INSCRIPTA',
+  }) => {
     const socio = socios.find((s) => s.id === socioId);
     if (!socio) return null;
+    if (IS_API_ENABLED) {
+      try {
+        const res = await adminApi.generarContrato({
+          socioId,
+          tipo,
+          ...(tipo === 'DELEGACION_CULTIVO' ? { varianteRes1780 } : {}),
+        });
+        await hydrateForUser(authSession);
+        notify(
+          `✔ Documento legal generado (#${res?.contrato?.numeroCorrelativo || 'OK'}) para ${socio.nombre}`,
+        );
+        return res?.contrato || null;
+      } catch (err) {
+        notify(err?.message || 'Error al generar documento legal', 'error');
+        return null;
+      }
+    }
     const prefix = tipo === 'CONTRATO_ASOCIATIVO' ? 'CTR' : 'DEL';
     const existingOfType = contratosDelegaciones.filter((d) => d.tipo === tipo).length;
     const correlativo = `#${prefix}-${String(45 + existingOfType).padStart(4, '0')}`;
@@ -2134,7 +2889,65 @@ export function AdminProvider({ children }) {
     notify(`${target.numeroCorrelativo} enviado a ${target.socioNombre}`);
   };
 
-  const subirFirmaDocumento = ({ docId, socioId, tipo = 'CONTRATO_ASOCIATIVO', archivoNombre, origenFirma = 'PRESENCIAL_CLUB' }) => {
+  const subirFirmaDocumento = async ({
+    docId,
+    socioId,
+    tipo = 'CONTRATO_ASOCIATIVO',
+    archivoNombre,
+    archivoFile = null,
+    origenFirma = 'PRESENCIAL_CLUB',
+  }) => {
+    if (IS_API_ENABLED) {
+      try {
+        let targetDocId = docId;
+        if (!targetDocId && authSession?.role !== 'SOCIO') {
+          if (!socioId) {
+            notify('Seleccioná un socio antes de registrar la firma presencial', 'warning');
+            return;
+          }
+          const genRes = await adminApi.generarContrato({ socioId, tipo });
+          targetDocId = genRes?.contrato?.id;
+        }
+        if (!targetDocId) {
+          notify('No se encontró el contrato a vincular', 'error');
+          return;
+        }
+
+        let uploadedDocId;
+        if (archivoFile instanceof File) {
+          const uploadRes = await documentsApi.upload(archivoFile, {
+            tipo:
+              tipo === 'DELEGACION_CULTIVO'
+                ? 'DELEGACION_FIRMADA'
+                : 'CONTRATO_FIRMADO',
+            socioId: socioId || authSession?.socioId || undefined,
+          });
+          uploadedDocId = uploadRes?.document?.id;
+        }
+
+        if (authSession?.role === 'SOCIO') {
+          if (!uploadedDocId) {
+            notify('Seleccioná un archivo PDF o imagen firmado para subir', 'warning');
+            return;
+          }
+          await socioApi.firmarContrato(targetDocId, {
+            documentId: uploadedDocId,
+          });
+          await hydrateForUser(authSession);
+          notify('✔ Contrato firmado, verificado en S3 y registrado en tu legajo');
+        } else {
+          await adminApi.validarContrato(targetDocId, {
+            ...(uploadedDocId ? { documentId: uploadedDocId } : {}),
+            origenFirma,
+          });
+          await hydrateForUser(authSession);
+          notify('✔ Firma presencial archivada en S3 y semáforo documental recalculado');
+        }
+      } catch (err) {
+        notify(err?.message || 'Error al registrar firma del contrato', 'error');
+      }
+      return;
+    }
     const cleanFile = (archivoNombre || '').trim() || `Firma_${origenFirma === 'PRESENCIAL_CLUB' ? 'Club' : 'Portal'}_${Date.now()}.pdf`;
     if (docId) {
       const target = contratosDelegaciones.find((d) => d.id === docId);
@@ -2184,9 +2997,19 @@ export function AdminProvider({ children }) {
     notify(`✔ ${correlativo} cargado como firmado en el Club y vinculado a ${socio.nombre}`);
   };
 
-  const archivarDocumento = (docId) => {
+  const archivarDocumento = async (docId) => {
     const target = contratosDelegaciones.find((d) => d.id === docId);
     if (!target) return;
+    if (IS_API_ENABLED) {
+      try {
+        await adminApi.validarContrato(docId);
+        await hydrateForUser(authSession);
+        notify(`✔ ${target.numeroCorrelativo} validado y archivado en legajo legal`);
+      } catch (err) {
+        notify(err?.message || 'Error al archivar contrato', 'error');
+      }
+      return;
+    }
     setContratosDelegaciones((prev) =>
       prev.map((d) => (d.id === docId ? { ...d, estado: 'ARCHIVADO', updatedAt: 'Hoy' } : d))
     );
@@ -2194,9 +3017,19 @@ export function AdminProvider({ children }) {
     notify(`✔ ${target.numeroCorrelativo} archivado en legajo legal`);
   };
 
-  const registrarRenovacionReprocann = (socioId, { codigo, numeroExpediente, fechaEmision, venceEl, estado = 'EN_PROCESO', notas = '' }) => {
+  const registrarRenovacionReprocann = async (socioId, { codigo, numeroExpediente, fechaEmision, venceEl, estado = 'EN_PROCESO', notas = '' }) => {
     const socio = socios.find((s) => s.id === socioId);
     if (!socio) return;
+    if (IS_API_ENABLED && socio.reprocannId && (estado === 'APROBADO' || estado === 'VENCIDO')) {
+      try {
+        await adminApi.validarReprocann(socio.reprocannId, { estado });
+        await hydrateForUser(authSession);
+        notify(`✔ Certificado REPROCANN de ${socio.nombre} actualizado a ${estado}`);
+      } catch (err) {
+        notify(err?.message || 'Error al validar certificado REPROCANN', 'error');
+      }
+      return;
+    }
     const dias = estado === 'APROBADO' ? 365 : estado === 'VENCIDO' ? 0 : Math.max(15, socio.reprocannDiasRestantes);
     setSocios((prev) =>
       prev.map((s) =>
@@ -2227,9 +3060,20 @@ export function AdminProvider({ children }) {
     notify(`✔ Trámite REPROCANN actualizado para ${socio.nombre}`);
   };
 
-  const enviarAlertaReprocann = (socioId, ventanaDias) => {
+  const enviarAlertaReprocann = async (socioId, ventanaDias) => {
     const socio = socios.find((s) => s.id === socioId);
     if (!socio) return;
+    if (IS_API_ENABLED) {
+      try {
+        const res = await adminApi.runReprocannAlerts();
+        notify(
+          `✔ Barrido de alertas REPROCANN ejecutado (${res?.alertasEmitidas ?? 0} avisos emitidos a Mailpit/SMTP)`,
+        );
+      } catch (err) {
+        notify(err?.message || 'Error al ejecutar alertas REPROCANN', 'error');
+      }
+      return;
+    }
     appendAudit(`REPROCANN_ALERTA_${ventanaDias}D`, socioId, `Aviso automático (<= ${ventanaDias} días) enviado a ${socio.nombre} y ${socio.medico}.`);
     notify(`Aviso <= ${ventanaDias} días enviado a ${socio.nombre} y a su médico`);
   };
@@ -2258,16 +3102,31 @@ export function AdminProvider({ children }) {
     setAuditReportTemplate((prev) => ({ ...prev, ...patch }));
   };
 
+  const escapeCsvCell = (raw) => {
+    const str = raw == null ? '' : String(raw);
+    const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${neutralized.replace(/"/g, '""')}"`;
+  };
+
   const exportarReporteAuditoria = () => {
     appendAudit('AUDITORIA_EXPORTADA', 'TEMPLATE-V1', 'Exportó reporte configurable de auditoría ONG (Palomino y Asociados).');
     const lines = [
-      'SocioID,Nombre,Semaforo,REPROCANN_Estado,REPROCANN_Expediente,Vencimiento,ContratosFirmados',
+      'SocioID,Nombre,TipoSocio,Semaforo,REPROCANN_Estado,REPROCANN_Expediente,Vencimiento,ContratosFirmados',
       ...socios.map((s) => {
         const sem = calcularSemaforoDesdeDocs(s.id, contratosDelegaciones);
         const docsCount = contratosDelegaciones.filter(
           (d) => d.socioId === s.id && (d.estado === 'FIRMADO' || d.estado === 'ARCHIVADO')
         ).length;
-        return `"${s.id}","${s.nombre}","${sem}","${s.reprocannEstado}","${s.reprocannExpediente}","${s.reprocannVence}",${docsCount}`;
+        return [
+          escapeCsvCell(s.id),
+          escapeCsvCell(s.nombre),
+          escapeCsvCell(s.tipoSocio || 'Sin categoría'),
+          escapeCsvCell(sem),
+          escapeCsvCell(s.reprocannEstado),
+          escapeCsvCell(s.reprocannExpediente),
+          escapeCsvCell(s.reprocannVence),
+          Number(docsCount) || 0,
+        ].join(',');
       }),
     ];
     try {
@@ -2283,14 +3142,138 @@ export function AdminProvider({ children }) {
     } catch {
       // Fallback en entornos sin descarga Blob
     }
-    notify('✔ Reporte de Auditoría generado (Template configurable)');
+    notify('✔ Reporte de Auditoría generado (Gekko_Reporte_Auditoria_ONG.csv)');
   };
 
-  const registrarMovimientoFinanciero = (payload) => {
+  const exportarReporteConsolidadoReprocann = () => {
+    const tpl = auditReportTemplate;
+    if (
+      !tpl.incluirPadronSemaforo &&
+      !tpl.incluirReprocannExpedientes &&
+      !tpl.incluirContratosArchivados &&
+      !tpl.incluirHistorialRenovaciones
+    ) {
+      notify('Seleccioná al menos 1 bloque para generar el reporte consolidado', 'warning');
+      return;
+    }
+
+    const headers = [];
+    if (tpl.incluirPadronSemaforo) {
+      headers.push('SocioID', 'Nombre', 'TipoSocio', 'EstadoSocio', 'SemaforoLegal');
+    } else {
+      headers.push('SocioID', 'Nombre');
+    }
+    if (tpl.incluirReprocannExpedientes) {
+      headers.push('REPROCANN_Estado', 'REPROCANN_Codigo', 'REPROCANN_Expediente', 'FechaEmision', 'Vencimiento', 'DiasRestantes');
+    }
+    if (tpl.incluirContratosArchivados) {
+      headers.push('ContratosFirmadosArchivados', 'ContratosCorrelativos');
+    }
+    if (tpl.incluirHistorialRenovaciones) {
+      headers.push('HistorialRenovaciones');
+    }
+
+    const rows = socios.map((s) => {
+      const cols = [];
+      if (tpl.incluirPadronSemaforo) {
+        const sem = calcularSemaforoDesdeDocs(s.id, contratosDelegaciones);
+        cols.push(
+          escapeCsvCell(s.id),
+          escapeCsvCell(s.nombre),
+          escapeCsvCell(s.tipoSocio || 'Sin categoría'),
+          escapeCsvCell(s.estado || 'ACTIVO'),
+          escapeCsvCell(sem),
+        );
+      } else {
+        cols.push(escapeCsvCell(s.id), escapeCsvCell(s.nombre));
+      }
+
+      if (tpl.incluirReprocannExpedientes) {
+        cols.push(
+          escapeCsvCell(s.reprocannEstado || 'SIN_CARGAR'),
+          escapeCsvCell(s.reprocannCodigo || ''),
+          escapeCsvCell(s.reprocannExpediente || ''),
+          escapeCsvCell(s.reprocannFechaEmision || ''),
+          escapeCsvCell(s.reprocannVence || ''),
+          Number.isFinite(s.reprocannDiasRestantes) ? s.reprocannDiasRestantes : '',
+        );
+      }
+
+      if (tpl.incluirContratosArchivados) {
+        const docs = contratosDelegaciones.filter(
+          (d) => d.socioId === s.id && (d.estado === 'FIRMADO' || d.estado === 'ARCHIVADO'),
+        );
+        cols.push(
+          docs.length,
+          escapeCsvCell(docs.map((d) => `${d.numeroCorrelativo} (${d.estado})`).join(' | ')),
+        );
+      }
+
+      if (tpl.incluirHistorialRenovaciones) {
+        const hist = (s.reprocannHistorial || [])
+          .map((h) => `${h.fecha || '—'} · ${h.expediente || 'S/N'} (${h.estado}): ${h.detalle || ''}`)
+          .join(' | ');
+        cols.push(escapeCsvCell(hist || 'Sin renovaciones'));
+      }
+
+      return cols.join(',');
+    });
+
+    appendAudit(
+      'REPROCANN_CONSOLIDADO_EXPORTADO',
+      'REPROCANN-CSV',
+      `Exportó reporte consolidado REPROCANN (${socios.length} legajos).`,
+    );
+
+    try {
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Gekko_Reporte_Consolidado_REPROCANN_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      notify('✔ Reporte consolidado REPROCANN exportado');
+    } catch {
+      notify('No se pudo descargar el reporte consolidado REPROCANN', 'error');
+    }
+  };
+
+  const registrarMovimientoFinanciero = async (payload) => {
     const monto = Number(payload.montoArs);
     if (!Number.isFinite(monto) || monto <= 0) {
       notify('Ingresá un monto válido mayor a $0 ARS', 'warning');
       return null;
+    }
+    if (IS_API_ENABLED) {
+      try {
+        const res = await adminApi.createMovimientoFinanciero({
+          periodo: payload.periodo || new Date().toISOString().slice(0, 7),
+          tipo: payload.tipo || 'INGRESO',
+          categoria: payload.categoria || 'OTRO',
+          concepto: (payload.concepto || '').trim() || 'Movimiento operativo de sede',
+          montoArs: Math.round(monto),
+          medioPago: (payload.medioPago || 'Transferencia').trim(),
+          comprobanteRef: (payload.comprobante || '').trim() || undefined,
+          proveedorNombre: (payload.proveedorNombre || '').trim() || undefined,
+          proveedorCuit: (payload.proveedorCuit || '').trim() || undefined,
+          documentoId: payload.documentoId || undefined,
+          socioId: (payload.socioId || '').trim() || undefined,
+          pedidoRemito: (payload.pedidoRemito || '').trim() || undefined,
+        });
+        await hydrateForUser(authSession);
+        notify(
+          `✔ ${payload.tipo === 'EGRESO' ? 'Egreso' : 'Ingreso'} asentado en Ledger ($${monto.toLocaleString('es-AR')} ARS)`,
+        );
+        return res?.movement || null;
+      } catch (err) {
+        notify(err?.message || 'Error al registrar movimiento financiero', 'error');
+        return null;
+      }
     }
     const mov = {
       id: `FIN-${210 + finanzasMovimientos.length}`,
@@ -2324,9 +3307,18 @@ export function AdminProvider({ children }) {
     appendAudit('FINANZAS_EXPORTADA', periodo, `Exportó resumen de caja (${filtrados.length} movimientos) para período ${periodo}.`);
     const lines = [
       'ID,Periodo,Fecha,Tipo,Categoria,Concepto,MontoARS,MedioPago,Comprobante',
-      ...filtrados.map(
-        (m) =>
-          `"${m.id}","${m.periodo}","${m.fecha}","${m.tipo}","${m.categoria}","${m.concepto.replace(/"/g, '""')}",${m.montoArs},"${m.medioPago}","${m.comprobante}"`
+      ...filtrados.map((m) =>
+        [
+          escapeCsvCell(m.id),
+          escapeCsvCell(m.periodo),
+          escapeCsvCell(m.fecha),
+          escapeCsvCell(m.tipo),
+          escapeCsvCell(m.categoria),
+          escapeCsvCell(m.concepto),
+          Number(m.montoArs) || 0,
+          escapeCsvCell(m.medioPago),
+          escapeCsvCell(m.comprobante),
+        ].join(',')
       ),
     ];
     try {
@@ -2376,7 +3368,17 @@ export function AdminProvider({ children }) {
     ]);
   }, [authSession]);
 
-  const actualizarEstadoTurno = (turnoId, nuevoEstado) => {
+  const actualizarEstadoTurno = async (turnoId, nuevoEstado) => {
+    if (IS_API_ENABLED) {
+      try {
+        await medicoApi.updateTurno(turnoId, { estado: nuevoEstado });
+        await hydrateForUser(authSession);
+        notify(`✔ Turno actualizado a ${nuevoEstado}`);
+      } catch (err) {
+        notify(err?.message || 'Error al actualizar turno', 'error');
+      }
+      return;
+    }
     const target = turnosMedicos.find((t) => t.id === turnoId);
     if (!target) return;
     setTurnosMedicos((prev) =>
@@ -2392,7 +3394,7 @@ export function AdminProvider({ children }) {
     notify(`Turno ${turnoId} actualizado a ${nuevoEstado}`);
   };
 
-  const crearTurnoMedico = ({
+  const crearTurnoMedico = async ({
     socioId,
     fechaIso = '2026-11-26',
     horaInicio = '15:00',
@@ -2402,6 +3404,23 @@ export function AdminProvider({ children }) {
   }) => {
     const socio = socios.find((s) => s.id === socioId);
     if (!socio) return null;
+    if (IS_API_ENABLED) {
+      try {
+        const isoDateTime = `${fechaIso || new Date().toISOString().slice(0, 10)}T${horaInicio || '15:00'}:00.000Z`;
+        const res = await medicoApi.createTurno({
+          socioId,
+          fechaHora: isoDateTime,
+          modalidad: modalidad === 'PRESENCIAL' ? 'PRESENCIAL' : 'VIRTUAL',
+          motivoOperativo: (motivo || '').trim() || 'Control evolutivo REPROCANN',
+        });
+        await hydrateForUser(authSession);
+        notify(`✔ Turno agendado para ${socio.nombre}`);
+        return res?.turno || null;
+      } catch (err) {
+        notify(err?.message || 'Error al agendar turno médico', 'error');
+        return null;
+      }
+    }
     const medicoNombre = authSession?.nombre || socio.medico || medicosDirectory[0].nombre;
     const [, mm, dd] = (fechaIso || '2026-11-26').split('-');
     const labelFecha = (fechaHora || '').trim() || `${dd}/${mm} • ${horaInicio} hs`;
@@ -2530,9 +3549,31 @@ export function AdminProvider({ children }) {
     return nuevoSocio;
   };
 
-  const guardarAnamnesisHce = (socioId, payload) => {
+  const guardarAnamnesisHce = async (socioId, payload) => {
     const cieItem = CIE10_CATALOG.find((c) => c.code === payload.cie10Code);
     const label = payload.cie10Label || cieItem?.label || '';
+    if (IS_API_ENABLED) {
+      const socio = socios.find((s) => s.id === socioId);
+      if (socio?.patientUuid) {
+        try {
+          await medicoApi.saveAnamnesis(socio.patientUuid, {
+            cie10Code: (payload.cie10Code || 'G47.0').trim(),
+            cie10Label: label || 'Evaluación terapéutica',
+            comorbilidades: (payload.comorbilidades || '').trim() || undefined,
+            anamnesisCannabica:
+              (payload.anamnesis || payload.anamnesisCannabica || '').trim() || undefined,
+            medicacionConcomitante:
+              (payload.medicacionConcomitante || '').trim() || undefined,
+            alertaCyp450: Boolean(payload.alertaCyp450),
+          });
+          await loadPacienteHce(socioId, socio.patientUuid);
+          notify('✔ Anamnesis cifrada (AES-256-GCM) guardada en schema clinical');
+        } catch (err) {
+          notify(err?.message || 'Error al guardar anamnesis', 'error');
+        }
+        return;
+      }
+    }
     setHcePorSocio((prev) => {
       const curr = prev[socioId] || {
         evaHistorial: [],
@@ -2559,13 +3600,42 @@ export function AdminProvider({ children }) {
     notify('✔ Anamnesis cannábica y codificación CIE-10 guardadas');
   };
 
-  const agregarEvolucionHce = (
+  const agregarEvolucionHce = async (
     socioId,
     { resumen, detalle, evaDolor = 5, evaSueno = 5, evaAnsiedad = 5, crisisSem = 2, isAddendum = false, rectifiesId = null }
   ) => {
+    if (IS_API_ENABLED) {
+      const socio = socios.find((s) => s.id === socioId);
+      if (socio?.patientUuid) {
+        try {
+          const res = await medicoApi.addEvolucion(socio.patientUuid, {
+            resumen:
+              (resumen || '').trim() ||
+              (isAddendum ? 'Nota aclaratoria (Fe de erratas)' : 'Evolución clínica'),
+            notas: (detalle || '').trim() || 'Registro evolutivo clínico',
+            evaDolor: isAddendum ? undefined : Number(evaDolor),
+            evaSueno: isAddendum ? undefined : Number(evaSueno),
+            evaAnsiedad: isAddendum ? undefined : Number(evaAnsiedad),
+            frecuenciaCrisisSem: isAddendum ? undefined : Number(crisisSem),
+            isAddendum: Boolean(isAddendum),
+            ...(rectifiesId ? { rectifiesEvolutionId: rectifiesId } : {}),
+          });
+          await loadPacienteHce(socioId, socio.patientUuid);
+          notify(
+            isAddendum
+              ? '✔ Fe de erratas (isAddendum) firmada — evolución original inmutable'
+              : '✔ Evolución clínica firmada en schema clinical (append-only)',
+          );
+          return res?.evolution || null;
+        } catch (err) {
+          notify(err?.message || 'Error al guardar evolución clínica', 'error');
+          return null;
+        }
+      }
+    }
     const firmante = authSession?.nombre || 'Dra. Valeria Soria (MN 142.890)';
     const nuevaEvo = {
-      id: `EVO-${120 + Date.now().toString().slice(-4)}`,
+      id: `EVO-${120 + (hcePorSocio[socioId]?.evoluciones?.length || 0) + 1}`,
       fecha: 'Hoy',
       hora: 'Ahora',
       firmante,
@@ -2626,10 +3696,27 @@ export function AdminProvider({ children }) {
     return nuevaEvo;
   };
 
-  const guardarPlanTerapeutico = (
+  const guardarPlanTerapeutico = async (
     socioId,
     { ratioTarget = 'BALANCEADO_1_1', via = 'MIXTO', posologia = '', lotesSugeridos = [] }
   ) => {
+    if (IS_API_ENABLED) {
+      const socio = socios.find((s) => s.id === socioId);
+      if (socio?.patientUuid) {
+        try {
+          await medicoApi.addOrientacion(socio.patientUuid, {
+            ratioTarget,
+            viaAdministracion: via,
+            posologiaSugerida: (posologia || '').trim() || 'Orientación terapéutica sugerida',
+          });
+          await loadPacienteHce(socioId, socio.patientUuid);
+          notify('✔ Orientación terapéutica guardada en schema clinical');
+        } catch (err) {
+          notify(err?.message || 'Error al guardar orientación terapéutica', 'error');
+        }
+        return;
+      }
+    }
     const firmante = authSession?.nombre || 'Dra. Valeria Soria (MN 142.890)';
     setHcePorSocio((prev) => {
       const curr = prev[socioId] || { evaHistorial: [], evoluciones: [], documentosClinicos: [] };
@@ -2656,12 +3743,40 @@ export function AdminProvider({ children }) {
     notify('✔ Orientación terapéutica sugerida guardada (no bloqueante)');
   };
 
-  const registrarEventoAdverso = (
+  const registrarEventoAdverso = async (
     socioId,
     { loteCodigo = '', sintoma, severidad = 'LEVE', conducta, reportadoOrigen = 'MEDICO' }
   ) => {
     const socio = socios.find((s) => s.id === socioId);
     if (!socio) return null;
+    if (IS_API_ENABLED) {
+      try {
+        if (authSession?.role === 'SOCIO') {
+          await socioApi.reportarEfectoAdverso({
+            loteCodigoRef: (loteCodigo || '').trim() || undefined,
+            symptom: (sintoma || '').trim(),
+            severity: severidad,
+          });
+          await hydrateForUser(authSession);
+          notify('✔ Reporte de farmacovigilancia enviado a tu equipo médico');
+          return { ok: true };
+        }
+        if (socio.patientUuid) {
+          await medicoApi.addEventoAdverso(socio.patientUuid, {
+            loteCodigoRef: (loteCodigo || '').trim() || undefined,
+            symptom: (sintoma || '').trim(),
+            severity: severidad,
+            actionTaken: (conducta || '').trim() || undefined,
+          });
+          await loadPacienteHce(socioId, socio.patientUuid);
+          notify('✔ Evento de farmacovigilancia registrado en schema clinical');
+          return { ok: true };
+        }
+      } catch (err) {
+        notify(err?.message || 'Error al registrar evento adverso', 'error');
+        return null;
+      }
+    }
     const medicoNombre =
       reportadoOrigen === 'PORTAL_SOCIO'
         ? socio.medico || 'Equipo Médico'
@@ -2780,7 +3895,13 @@ export function AdminProvider({ children }) {
       'CIE10,Diagnostico,CantidadPacientes,RatioSugerido,EVA_Dolor_Ultimo',
       ...Object.values(hcePorSocio).map((hce) => {
         const lastEva = hce.evaHistorial?.[hce.evaHistorial.length - 1];
-        return `"${hce.cie10Code || 'SIN_CARGA'}","${hce.cie10Label || 'En evaluación'}",1,"${hce.planTerapeutico?.ratioTarget || 'SIN_PAUTA'}",${lastEva?.dolor ?? ''}`;
+        return [
+          escapeCsvCell(hce.cie10Code || 'SIN_CARGA'),
+          escapeCsvCell(hce.cie10Label || 'En evaluación'),
+          1,
+          escapeCsvCell(hce.planTerapeutico?.ratioTarget || 'SIN_PAUTA'),
+          lastEva?.dolor ?? '',
+        ].join(',');
       }),
     ];
     appendAudit(
@@ -2840,6 +3961,239 @@ export function AdminProvider({ children }) {
     return nuevo;
   };
 
+  const extraerComprobanteFinanciero = async (file) => {
+    if (!IS_API_ENABLED) {
+      throw new Error('La extracción automática requiere modo API activo (VITE_DEMO_MODE=false).');
+    }
+    if (!(file instanceof File)) {
+      throw new Error('No se recibió un archivo válido.');
+    }
+    return adminApi.extraerComprobanteFinanciero(file);
+  };
+
+  const subirDocumentoS3 = async (file, { tipo, socioId } = {}) => {
+    if (!IS_API_ENABLED || !(file instanceof File)) return null;
+    try {
+      const res = await documentsApi.upload(file, {
+        tipo,
+        socioId: socioId || authSession?.socioId || undefined,
+      });
+      notify(`✔ Archivo ${file.name} subido a almacenamiento privado S3`);
+      return res?.document || null;
+    } catch (err) {
+      notify(err?.message || 'Error al subir archivo seguro', 'error');
+      return null;
+    }
+  };
+
+  const triggerPresignedDownload = (targetUrl) => {
+    if (!targetUrl || typeof window === 'undefined') return false;
+    const parseSafeHref = () => {
+      try {
+        const parsed = new URL(String(targetUrl), window.location.origin);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+          return null;
+        }
+        return parsed.href;
+      } catch {
+        return null;
+      }
+    };
+    const safeHref = parseSafeHref();
+    if (!safeHref) return false;
+    const popup = window.open(safeHref, '_blank', 'noopener,noreferrer');
+    if (!popup && typeof document !== 'undefined') {
+      const link = document.createElement('a');
+      link.href = safeHref;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+    return true;
+  };
+
+  const abrirDocumentoS3 = async (documentId, { inline = false } = {}) => {
+    if (!IS_API_ENABLED || !documentId) return null;
+    try {
+      const res = await documentsApi.getDownloadUrl(documentId, { inline });
+      const targetUrl = res?.url || res?.downloadUrl;
+      if (!targetUrl) {
+        notify('El servidor no devolvió el enlace de descarga seguro', 'error');
+        return null;
+      }
+      triggerPresignedDownload(targetUrl);
+      notify(
+        inline
+          ? '✔ Abriendo documento desde almacenamiento seguro S3'
+          : '✔ Descargando comprobante desde almacenamiento seguro S3',
+      );
+      return res;
+    } catch (err) {
+      notify(err?.message || 'No se pudo obtener enlace de descarga seguro', 'error');
+      return null;
+    }
+  };
+
+  const abrirContratoPdf = async (
+    contratoId,
+    { inline = true, version } = {},
+  ) => {
+    if (!contratoId) return null;
+    if (!IS_API_ENABLED) {
+      notify('Vista previa de contrato PDF disponible con backend activo');
+      return null;
+    }
+    try {
+      const res =
+        authSession?.role === 'SOCIO'
+          ? await socioApi.getContratoPdf(contratoId, { inline, version })
+          : await adminApi.getContratoPdf(contratoId, { inline, version });
+      const targetUrl = res?.url || res?.downloadUrl;
+      if (!targetUrl) {
+        notify('El servidor no devolvió el enlace del contrato PDF', 'error');
+        return null;
+      }
+      triggerPresignedDownload(targetUrl);
+      notify(
+        inline
+          ? '✔ Abriendo PDF del contrato desde S3 privado'
+          : '✔ Descargando PDF del contrato desde S3 privado',
+      );
+      return res;
+    } catch (err) {
+      notify(err?.message || 'No se pudo obtener el PDF del contrato', 'error');
+      return null;
+    }
+  };
+
+  const habilitarCuentaWebSocio = async (socioId, { email, password }) => {
+    if (!IS_API_ENABLED) {
+      notify('Habilitación de cuenta web solo disponible con backend activo');
+      return null;
+    }
+    try {
+      const res = await adminApi.habilitarCuentaWeb(socioId, {
+        email: (email || '').trim(),
+        password: (password || '').trim(),
+      });
+      await hydrateForUser(authSession);
+      notify(`✔ Cuenta web habilitada para legajo #${socioId}`);
+      return res;
+    } catch (err) {
+      notify(err?.message || 'Error al habilitar cuenta web', 'error');
+      return null;
+    }
+  };
+
+  const loadSocioBitacora = useCallback(async (socioId) => {
+    if (!IS_API_ENABLED || !socioId) return [];
+    try {
+      const res = await adminApi.listBitacora(socioId);
+      const notas = Array.isArray(res?.notas) ? res.notas : [];
+      setSocios((prev) =>
+        prev.map((s) =>
+          s.id === socioId
+            ? {
+                ...s,
+                bitacora: notas.map((n) => ({
+                  id: n.id,
+                  fecha: new Date(n.createdAt).toLocaleDateString('es-AR'),
+                  hora: new Date(n.createdAt).toLocaleTimeString('es-AR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+                  firmante: n.firmante,
+                  categoria: n.categoria,
+                  lote: n.loteRef || 'Seguimiento',
+                  resumen: n.resumen,
+                  detalle: n.detalle,
+                })),
+              }
+            : s,
+        ),
+      );
+      return notas;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const descargarRemitoPdf = async (remito) => {
+    if (!IS_API_ENABLED) {
+      notify(`Descargando constancia PDF ${remito}...`);
+      return null;
+    }
+    try {
+      const res = await socioApi.getRemitoPdf(remito);
+      const targetUrl = res?.url || res?.downloadUrl;
+      if (!targetUrl) {
+        notify('El servidor no devolvió el enlace de descarga del remito', 'error');
+        return null;
+      }
+      triggerPresignedDownload(targetUrl);
+      notify(`✔ Remito PDF ${remito} listo para descarga`);
+      return res;
+    } catch (err) {
+      notify(err?.message || 'No se pudo obtener el remito PDF', 'error');
+      return null;
+    }
+  };
+
+  const loadPacienteHce = useCallback(async (socioId, patientUuid) => {
+    if (!IS_API_ENABLED || !patientUuid) return null;
+    try {
+      const apiHce = await medicoApi.getHce(patientUuid);
+      const mapped = mapHceFromApi(apiHce);
+      setHcePorSocio((prev) => ({ ...prev, [socioId]: mapped }));
+      return mapped;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const validarQrOperativo = async (qrToken) => {
+    if (!IS_API_ENABLED) {
+      notify('QR validado en modo prototipo');
+      return { ok: true };
+    }
+    try {
+      const res = await adminApi.validarQrOperativo(qrToken);
+      await hydrateForUser(authSession);
+      notify(`✔ Entrega confirmada por QR (${res?.pedido?.remito || 'OK'})`);
+      return res;
+    } catch (err) {
+      notify(err?.message || 'QR inválido o adulterado', 'error');
+      throw err;
+    }
+  };
+
+  const exportarMisDatosPrivacidad = async () => {
+    if (!IS_API_ENABLED) {
+      notify('Exportación Ley 25.326 simulada en modo demo');
+      return null;
+    }
+    try {
+      const data = await privacyApi.exportMyData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gekko-datos-ley25326-${socioActivoId}.json`;
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      notify('✔ Copia de datos personales (Ley 25.326) descargada');
+      return data;
+    } catch (err) {
+      notify(err?.message || 'Error al exportar datos personales', 'error');
+      return null;
+    }
+  };
+
   return (
     <AdminContext.Provider
       value={{
@@ -2854,6 +4208,20 @@ export function AdminProvider({ children }) {
         socioActivoId,
         setSocioActivoId,
         authSession,
+        authLoading,
+        refreshSessionFromApi,
+        refreshLiveData,
+        reporteMinSaludApi,
+        descargarRemitoPdf,
+        extraerComprobanteFinanciero,
+        subirDocumentoS3,
+        abrirDocumentoS3,
+        abrirContratoPdf,
+        habilitarCuentaWebSocio,
+        loadSocioBitacora,
+        loadPacienteHce,
+        validarQrOperativo,
+        exportarMisDatosPrivacidad,
         loginSocio,
         loginAdmin,
         loginMedico,
@@ -2875,6 +4243,7 @@ export function AdminProvider({ children }) {
         solicitudesCambioPlan,
         contratosDelegaciones,
         auditLogs,
+        auditLogsTotal,
         auditReportTemplate,
         finanzasMovimientos,
         finanzasHistorico: INITIAL_FINANZAS_HISTORICO,
@@ -2919,6 +4288,7 @@ export function AdminProvider({ children }) {
         actualizarCamposOpcionalesSocio,
         actualizarTemplateAuditoria,
         exportarReporteAuditoria,
+        exportarReporteConsolidadoReprocann,
         registrarMovimientoFinanciero,
         exportarResumenFinanzas,
         agregarLote,

@@ -10,10 +10,20 @@ function normalizeBase(raw) {
 
 export default defineConfig(({ isSsrBuild }) => {
   const base = normalizeBase(process.env.VITE_BASE_PATH || '/gekko-web/');
+  const apiProxyTarget =
+    process.env.VITE_API_PROXY_TARGET || 'http://localhost:3001';
 
   return {
     plugins: [react()],
     base,
+    server: {
+      proxy: {
+        '/api': {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+      },
+    },
     build: {
       manifest: !isSsrBuild,
       ...(isSsrBuild

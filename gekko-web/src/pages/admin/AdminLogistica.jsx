@@ -38,14 +38,22 @@ export default function AdminLogistica() {
     return () => mql.removeEventListener('change', onChange);
   }, []);
 
+  const isPedidoAbierto = (p) => p.estado !== 'ENTREGADO' && p.estado !== 'CANCELADO';
+  const getEstadoPill = (estado) => {
+    if (estado === 'ENTREGADO') return { cls: 'admin-pill-green', label: '✔ ENTREGADO' };
+    if (estado === 'CANCELADO') return { cls: 'admin-pill-danger', label: '✕ CANCELADO' };
+    if (estado === 'EN CAMINO') return { cls: 'admin-pill-gold', label: '● EN CAMINO' };
+    return { cls: 'admin-pill-cream', label: `● ${estado}` };
+  };
+
   const pedidoActivo = pedidos.find((p) => p.remito === remitoSeleccionado) || pedidos[0];
   const cuposTotales = 138 + socios.length;
-  const pendientesCount = pedidos.filter((p) => p.estado !== 'ENTREGADO').length;
+  const pendientesCount = pedidos.filter(isPedidoAbierto).length;
   const pagRutaSegura = Math.min(paginaRuta, Math.max(1, Math.ceil(pedidos.length / LOGISTICA_PER_PAGE)));
   const pedidosPaginados = pedidos.slice((pagRutaSegura - 1) * LOGISTICA_PER_PAGE, pagRutaSegura * LOGISTICA_PER_PAGE);
 
   const pedidosCarousel = useMemo(
-    () => (mobileFiltro === 'PENDIENTES' ? pedidos.filter((p) => p.estado !== 'ENTREGADO') : pedidos),
+    () => (mobileFiltro === 'PENDIENTES' ? pedidos.filter(isPedidoAbierto) : pedidos),
     [pedidos, mobileFiltro]
   );
 
@@ -223,7 +231,7 @@ export default function AdminLogistica() {
   const handleMobileFilterChange = (nextFilter) => {
     setMobileFiltro(nextFilter);
     setPendingSlideIdx(null);
-    const nextList = nextFilter === 'PENDIENTES' ? pedidos.filter((p) => p.estado !== 'ENTREGADO') : pedidos;
+    const nextList = nextFilter === 'PENDIENTES' ? pedidos.filter(isPedidoAbierto) : pedidos;
     if (nextList[0]) {
       setRemitoSeleccionado(nextList[0].remito);
       settledIdxRef.current = 0;
@@ -390,16 +398,8 @@ export default function AdminLogistica() {
                           <div className="admin-ruta-slide-head">
                             <div className="admin-ruta-slide-top">
                               <span className="admin-ruta-remito-code">{p.remito}</span>
-                              <span
-                                className={`admin-pill ${
-                                  p.estado === 'ENTREGADO'
-                                    ? 'admin-pill-green'
-                                    : p.estado === 'EN CAMINO'
-                                    ? 'admin-pill-gold'
-                                    : 'admin-pill-cream'
-                                }`}
-                              >
-                                {p.estado === 'ENTREGADO' ? '✔ ENTREGADO' : `● ${p.estado}`}
+                              <span className={`admin-pill ${getEstadoPill(p.estado).cls}`}>
+                                {getEstadoPill(p.estado).label}
                               </span>
                             </div>
                             <span className="admin-cell-main">{p.socioNombre}</span>
@@ -424,7 +424,7 @@ export default function AdminLogistica() {
                             </div>
                           </div>
 
-                          {p.estado !== 'ENTREGADO' && (
+                          {isPedidoAbierto(p) && (
                             <div className="admin-ruta-slide-foot">
                               <button
                                 type="button"
@@ -466,15 +466,26 @@ export default function AdminLogistica() {
             </section>
           ) : (
             <>
-              <div tabIndex={0} role="region" aria-labelledby="ruta-caption" className="admin-table-wrapper">
-                <table className="admin-table">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-labelledby="ruta-caption"
+                className="admin-table-wrapper admin-table-stable"
+              >
+                <table className="admin-table admin-table-fixed">
                   <caption id="ruta-caption">Hoja de ruta diaria de envíos CABA</caption>
+                  <colgroup>
+                    <col style={{ width: '23%' }} />
+                    <col style={{ width: '23%' }} />
+                    <col style={{ width: '27%' }} />
+                    <col style={{ width: '27%' }} />
+                  </colgroup>
                   <thead>
                     <tr>
                       <th>Remito / Socio</th>
                       <th>Domicilio Declarado (CABA)</th>
                       <th>Contenido &amp; Lote</th>
-                      <th>Estado</th>
+                      <th style={{ textAlign: 'end' }}>Estado</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -495,8 +506,12 @@ export default function AdminLogistica() {
                               setRemitoSeleccionado(p.remito);
                             }}
                           >
-                            <span className="admin-cell-main">
-                              {p.remito} • {p.socioNombre}
+                            <span
+                              className="admin-cell-main"
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+                            >
+                              <span style={{ whiteSpace: 'nowrap' }}>{p.remito}</span>
+                              <span className="admin-repro-id-chip">{p.socioNombre}</span>
                             </span>
                             <span className="admin-cell-sub">{p.reprocann}</span>
                           </button>
@@ -517,23 +532,18 @@ export default function AdminLogistica() {
                             </span>
                           </div>
                         </td>
-                        <td data-label="Estado">
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'flex-start' }}>
+                        <td data-label="Estado" style={{ textAlign: 'end' }}>
+                          <div className="admin-logistica-status-cell">
                             <span
-                              className={`admin-pill ${
-                                p.estado === 'ENTREGADO'
-                                  ? 'admin-pill-green'
-                                  : p.estado === 'EN CAMINO'
-                                  ? 'admin-pill-gold'
-                                  : 'admin-pill-cream'
-                              }`}
+                              className={`admin-pill ${getEstadoPill(p.estado).cls}`}
+                              style={{ whiteSpace: 'nowrap' }}
                             >
-                              {p.estado === 'ENTREGADO' ? '✔ ENTREGADO' : `● ${p.estado}`}
+                              {getEstadoPill(p.estado).label}
                             </span>
-                            {p.estado !== 'ENTREGADO' && (
+                            {isPedidoAbierto(p) && (
                               <button
                                 type="button"
-                                className="admin-btn admin-btn-outline admin-btn-sm"
+                                className="admin-btn admin-btn-outline admin-logistica-confirm-btn"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   actualizarEstadoPedido(p.remito, 'ENTREGADO');
@@ -578,7 +588,11 @@ export default function AdminLogistica() {
             <div className="admin-paper-preview">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                 <span className="admin-info-lbl">GEKKO CLUB SOCIAL ONG • TRASLADO {pedidoActivo.remito}</span>
-                <span className="admin-pill admin-pill-green">✔ Autorizado</span>
+                {pedidoActivo.estado === 'CANCELADO' ? (
+                  <span className="admin-pill admin-pill-danger">✕ Cancelado</span>
+                ) : (
+                  <span className="admin-pill admin-pill-green">✔ Autorizado</span>
+                )}
               </div>
               <h3 className="admin-paper-recipient">
                 Destinatario: {pedidoActivo.socioNombre} (DNI {pedidoActivo.dni})
@@ -607,9 +621,12 @@ export default function AdminLogistica() {
             <button
               type="button"
               className="admin-btn admin-btn-gold"
+              disabled={pedidoActivo.estado === 'CANCELADO'}
               onClick={() => notify(`Imprimiendo Remito y Precinto ${pedidoActivo.remito}`)}
             >
-              Imprimir Remito y Precinto ({pedidoActivo.remito})
+              {pedidoActivo.estado === 'CANCELADO'
+                ? `Remito anulado (${pedidoActivo.remito})`
+                : `Imprimir Remito y Precinto (${pedidoActivo.remito})`}
             </button>
           </section>
         )}

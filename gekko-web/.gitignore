@@ -11,7 +11,12 @@ node_modules
 dist
 dist-ssr
 .ssr-dist
+.env
+.env.*
+!.env.example
 *.local
+*.pem
+*.key
 
 # Editor directories and files
 .vscode/*

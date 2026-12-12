@@ -4,6 +4,8 @@ import AdminShell from '../../components/AdminShell';
 import AdminDialog from '../../components/AdminDialog';
 import AdminPagination from '../../components/AdminPagination';
 import { GlossaryHint } from '../../components/AdminGlossary';
+import ReprocannCredentialCard from '../../components/ReprocannCredentialCard';
+import { ClinicalEvaChart } from '../../components/AdminCharts';
 import { useAdmin } from '../../data/adminContext';
 
 const EVOLUCIONES_PER_PAGE = 3;
@@ -37,6 +39,7 @@ function MedicoPacienteHceInner({ socio }) {
     actualizarEstadoEventoAdverso,
     subirDocumentoClinico,
     exportarHcePaciente,
+    loadPacienteHce,
   } = useAdmin();
 
   const hce = hcePorSocio[socio.id] || {
@@ -59,6 +62,7 @@ function MedicoPacienteHceInner({ socio }) {
   const isDirectora = authSession?.role === 'DIRECTOR_MEDICO';
   const tieneAcceso =
     isDirectora ||
+    Boolean(socio.patientUuid) ||
     Boolean(
       socio.medico &&
         (socio.medico === authSession?.nombre ||
@@ -68,6 +72,9 @@ function MedicoPacienteHceInner({ socio }) {
   const loggedRef = useRef(null);
   const fileInputRef = useRef(null);
   useEffect(() => {
+    if (socio.patientUuid && loadPacienteHce) {
+      loadPacienteHce(socio.id, socio.patientUuid);
+    }
     const auditKey = `${socio.id}:${tieneAcceso ? 'ALLOW' : 'DENY'}`;
     if (loggedRef.current !== auditKey) {
       loggedRef.current = auditKey;
@@ -76,7 +83,7 @@ function MedicoPacienteHceInner({ socio }) {
         tieneAcceso ? 'VIEW_MEDICAL_RECORD' : 'ACCESS_DENIED_MEDICAL_RECORD'
       );
     }
-  }, [socio.id, tieneAcceso, registrarAccesoClinico]);
+  }, [socio.id, socio.patientUuid, tieneAcceso, registrarAccesoClinico, loadPacienteHce]);
 
   const [panelIzqTab, setPanelIzqTab] = useState('RESUMEN');
   const [paginaEvo, setPaginaEvo] = useState(1);
@@ -416,46 +423,9 @@ function MedicoPacienteHceInner({ socio }) {
                       Evolución longitudinal de dolor, calidad de sueño y ansiedad en consultas sucesivas.
                     </span>
                   </div>
-                  <div className="medico-eva-legend">
-                    <span className="medico-eva-legend-item is-dolor">Dolor</span>
-                    <span className="medico-eva-legend-item is-sueno">Sueño</span>
-                    <span className="medico-eva-legend-item is-ansiedad">Ansiedad</span>
-                  </div>
                 </div>
 
-                {evaHistorial.length === 0 ? (
-                  <p className="admin-cell-sub">
-                    Aún no hay mediciones EVA registradas. Guardá una consulta para iniciar la curva comparativa.
-                  </p>
-                ) : (
-                  <div className="medico-eva-series">
-                    {evaHistorial.slice(-5).map((pt, idx) => (
-                      <div key={`${pt.fecha}-${idx}`} className="medico-eva-row">
-                        <span className="medico-eva-date">{pt.fecha}</span>
-                        <div className="medico-eva-bars">
-                          <div className="medico-eva-bar-item" title={`Dolor: ${pt.dolor}/10`}>
-                            <div className="medico-eva-track">
-                              <div className="medico-eva-fill is-dolor" style={{ width: `${Math.min(100, Number(pt.dolor || 0) * 10)}%` }} />
-                            </div>
-                            <span className="medico-eva-num">{pt.dolor}/10</span>
-                          </div>
-                          <div className="medico-eva-bar-item" title={`Sueño: ${pt.sueno}/10`}>
-                            <div className="medico-eva-track">
-                              <div className="medico-eva-fill is-sueno" style={{ width: `${Math.min(100, Number(pt.sueno || 0) * 10)}%` }} />
-                            </div>
-                            <span className="medico-eva-num">{pt.sueno}/10</span>
-                          </div>
-                          <div className="medico-eva-bar-item" title={`Ansiedad: ${pt.ansiedad}/10`}>
-                            <div className="medico-eva-track">
-                              <div className="medico-eva-fill is-ansiedad" style={{ width: `${Math.min(100, Number(pt.ansiedad || 0) * 10)}%` }} />
-                            </div>
-                            <span className="medico-eva-num">{pt.ansiedad}/10</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <ClinicalEvaChart data={evaHistorial} />
               </div>
 
               <div className="medico-row-actions">
@@ -1023,6 +993,21 @@ function MedicoPacienteHceInner({ socio }) {
           }}
           className="admin-form-grid"
         >
+          <div className="admin-field admin-field-full">
+            <ReprocannCredentialCard
+              compact
+              nombre={socio.nombre}
+              dni={socio.dni || 'Protegido'}
+              ubicacion={`CABA / ${String(socio.barrio || 'SEDE ONG').toUpperCase()}`}
+              domicilio={socio.domicilio || 'Asociación Civil Gekko · Sede registrada'}
+              codigoPostal="CABA"
+              idTramite={reproForm.codigo || reproForm.numeroExpediente || 'Pendiente'}
+              fechaEmision={reproForm.fechaEmision || '—'}
+              fechaVencimiento={reproForm.venceEl || 'Pendiente'}
+              modalidad="Paciente vinculado a ONG"
+              estado={reproForm.estado || 'EN_PROCESO'}
+            />
+          </div>
           <div className="admin-field">
             <label htmlFor="mr-cod" className="admin-label">Código REPROCANN</label>
             <input

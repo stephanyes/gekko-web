@@ -82,7 +82,9 @@ export function renderPublicRoute(routePath, { basePath = '/', siteUrl, extraSty
     <React.StrictMode>
       <StaticRouter basename={basePath} location={fullLocation}>
         <Navbar />
-        <PageComponent />
+        <React.Suspense fallback={null}>
+          <PageComponent />
+        </React.Suspense>
         <Footer />
       </StaticRouter>
     </React.StrictMode>

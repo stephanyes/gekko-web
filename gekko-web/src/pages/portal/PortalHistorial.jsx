@@ -9,7 +9,7 @@ import { useAdmin } from '../../data/adminContext';
 const PEDIDOS_PER_PAGE = 5;
 
 export default function PortalHistorial() {
-  const { socioActual, pedidos, simularCuentaNueva, notify } = useAdmin();
+  const { socioActual, pedidos, simularCuentaNueva, descargarRemitoPdf } = useAdmin();
   const [filtroEstado, setFiltroEstado] = useState('TODOS');
   const [paginaActual, setPaginaActual] = useState(1);
   const [remitoModal, setRemitoModal] = useState(null);
@@ -318,7 +318,7 @@ export default function PortalHistorial() {
               <button
                 type="button"
                 className="admin-btn admin-btn-gold"
-                onClick={() => notify(`Descargando constancia PDF ${remitoModal.remito}...`)}
+                onClick={() => descargarRemitoPdf(remitoModal.remito)}
               >
                 Descargar PDF
               </button>
