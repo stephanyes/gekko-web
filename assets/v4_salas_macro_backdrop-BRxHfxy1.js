@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/v4_salas_macro_backdrop-toGbLtUF.webp`;export{e as t};

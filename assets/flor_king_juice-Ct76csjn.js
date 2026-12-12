@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/flor_king_juice-CHwj6cFr.webp`;export{e as t};

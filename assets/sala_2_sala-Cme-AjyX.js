@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/sala_2_sala-D-rvm0UX.webp`;export{e as t};

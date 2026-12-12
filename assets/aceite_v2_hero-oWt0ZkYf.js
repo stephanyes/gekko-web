@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/aceite_v2_hero-CMXB5mI5.webp`;export{e as t};

@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/sala_canopy_led-CNddX08_.webp`;export{e as t};

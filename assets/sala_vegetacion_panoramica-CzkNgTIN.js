@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/sala_vegetacion_panoramica-sCvIOFhA.webp`;export{e as t};

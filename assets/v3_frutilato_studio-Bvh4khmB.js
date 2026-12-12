@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/v3_frutilato_studio-B12hgAZF.webp`;export{e as t};

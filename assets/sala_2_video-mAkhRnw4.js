@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/sala_2_video-DPTHnWNc.mp4`;export{e as t};

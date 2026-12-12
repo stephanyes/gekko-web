@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/aceite_v2_warm-D5cYR3um.webp`;export{e as t};

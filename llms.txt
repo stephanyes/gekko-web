@@ -9,4 +9,4 @@
 - [Asociarse](https://stephanyes.github.io/gekko-web/asociarse): Requisitos de admisión, documentación REPROCANN, acompañamiento médico y solicitud de ingreso.
 
 ## Áreas privadas (no indexables)
-- Portal de Socios (`/portal/`) y Backoffice Administrativo (`/admin/`) son de acceso restringido exclusivo para miembros vinculados y equipo técnico.
+- Las áreas privadas de socios y gestión interna requieren autenticación y no son indexables.
