@@ -39,6 +39,7 @@ const AsociarseV7V6 = lazy(() => import('./pages/AsociarseV7V6'));
 const AsociarseV7Terpenos = lazy(() => import('./pages/AsociarseV7Terpenos'));
 const AsociarseV7V8 = lazy(() => import('./pages/AsociarseV7V8'));
 const VerificarQr = lazy(() => import('./pages/VerificarQr'));
+const SpotStory = lazy(() => import('./pages/SpotStory'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
@@ -92,6 +93,7 @@ function isAgeGateExempt(pathname) {
   return (
     isPrivatePathname(pathname) ||
     pathname === '/verificar' ||
+    pathname === '/spot-story' ||
     pathname === '/404'
   );
 }
@@ -100,6 +102,7 @@ function AppShell() {
   const { pathname } = useLocation();
   const showAgeGate = !isAgeGateExempt(pathname);
   const isV2Showcase =
+    pathname === '/spot-story' ||
     pathname === '/v2' ||
     pathname.startsWith('/v2/') ||
     pathname === '/v3' ||
@@ -135,7 +138,7 @@ function AppShell() {
           <Route path="/v4/asociarse" element={<AsociarseV4 />} />
           <Route path="/v5/asociarse" element={<AsociarseV5 />} />
           <Route path="/v6/asociarse" element={<AsociarseV6 />} />
-          <Route path="/v7/asociarse" element={<AsociarseV7V8 />} />
+          <Route path="/v7/asociarse" element={<AsociarseV7V5 />} />
           <Route path="/v7/asociarse-v1" element={<AsociarseV7 />} />
           <Route path="/v7/asociarse-v2" element={<AsociarseV7V2 />} />
           <Route path="/v7/asociarse-v3" element={<AsociarseV7V3 />} />
@@ -148,6 +151,7 @@ function AppShell() {
           <Route path="/geneticas" element={<Geneticas />} />
           <Route path="/cultivos" element={<Cultivos />} />
           <Route path="/verificar" element={<VerificarQr />} />
+          <Route path="/spot-story" element={<SpotStory />} />
 
           {/* Portal de Socios / Pacientes (protegido por rol SOCIO) */}
           <Route path="/portal" element={<Navigate to="/portal/resumen" replace />} />

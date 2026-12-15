@@ -6,7 +6,6 @@ import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import { IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
 import { WhatsAppGummyIcon } from '../components/GekkoIcons';
 import { LegalNoticeModalTrigger } from '../components/LegalNoticeAccordion';
-import AsociarseV7Switcher from '../components/AsociarseV7Switcher';
 import './AsociarseV7V5.css';
 
 const CINEMATIC_EASE = [0.22, 1, 0.36, 1];
@@ -50,6 +49,15 @@ const TRICHOME_PARTICLES = [
   { id: 11, left: '8%', top: '48%', size: 2.5, delay: '2.8s', duration: '13.5s', gold: true },
   { id: 12, left: '46%', top: '12%', size: 2, delay: '1.5s', duration: '14s', gold: true },
 ];
+
+const COMPANION_OPTIONS = [
+  'Descanso nocturno',
+  'Foco y día',
+  'Equilibrio / CBD',
+  'Quiero asesoramiento',
+];
+
+const TIME_SLOTS = ['Mañana', 'Tarde', 'Indistinto'];
 
 function GekkoMark({ size = 22, color = '#D4A359' }) {
   return (
@@ -116,9 +124,10 @@ export default function AsociarseV7V5() {
   const [formData, setFormData] = useState({
     reprocann: validInitialEstado,
     nombre: '',
+    whatsapp: '',
     email: '',
-    codigoArea: '',
-    celular: '',
+    objetivo: '',
+    franja: 'Indistinto',
     consulta: '',
   });
   const [showComment, setShowComment] = useState(false);
@@ -130,7 +139,6 @@ export default function AsociarseV7V5() {
 
   const autoAdvanceRef = useRef(null);
   const nombreInputRef = useRef(null);
-  const areaInputRef = useRef(null);
   const commentInputRef = useRef(null);
 
   useEffect(() => {
@@ -169,7 +177,6 @@ export default function AsociarseV7V5() {
 
     window.setTimeout(() => {
       if (targetStep === 2) nombreInputRef.current?.focus({ preventScroll: true });
-      if (targetStep === 3) areaInputRef.current?.focus({ preventScroll: true });
     }, 180);
   }, []);
 
@@ -195,37 +202,38 @@ export default function AsociarseV7V5() {
     [goToStep, searchParams, setSearchParams]
   );
 
+  // Paso 2: Nombre + WhatsApp obligatorios, Email opcional
   const handleContinueFromStep2 = useCallback(() => {
     const errs = {};
     if (!formData.nombre.trim() || formData.nombre.trim().length < 2) {
       errs.nombre = 'Ingresá tu nombre y apellido.';
     }
-    if (!formData.email.trim() || !formData.email.includes('@')) {
-      errs.email = 'Ingresá un correo electrónico válido.';
+    const digits = formData.whatsapp.replace(/\D/g, '');
+    if (digits.length < 7) {
+      errs.whatsapp = 'Ingresá tu código de área y número (ej. 11 5555-0000).';
     }
+    const trimmedEmail = formData.email.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errs.email = 'Revisá el formato del correo o dejalo vacío.';
+    }
+
     if (Object.keys(errs).length > 0) {
       setFieldErrors(errs);
       setErrorMsg('Revisá los campos señalados para continuar.');
       return;
     }
     goToStep(3);
-  }, [formData.email, formData.nombre, goToStep]);
+  }, [formData.email, formData.nombre, formData.whatsapp, goToStep]);
 
   const submitRequest = useCallback(async () => {
-    const errs = {};
-    if (!formData.codigoArea.trim()) errs.codigoArea = 'Ingresá tu cód. de área.';
-    if (!formData.celular.trim()) errs.celular = 'Ingresá tu número de WhatsApp.';
-    if (Object.keys(errs).length > 0) {
-      setFieldErrors(errs);
-      setErrorMsg('Completá tu código de área y WhatsApp para enviar.');
-      return;
-    }
+    if (status !== 'idle') return;
 
     setErrorMsg('');
     setFieldErrors({});
     setStatus('submitting');
 
-    const telefonoCompleto = `${formData.codigoArea.trim()} ${formData.celular.trim()}`.trim();
+    const rawWa = formData.whatsapp.trim();
+    const telefonoCompleto = rawWa.startsWith('+') ? rawWa : `+54 9 ${rawWa}`;
     const reprocannEstado =
       formData.reprocann === 'aprobado'
         ? 'Aprobado'
@@ -234,18 +242,24 @@ export default function AsociarseV7V5() {
           : 'Sin trámite';
 
     const localCode = generateAdmissionCode();
+    const motivoParts = [
+      formData.objetivo ? `Acompañamiento: ${formData.objetivo}` : '',
+      `Franja horaria: ${formData.franja}`,
+      formData.consulta.trim() ? `Consulta: ${formData.consulta.trim()}` : '',
+    ].filter(Boolean);
+    const motivoResumen = motivoParts.join(' · ');
 
     if (IS_API_ENABLED) {
       try {
         const res = await publicApi.createSolicitudAlta({
           nombre: formData.nombre.trim(),
-          email: formData.email.trim(),
-          telefono: telefonoCompleto || '11 0000-0000',
+          email: formData.email.trim() || undefined,
+          telefono: telefonoCompleto,
           tieneReprocann: formData.reprocann === 'aprobado',
           reprocannEstado,
-          motivoConsulta: formData.consulta.trim() || undefined,
+          motivoConsulta: motivoResumen,
           planSugeridoId: 'equilibrio-30',
-          origen: '/v7/asociarse-v5',
+          origen: '/v7/asociarse',
           consentimientoAceptado: true,
         });
         const serverCode = res?.codigo || res?.code || res?.id;
@@ -264,11 +278,13 @@ export default function AsociarseV7V5() {
       const altaPayload = {
         codigo: localCode,
         nombre: formData.nombre.trim(),
-        email: formData.email.trim(),
-        telefono: telefonoCompleto || 'A confirmar',
+        email: formData.email.trim() || 'No informado (coordinación WhatsApp)',
+        telefono: telefonoCompleto,
         reprocann: reprocannEstado,
-        motivoConsulta: formData.consulta.trim(),
-        origen: 'Web /v7/asociarse-v5',
+        objetivo: formData.objetivo || 'A conversar en entrevista',
+        franjaHoraria: formData.franja,
+        motivoConsulta: motivoResumen,
+        origen: 'Web /v7/asociarse',
       };
       if (admin?.solicitarAltaPortal) {
         admin.solicitarAltaPortal(altaPayload);
@@ -278,7 +294,7 @@ export default function AsociarseV7V5() {
       setRequestCode(localCode);
       setStatus('submitted');
     }, 260);
-  }, [admin, formData]);
+  }, [admin, formData, status]);
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
@@ -328,15 +344,20 @@ export default function AsociarseV7V5() {
         return;
       }
 
-      if (e.key === 'Enter' && !isEditingField && step === 2) {
-        e.preventDefault();
-        handleContinueFromStep2();
+      if (e.key === 'Enter' && !isEditingField) {
+        if (step === 2) {
+          e.preventDefault();
+          handleContinueFromStep2();
+        } else if (step === 3 && tag !== 'button') {
+          e.preventDefault();
+          submitRequest();
+        }
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToStep, handleContinueFromStep2, handleSelectRoute, status, step]);
+  }, [goToStep, handleContinueFromStep2, handleSelectRoute, status, step, submitRequest]);
 
   const handleFieldKeyDown = (e) => {
     if (e.key === 'Enter') {
@@ -363,9 +384,25 @@ export default function AsociarseV7V5() {
     });
   };
 
-  const whatsappSummaryUrl = `${WHATSAPP_URL}?text=${encodeURIComponent(
-    `Hola Gekko Club Social, envié mi solicitud de admisión (${requestCode || 'GK'}). Ruta: ${currentOption.badge}. Nombre: ${formData.nombre.trim() || 'A confirmar'}.`
-  )}`;
+  const toggleObjetivo = (option) => {
+    setFormData((prev) => ({
+      ...prev,
+      objetivo: prev.objetivo === option ? '' : option,
+    }));
+  };
+
+  const firstName = formData.nombre.trim().split(' ')[0];
+
+  const whatsappParts = [
+    `Hola Gekko Club Social, envié mi solicitud de admisión (${requestCode || 'GK'}).`,
+    `Ruta: ${currentOption.badge}.`,
+    `Nombre: ${formData.nombre.trim() || 'A confirmar'}.`,
+    formData.objetivo ? `Búsqueda: ${formData.objetivo}.` : '',
+    `Franja horaria preferida: ${formData.franja}.`,
+    formData.consulta.trim() ? `Consulta: ${formData.consulta.trim()}.` : '',
+  ].filter(Boolean);
+
+  const whatsappSummaryUrl = `${WHATSAPP_URL}?text=${encodeURIComponent(whatsappParts.join(' '))}`;
 
   return (
     <div className={`av75-root is-stage-${visualStage} ${status === 'submitted' ? 'is-submitted' : ''}`}>
@@ -389,7 +426,6 @@ export default function AsociarseV7V5() {
           );
         })}
 
-        {/* Velo oscuro sutil + temperatura de color por etapa */}
         <div className="av75-veil" />
         <div className="av75-temp-tint" />
         <div className="av75-film-grain" />
@@ -417,22 +453,23 @@ export default function AsociarseV7V5() {
           ))}
         </motion.div>
 
-        {/* Pulso cálido radial al enviar la solicitud */}
         {status === 'submitted' && <div className="av75-submit-wave" />}
       </div>
 
-      {/* Header mínimo */}
+      {/* Header mínimo con isotipo constante en los 3 pasos + Volver */}
       <header className="av75-header">
         <Link to="/v7" className="av75-mark-link" aria-label="Volver a Gekko Club Social">
           <span className="av75-mark-badge">
             <GekkoMark size={20} color="#D4A359" />
           </span>
+          <span className="av75-mark-text">
+            <strong>GEKKO</strong>
+            <span>Club Social</span>
+          </span>
         </Link>
 
-        <AsociarseV7Switcher active="v5" />
-
         <Link to="/v7" className="av75-close-link">
-          <span>Volver</span>
+          <span>Volver al inicio</span>
           <span className="av75-close-x" aria-hidden="true">
             ×
           </span>
@@ -472,7 +509,7 @@ export default function AsociarseV7V5() {
         </div>
       </div>
 
-      {/* Flujo Focus centrado en una sola columna (max-w-2xl) */}
+      {/* Flujo Focus centrado sin saltos de altura */}
       <main className="av75-main">
         <div className="av75-focus-container">
           <AnimatePresence mode="wait">
@@ -480,10 +517,10 @@ export default function AsociarseV7V5() {
               <motion.section
                 key="submitted"
                 className="av75-step-block"
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.4, ease: CINEMATIC_EASE }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.38, ease: CINEMATIC_EASE }}
                 aria-live="polite"
               >
                 <div className="av75-code-pill">
@@ -492,10 +529,24 @@ export default function AsociarseV7V5() {
                 </div>
 
                 <h1 className="av75-question">
-                  Listo, {formData.nombre.trim().split(' ')[0] || 'recibimos tu solicitud'}.
+                  Listo, {firstName || 'recibimos tu solicitud'}.
                 </h1>
 
                 <p className="av75-confirm-line">{currentOption.nextOneLiner}</p>
+
+                <div className="av75-confirm-prefs">
+                  <span>
+                    <b>Ruta:</b> {currentOption.badge}
+                  </span>
+                  {formData.objetivo && (
+                    <span>
+                      <b>Búsqueda:</b> {formData.objetivo}
+                    </span>
+                  )}
+                  <span>
+                    <b>Franja:</b> {formData.franja}
+                  </span>
+                </div>
 
                 <div className="av75-confirm-actions">
                   <a
@@ -516,10 +567,10 @@ export default function AsociarseV7V5() {
               <motion.section
                 key="step-1"
                 className="av75-step-block"
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.34, ease: CINEMATIC_EASE }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.32, ease: CINEMATIC_EASE }}
               >
                 <div className="av75-eyebrow-row">
                   <span className="av75-step-index">01 · VEGETATIVO</span>
@@ -575,10 +626,10 @@ export default function AsociarseV7V5() {
                 className="av75-step-block"
                 onSubmit={handleFormSubmit}
                 noValidate
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.34, ease: CINEMATIC_EASE }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.32, ease: CINEMATIC_EASE }}
               >
                 <div className="av75-eyebrow-row">
                   <span className="av75-step-index">02 · FLORACIÓN</span>
@@ -594,9 +645,10 @@ export default function AsociarseV7V5() {
                   </button>
                 </div>
 
-                <h1 className="av75-question">¿Cómo te llamás y dónde te escribimos?</h1>
+                <h1 className="av75-question">¿Cómo te llamás y a qué WhatsApp te escribimos?</h1>
 
                 <div className="av75-minimal-fields">
+                  {/* 1. Nombre y apellido (obligatorio) */}
                   <div className={`av75-underline-field ${fieldErrors.nombre ? 'has-error' : ''}`}>
                     <label htmlFor="av75-nombre">Nombre y apellido</label>
                     <input
@@ -614,8 +666,37 @@ export default function AsociarseV7V5() {
                     </span>
                   </div>
 
+                  {/* 2. WhatsApp único con prefijo fijo discreto +54 9 */}
+                  <div className={`av75-underline-field ${fieldErrors.whatsapp ? 'has-error' : ''}`}>
+                    <label htmlFor="av75-whatsapp">WhatsApp</label>
+                    <div className="av75-wa-input-row">
+                      <span className="av75-wa-prefix" aria-hidden="true">
+                        +54 9
+                      </span>
+                      <input
+                        id="av75-whatsapp"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel-national"
+                        placeholder="11 5555-0000"
+                        value={formData.whatsapp}
+                        onChange={(e) => updateField('whatsapp', e.target.value)}
+                        onKeyDown={handleFieldKeyDown}
+                      />
+                    </div>
+                    <span className="av75-inline-err" role="alert">
+                      {fieldErrors.whatsapp || '\u00A0'}
+                    </span>
+                  </div>
+
+                  {/* 3. Correo electrónico (claramente opcional) */}
                   <div className={`av75-underline-field ${fieldErrors.email ? 'has-error' : ''}`}>
-                    <label htmlFor="av75-email">Correo electrónico</label>
+                    <label htmlFor="av75-email">
+                      Correo electrónico{' '}
+                      <span className="av75-label-optional">
+                        (Opcional · para recibir el comprobante)
+                      </span>
+                    </label>
                     <input
                       id="av75-email"
                       type="email"
@@ -660,59 +741,71 @@ export default function AsociarseV7V5() {
                 className="av75-step-block"
                 onSubmit={handleFormSubmit}
                 noValidate
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.34, ease: CINEMATIC_EASE }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.32, ease: CINEMATIC_EASE }}
               >
                 <div className="av75-eyebrow-row">
                   <span className="av75-step-index">03 · COSECHA / LISTO</span>
                   <span className="av75-step-tag">
-                    {currentOption.badge} · {formData.nombre.trim().split(' ')[0] || 'Último paso'}
+                    {currentOption.badge} · {firstName || 'Último paso'}
                   </span>
                 </div>
 
-                <h1 className="av75-question">¿A qué WhatsApp coordinamos tu admisión?</h1>
+                <h1 className="av75-question">Último detalle para tu charla inicial</h1>
 
-                <div className="av75-minimal-fields">
-                  <div className="av75-phone-grid">
+                <div className="av75-prefs-blocks">
+                  {/* Bloque 1: ¿Qué buscás acompañar? (4 pills livianos, 1 clic / opcional) */}
+                  <div className="av75-pref-group">
+                    <span className="av75-pref-label">
+                      ¿Qué buscás acompañar? <em>(opcional)</em>
+                    </span>
                     <div
-                      className={`av75-underline-field ${
-                        fieldErrors.codigoArea ? 'has-error' : ''
-                      }`}
+                      className="av75-pills-grid"
+                      role="group"
+                      aria-label="Objetivo de acompañamiento"
                     >
-                      <label htmlFor="av75-area">Cód. área</label>
-                      <input
-                        ref={areaInputRef}
-                        id="av75-area"
-                        type="tel"
-                        inputMode="numeric"
-                        placeholder="11"
-                        value={formData.codigoArea}
-                        onChange={(e) => updateField('codigoArea', e.target.value)}
-                        onKeyDown={handleFieldKeyDown}
-                      />
-                      <span className="av75-inline-err" role="alert">
-                        {fieldErrors.codigoArea || '\u00A0'}
-                      </span>
+                      {COMPANION_OPTIONS.map((option) => {
+                        const isActive = formData.objetivo === option;
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            aria-pressed={isActive}
+                            className={`av75-pref-pill ${isActive ? 'is-active' : ''}`}
+                            onClick={() => toggleObjetivo(option)}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
                     </div>
+                  </div>
 
+                  {/* Bloque 2: Franja horaria preferida (3 pills compactas en una línea) */}
+                  <div className="av75-pref-group">
+                    <span className="av75-pref-label">Franja horaria preferida</span>
                     <div
-                      className={`av75-underline-field ${fieldErrors.celular ? 'has-error' : ''}`}
+                      className="av75-time-row"
+                      role="radiogroup"
+                      aria-label="Franja horaria preferida"
                     >
-                      <label htmlFor="av75-cel">Número de WhatsApp</label>
-                      <input
-                        id="av75-cel"
-                        type="tel"
-                        inputMode="tel"
-                        placeholder="5555-0000"
-                        value={formData.celular}
-                        onChange={(e) => updateField('celular', e.target.value)}
-                        onKeyDown={handleFieldKeyDown}
-                      />
-                      <span className="av75-inline-err" role="alert">
-                        {fieldErrors.celular || '\u00A0'}
-                      </span>
+                      {TIME_SLOTS.map((slot) => {
+                        const isActive = formData.franja === slot;
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            role="radio"
+                            aria-checked={isActive}
+                            className={`av75-time-pill ${isActive ? 'is-active' : ''}`}
+                            onClick={() => updateField('franja', slot)}
+                          >
+                            {slot}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -741,7 +834,7 @@ export default function AsociarseV7V5() {
                               ref={commentInputRef}
                               id="av75-consulta"
                               rows={2}
-                              placeholder="Horarios de preferencia o dudas puntuales (opcional)..."
+                              placeholder="Alguna duda sobre vinculación o disponibilidad..."
                               value={formData.consulta}
                               onChange={(e) => updateField('consulta', e.target.value)}
                               onKeyDown={handleFieldKeyDown}
