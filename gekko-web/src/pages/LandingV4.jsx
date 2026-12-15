@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '../utils/siteConfig';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL, buildWhatsAppSolicitudeUrl } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
+import { SolicitudeCartButton, SolicitudeQuickButton } from '../components/SolicitudeDrawer';
 import './LandingV4.css';
 
 import heroDarkroom from '../assets/v4/v4_hero_darkroom.webp';
@@ -213,12 +215,6 @@ const REPROCANN_ROUTES = [
   },
 ];
 
-function buildSpecimenWhatsappUrl(itemName) {
-  const base = WHATSAPP_URL.split('?')[0];
-  const msg = `Hola Gekko, quiero consultar disponibilidad y solicitar ${itemName} en el marco de REPROCANN.`;
-  return `${base}?text=${encodeURIComponent(msg)}`;
-}
-
 function V4CinemaLightbox({ items, activeIndex, onChangeIndex, onClose }) {
   const isOpen = activeIndex !== null && items.length > 0 && Boolean(items[activeIndex]);
   const current = isOpen ? items[activeIndex] : null;
@@ -377,17 +373,32 @@ function SpecimenCard({ item, onOpenLightbox }) {
           ))}
         </div>
 
-        <div className="v4-specimen-foot">
+        <div className="v4-specimen-foot" style={{ flexWrap: 'wrap', gap: '8px' }}>
           <span className="v4-specimen-orient">{item.orientation}</span>
-          <a
-            href={buildSpecimenWhatsappUrl(item.name)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="v4-specimen-request"
-          >
-            <WhatsAppGummyIcon size={15} />
-            Solicitar ↗
-          </a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <SolicitudeQuickButton
+              variant="warm"
+              item={{ ...item, lote: item.lot }}
+            />
+            <a
+              href={buildWhatsAppSolicitudeUrl({
+                items: [
+                  {
+                    name: item.name,
+                    lote: item.lot,
+                    unit: /aceite/i.test(item.name) ? 'frasco' : 'g',
+                    quantity: /aceite/i.test(item.name) ? 1 : 5,
+                  },
+                ],
+              })}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="v4-specimen-request"
+            >
+              <WhatsAppGummyIcon size={15} />
+              O escribinos ↗
+            </a>
+          </div>
         </div>
       </div>
     </article>
@@ -595,9 +606,12 @@ export default function LandingV4() {
             <a href="#cierre">Contacto</a>
           </nav>
 
-          <Link to="/v4/asociarse" className="v4-nav-cta">
-            Solicitar admisión
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <SolicitudeCartButton variant={navTheme === 'dark' ? 'dark' : 'warm'} />
+            <Link to="/v4/asociarse" className="v4-nav-cta">
+              Solicitar admisión
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -1010,6 +1024,7 @@ export default function LandingV4() {
                   Admisión
                 </Link>
               </div>
+              <LegalNoticeAccordion variant="dark" />
             </div>
           </footer>
         </section>

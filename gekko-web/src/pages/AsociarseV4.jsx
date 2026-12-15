@@ -4,6 +4,7 @@ import { publicApi } from '../api/endpoints';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
 import salasMacroBackdrop from '../assets/v4/v4_salas_macro_backdrop.webp';
 import './AsociarseV4.css';
 
@@ -469,6 +470,9 @@ export default function AsociarseV4() {
 
       {/* Always-Visible Compact Footer */}
       <footer className="av4-footer">
+        <div className="av4-footer-inner" style={{ marginBottom: '0.75rem' }}>
+          <LegalNoticeAccordion variant="dark" />
+        </div>
         <div className="av4-footer-inner">
           <span>Gekko Club Social · Asociación Civil sin fines de lucro · Ley 27.350</span>
           <div className="av4-footer-links">

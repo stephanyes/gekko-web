@@ -1,0 +1,570 @@
+/* ==========================================================================
+   Cultivo25D — Visor Real Estático + Ficha Técnica Full View (Gekko V7)
+   Fondo limpio y sobrio, cero tilt/parallax, cero scroll interno en ficha
+   ========================================================================== */
+
+.cl25-root {
+  --cl25-gold: #d4a359;
+  --cl25-obsidian: #07120d;
+  --cl25-bone: #f8f9f6;
+  --cl25-muted: rgba(248, 249, 246, 0.72);
+  --cl25-glass: rgba(255, 255, 255, 0.03);
+  --cl25-border: rgba(255, 255, 255, 0.08);
+  --cl25-display: "Outfit", "Outfit Fallback", sans-serif;
+  --cl25-body: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", sans-serif;
+
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: calc(100dvh - 118px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: radial-gradient(ellipse 92% 82% at 50% 44%, #10231a 0%, #09150f 64%, #060f0b 100%);
+  color: var(--cl25-bone);
+  font-family: var(--cl25-body);
+}
+
+/* ==========================================================================
+   SHELL & GRID (items-stretch con min-height uniforme para cero saltos)
+   ========================================================================== */
+.cl25-shell {
+  width: min(1260px, calc(100% - 2.5rem));
+  margin-inline: auto;
+  padding: 1.1rem 0;
+}
+
+.cl25-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(360px, 424px);
+  gap: clamp(1.25rem, 2.5vw, 1.9rem);
+  align-items: stretch;
+  min-height: 576px;
+}
+
+/* ==========================================================================
+   COLUMNA IZQUIERDA: VISOR ESTÁTICO + FLECHAS + LÍNEA DE TIEMPO FULL-WIDTH
+   ========================================================================== */
+.cl25-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.cl25-viewer-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 420px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #07120d;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.cl25-media-box {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.cl25-media-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.cl25-media-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cl25-media-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(7, 18, 13, 0.5) 0%,
+    transparent 32%,
+    rgba(7, 18, 13, 0.24) 100%
+  );
+  pointer-events: none;
+}
+
+/* Indicadores discretos (barras finas) en el borde superior del visor */
+.cl25-media-dots {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cl25-media-dot {
+  width: 22px;
+  height: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(248, 249, 246, 0.32);
+  cursor: pointer;
+  transition: background-color 180ms ease, width 180ms ease;
+}
+
+.cl25-media-dot:hover {
+  background: rgba(248, 249, 246, 0.65);
+}
+
+.cl25-media-dot.is-active {
+  width: 34px;
+  background: var(--cl25-gold);
+}
+
+/* Controles discretos en esquina superior derecha */
+.cl25-viewer-controls {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cl25-ctrl-pill {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(7, 18, 13, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--cl25-bone);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.cl25-ctrl-pill:hover {
+  border-color: var(--cl25-gold);
+  background: rgba(20, 42, 32, 0.85);
+}
+
+/* Flechas de navegación sobre el visor (centradas verticalmente en bordes izq/der) */
+.cl25-visor-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(7, 18, 13, 0.44);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--cl25-bone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.cl25-visor-arrow.is-prev {
+  left: 14px;
+}
+
+.cl25-visor-arrow.is-next {
+  right: 14px;
+}
+
+.cl25-visor-arrow:hover {
+  border-color: var(--cl25-gold);
+  background: rgba(212, 163, 89, 0.22);
+  color: #f5e6cc;
+}
+
+/* 2 Badges de telemetría estáticos en bordes inferiores del visor */
+.cl25-hud-badges.is-desktop {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.cl25-hud-badges.is-mobile {
+  display: none;
+}
+
+.cl25-hud-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(7, 18, 13, 0.54);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+.cl25-hud-badges.is-desktop .cl25-hud-badge {
+  position: absolute;
+}
+
+.cl25-hud-badge.is-pos-0 {
+  left: 16px;
+  bottom: 16px;
+}
+
+.cl25-hud-badge.is-pos-1 {
+  right: 16px;
+  bottom: 16px;
+}
+
+.cl25-hud-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--cl25-gold);
+  flex: 0 0 auto;
+}
+
+.cl25-hud-badge-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.cl25-hud-badge-copy span {
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cl25-gold);
+}
+
+.cl25-hud-badge-copy strong {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--cl25-bone);
+}
+
+/* Barra de línea de tiempo 100% dedicada a las 4 etapas (sin cortes de texto) */
+.cl25-timeline-bar {
+  flex: 0 0 auto;
+  padding: 0.75rem 0.9rem;
+  border-radius: 16px;
+  background: var(--cl25-glass);
+  border: 1px solid var(--cl25-border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.cl25-timeline-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(248, 249, 246, 0.1);
+  overflow: hidden;
+}
+
+.cl25-timeline-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, var(--cl25-gold));
+}
+
+.cl25-timeline-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cl25-time-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cl25-muted);
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.cl25-time-btn:hover {
+  color: var(--cl25-bone);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.cl25-time-btn.is-active {
+  border-color: rgba(212, 163, 89, 0.45);
+  background: rgba(212, 163, 89, 0.14);
+  color: var(--cl25-bone);
+  font-weight: 700;
+}
+
+.cl25-time-num {
+  font-family: var(--cl25-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--cl25-gold);
+}
+
+/* ==========================================================================
+   COLUMNA DERECHA: FICHA TÉCNICA EN FULL VIEW (cero scroll interno)
+   ========================================================================== */
+.cl25-player-card {
+  padding: 1.15rem 1.3rem;
+  border-radius: 22px;
+  background: var(--cl25-glass);
+  border: 1px solid var(--cl25-border);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  box-sizing: border-box;
+}
+
+.cl25-player-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.cl25-player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cl25-eyebrow {
+  font-family: var(--cl25-display);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--cl25-gold);
+}
+
+.cl25-equip-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(212, 163, 89, 0.14);
+  border: 1px solid rgba(212, 163, 89, 0.28);
+  color: #f5e6cc;
+  font-size: 0.67rem;
+  font-weight: 700;
+}
+
+.cl25-title-block h1 {
+  margin: 0;
+  font-family: var(--cl25-display);
+  font-size: clamp(1.22rem, 1.85vw, 1.48rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--cl25-bone);
+}
+
+.cl25-title-block p {
+  margin: 0.32rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.46;
+  color: var(--cl25-muted);
+}
+
+.cl25-metrics-section,
+.cl25-trace-section {
+  padding-top: 0.62rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.cl25-section-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cl25-gold);
+  margin-bottom: 0.4rem;
+}
+
+.cl25-metrics-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.44rem;
+}
+
+.cl25-metric-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cl25-metric-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.cl25-metric-meta strong {
+  color: var(--cl25-bone);
+}
+
+.cl25-metric-meta span {
+  color: var(--cl25-muted);
+  font-size: 0.7rem;
+}
+
+.cl25-bar-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(248, 249, 246, 0.1);
+  overflow: hidden;
+}
+
+.cl25-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, var(--cl25-gold));
+}
+
+.cl25-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.34rem;
+}
+
+.cl25-check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  line-height: 1.38;
+  color: var(--cl25-muted);
+}
+
+.cl25-check-mark {
+  color: #34d399;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+/* Footer anclado abajo */
+.cl25-player-foot {
+  margin-top: auto;
+  padding-top: 0.72rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 0.44rem;
+}
+
+.cl25-btn-gold,
+.cl25-btn-ghost {
+  width: 100%;
+  min-height: 39px;
+  padding: 0 1.1rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms ease, filter 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.cl25-btn-gold {
+  border: 0;
+  background: var(--cl25-gold);
+  color: var(--cl25-obsidian);
+}
+
+.cl25-btn-gold:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.cl25-btn-ghost {
+  border: 1px solid var(--cl25-border);
+  background: transparent;
+  color: var(--cl25-muted);
+  font-size: 0.75rem;
+  min-height: 34px;
+}
+
+.cl25-btn-ghost:hover {
+  border-color: rgba(212, 163, 89, 0.45);
+  color: var(--cl25-bone);
+}
+
+/* ==========================================================================
+   RESPONSIVE (< 1024px y Mobile < 768px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .cl25-grid {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .cl25-viewer-frame {
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (max-width: 767px) {
+  .cl25-shell {
+    width: calc(100% - 1.5rem);
+  }
+
+  .cl25-hud-badges.is-desktop {
+    display: none;
+  }
+
+  .cl25-hud-badges.is-mobile {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .cl25-timeline-steps {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .cl25-timeline-steps::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cl25-time-btn {
+    flex: 0 0 auto;
+  }
+}

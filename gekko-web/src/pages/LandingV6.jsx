@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '../utils/siteConfig';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL, buildWhatsAppSolicitudeUrl } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
+import { SolicitudeCartButton, SolicitudeQuickButton } from '../components/SolicitudeDrawer';
 import './LandingV6.css';
 
 import frutilatoStudio from '../assets/v3/v3_frutilato_studio.webp';
@@ -360,7 +362,7 @@ const V6_FAQS = [
   },
 ];
 
-function V6FullscreenViewer({ viewer, onClose, onChangeIndex }) {
+function V6FullscreenViewer({ viewer, onClose, onChangeIndex, isDarkSurface = false }) {
   const dialogRef = useRef(null);
   const [isZoomed, setIsZoomed] = useState(false);
   const [origin, setOrigin] = useState({ x: 50, y: 50 });
@@ -420,8 +422,8 @@ function V6FullscreenViewer({ viewer, onClose, onChangeIndex }) {
   return (
     <dialog
       ref={dialogRef}
-      className="v6-lightbox"
-      aria-label={current ? `Vista en pantalla completa: ${current.title}` : 'Visor de imagen'}
+      className={`v6-lightbox ${isDarkSurface ? 'is-dark' : 'is-warm'}`}
+      aria-label={current ? `Vista detalle: ${current.title}` : 'Visor de imagen'}
       onClose={handleClose}
       onClick={(e) => {
         if (e.target === dialogRef.current) handleClose();
@@ -903,9 +905,12 @@ export default function LandingV6() {
             })}
           </nav>
 
-          <Link to={`/v6/asociarse?estado=${selectedReproId}`} className="v6-header-cta">
-            Asociarme
-          </Link>
+          <div className="v6-header-actions">
+            <SolicitudeCartButton variant={isDarkView ? 'dark' : 'warm'} />
+            <Link to={`/v6/asociarse?estado=${selectedReproId}`} className="v6-header-cta">
+              Asociarme
+            </Link>
+          </div>
         </div>
 
         {/* Barra compacta de vistas en mobile (1 toque, sin menú desplegable) */}
@@ -992,6 +997,29 @@ export default function LandingV6() {
                 </div>
 
                 <div className="v6-left-actions">
+                  <div className="v6-actions-primary">
+                    <SolicitudeQuickButton
+                      variant="warm"
+                      item={{ ...activeItem, category }}
+                    />
+                    <a
+                      href={buildWhatsAppSolicitudeUrl({
+                        items: [
+                          {
+                            name: activeItem.name,
+                            unit: category === 'aceites' ? 'frasco' : 'g',
+                            quantity: category === 'aceites' ? 1 : 5,
+                          },
+                        ],
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="v6-wa-pill"
+                    >
+                      <WhatsAppGummyIcon size={15} />
+                      <span>WhatsApp</span>
+                    </a>
+                  </div>
                   <button
                     type="button"
                     className="v6-drawer-trigger"
@@ -1004,7 +1032,7 @@ export default function LandingV6() {
                       })
                     }
                   >
-                    Trazabilidad y REPROCANN →
+                    Ver trazabilidad y REPROCANN →
                   </button>
                 </div>
               </div>
@@ -1030,11 +1058,7 @@ export default function LandingV6() {
                     fetchPriority="high"
                   />
                   <span className="v6-fullscreen-hint">
-                    <span>
-                      {activeItem.category === 'flores'
-                        ? 'Ver cogollo en Full-Screen ↗'
-                        : 'Ver frasco en Full-Screen ↗'}
-                    </span>
+                    <span>Ampliar vista detalle ↗</span>
                   </span>
                 </button>
               </div>
@@ -1327,6 +1351,8 @@ export default function LandingV6() {
                 </div>
               </div>
 
+              <LegalNoticeAccordion variant="warm" />
+
               <footer className="v6-mini-footer">
                 <span>
                   Gekko Club Social · Asociación Civil sin fines de lucro · Ley 27.350 · Prohibida
@@ -1347,9 +1373,10 @@ export default function LandingV6() {
         )}
       </main>
 
-      {/* Lightbox Full-Screen Macro */}
+      {/* Lightbox Modal Detalle */}
       <V6FullscreenViewer
         viewer={viewer}
+        isDarkSurface={isDarkView}
         onClose={() => setViewer(null)}
         onChangeIndex={(nextIdx) =>
           setViewer((prev) => (prev ? { ...prev, index: nextIdx } : null))

@@ -1,0 +1,735 @@
+/* ==========================================================================
+   Reprocann25D — Mapa Interactivo 2.5D + Ficha Player Fija (Identidad Gekko)
+   Paleta: #1A382B · #07120D · #D4A359 · #F8F9F6 | Outfit + Plus Jakarta Sans
+   ========================================================================== */
+
+.r25-root {
+  --r25-pine: #1a382b;
+  --r25-obsidian: #07120d;
+  --r25-gold: #d4a359;
+  --r25-bone: #f8f9f6;
+  --r25-muted: rgba(248, 249, 246, 0.72);
+  --r25-glass: rgba(255, 255, 255, 0.03);
+  --r25-border: rgba(255, 255, 255, 0.08);
+  --r25-display: "Outfit", "Outfit Fallback", sans-serif;
+  --r25-body: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", sans-serif;
+
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: calc(100dvh - 118px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(155deg, #163125 0%, #0d2018 52%, #08150f 100%);
+  color: var(--r25-bone);
+  font-family: var(--r25-body);
+}
+
+/* ==========================================================================
+   ATMÓSFERA 2.5D (Z-0)
+   ========================================================================== */
+.r25-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.r25-studio-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    128deg,
+    rgba(248, 249, 246, 0.045) 0%,
+    rgba(212, 163, 89, 0.025) 26%,
+    transparent 56%
+  );
+}
+
+.r25-dynamic-glow {
+  position: absolute;
+  left: 34%;
+  width: min(640px, 68vw);
+  height: min(640px, 68vw);
+  margin-left: calc(min(640px, 68vw) / -2);
+  margin-top: calc(min(640px, 68vw) / -2);
+  border-radius: 50%;
+  filter: blur(46px);
+  will-change: top, background;
+}
+
+.r25-arch-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(248, 249, 246, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 249, 246, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 68% 68% at 38% 52%, #000 18%, transparent 76%);
+  mask-image: radial-gradient(ellipse 68% 68% at 38% 52%, #000 18%, transparent 76%);
+}
+
+.r25-film-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* ==========================================================================
+   SHELL Y CABECERA
+   ========================================================================== */
+.r25-shell {
+  position: relative;
+  z-index: 2;
+  width: min(1260px, calc(100% - 2.5rem));
+  margin-inline: auto;
+  padding: 1.1rem 0 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.r25-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.r25-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--r25-gold);
+}
+
+.r25-eyebrow-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--r25-gold);
+}
+
+.r25-title {
+  margin: 0.25rem 0 0;
+  font-family: var(--r25-display);
+  font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--r25-bone);
+}
+
+.r25-title em {
+  font-style: normal;
+  color: var(--r25-gold);
+}
+
+.r25-route-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(10, 24, 18, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--r25-border);
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.r25-route-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  background: transparent;
+  color: var(--r25-muted);
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.r25-route-tab.is-active {
+  background: var(--r25-gold);
+  color: var(--r25-obsidian);
+}
+
+.r25-tab-code {
+  font-family: var(--r25-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  opacity: 0.82;
+}
+
+/* ==========================================================================
+   GRID PRINCIPAL (Mapa 2.5D + Ficha Player Fija)
+   ========================================================================== */
+.r25-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(356px, 424px);
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+  align-items: stretch;
+}
+
+/* ==========================================================================
+   ESCENARIO IZQUIERDO: MAPA INTERACTIVO ESTÁTICO
+   ========================================================================== */
+.r25-map-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r25-blueprint-rig {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 700 / 500;
+}
+
+.r25-blueprint-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.r25-route-path {
+  transition: stroke 260ms ease, stroke-opacity 260ms ease, stroke-width 260ms ease;
+}
+
+.r25-route-pulse {
+  stroke-dasharray: 42 380;
+  stroke-dashoffset: 422;
+  animation: r25PulseTravel 2.4s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+.r25-route-pulse.is-out {
+  stroke-dasharray: 28 220;
+  stroke-dashoffset: 248;
+  animation: r25PulseTravelOut 2.4s cubic-bezier(0.35, 0, 0.25, 1) infinite;
+}
+
+@keyframes r25PulseTravel {
+  0% { stroke-dashoffset: 422; opacity: 0; }
+  12% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes r25PulseTravelOut {
+  0%, 36% { stroke-dashoffset: 248; opacity: 0; }
+  50% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+.r25-hub-spin {
+  animation: r25HubSpin 38s linear infinite;
+}
+
+@keyframes r25HubSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* 3 Nodos de partida estáticos a la izquierda (sin movimiento en hover) */
+.r25-origin-nodes {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 31%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 13.5% 0;
+  box-sizing: border-box;
+}
+
+.r25-origin-node {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.68rem 0.78rem;
+  border-radius: 14px;
+  border: 1px solid var(--r25-border);
+  background: rgba(9, 22, 16, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--r25-bone);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 220ms ease,
+    opacity 200ms ease;
+  opacity: 0.64;
+}
+
+.r25-origin-node:hover {
+  opacity: 0.94;
+  border-color: rgba(212, 163, 89, 0.45);
+}
+
+.r25-origin-node.is-active {
+  opacity: 1;
+  border-color: rgba(212, 163, 89, 0.72);
+  background: rgba(22, 46, 35, 0.88);
+  box-shadow: 0 0 28px rgba(212, 163, 89, 0.16), 0 12px 26px rgba(0, 0, 0, 0.35);
+}
+
+.r25-node-icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(248, 249, 246, 0.12);
+  background: rgba(248, 249, 246, 0.04);
+  color: var(--r25-muted);
+  display: grid;
+  place-items: center;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.r25-origin-node.is-active .r25-node-icon {
+  color: var(--r25-gold);
+  border-color: rgba(212, 163, 89, 0.45);
+  background: rgba(212, 163, 89, 0.14);
+}
+
+.r25-node-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.r25-node-code {
+  font-family: var(--r25-display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--r25-gold);
+}
+
+.r25-node-copy strong {
+  font-family: var(--r25-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--r25-bone);
+  margin-top: 1px;
+}
+
+.r25-node-sub {
+  font-size: 0.68rem;
+  color: var(--r25-muted);
+  margin-top: 2px;
+}
+
+/* Etiquetas del Hub Central y Destino */
+.r25-landmark-label {
+  position: absolute;
+  top: 64.5%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.r25-landmark-label.is-hub {
+  left: 58.8%;
+}
+
+.r25-landmark-label.is-dest {
+  left: 86.6%;
+}
+
+.r25-landmark-label span {
+  font-family: var(--r25-display);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f5e6cc;
+  white-space: nowrap;
+}
+
+.r25-landmark-label small {
+  font-size: 0.66rem;
+  color: var(--r25-muted);
+  white-space: nowrap;
+}
+
+.r25-mobile-flow {
+  display: none;
+}
+
+/* ==========================================================================
+   COLUMNA DERECHA: FICHA "PLAYER" EN FULL VIEW (CSS Grid Stack = 0 px de salto)
+   ========================================================================== */
+.r25-player-card {
+  padding: 1.15rem 1.35rem;
+  border-radius: 22px;
+  background: var(--r25-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--r25-border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  box-sizing: border-box;
+}
+
+.r25-stack-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.r25-player-body {
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.68rem;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms ease;
+}
+
+.r25-player-body.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.r25-player-body.is-inactive {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.r25-player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.r25-route-badge {
+  font-family: var(--r25-display);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--r25-gold);
+}
+
+.r25-eta-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  color: #a7f3d0;
+  font-size: 0.69rem;
+  font-weight: 700;
+}
+
+.r25-route-title {
+  margin: 0;
+  font-family: var(--r25-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.16;
+  color: var(--r25-bone);
+}
+
+.r25-route-summary {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--r25-muted);
+}
+
+.r25-steps-list {
+  list-style: none;
+  margin: 0.1rem 0 0;
+  padding: 0.62rem 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.r25-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.r25-step-num {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(212, 163, 89, 0.14);
+  border: 1px solid rgba(212, 163, 89, 0.34);
+  color: var(--r25-gold);
+  font-family: var(--r25-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+
+.r25-step-item strong {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--r25-bone);
+}
+
+.r25-step-item p {
+  margin: 1px 0 0;
+  font-size: 0.74rem;
+  line-height: 1.38;
+  color: var(--r25-muted);
+}
+
+.r25-reqs {
+  padding-top: 0.58rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.r25-reqs-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--r25-gold);
+  margin-bottom: 0.34rem;
+}
+
+.r25-reqs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.r25-reqs li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  color: var(--r25-bone);
+}
+
+.r25-req-check {
+  color: #34d399;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* Footer anclado abajo */
+.r25-player-foot {
+  margin-top: auto;
+  padding-top: 0.72rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.r25-legal-note {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--r25-muted);
+}
+
+.r25-foot-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.r25-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 1.2rem;
+  border-radius: 999px;
+  background: var(--r25-gold);
+  color: var(--r25-obsidian);
+  font-size: 0.83rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.r25-btn-gold:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.r25-btn-wa-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--r25-border);
+  background: transparent;
+  color: var(--r25-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.r25-btn-wa-ghost:hover {
+  border-color: rgba(16, 185, 129, 0.48);
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--r25-bone);
+}
+
+/* ==========================================================================
+   RESPONSIVE (< 1024px y Mobile < 768px)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .r25-grid {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .r25-player-card {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .r25-shell {
+    width: calc(100% - 1.5rem);
+  }
+
+  .r25-route-tabs,
+  .r25-blueprint-rig {
+    display: none;
+  }
+
+  .r25-mobile-flow {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .r25-mobile-pills {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .r25-mobile-pill {
+    padding: 0.65rem 0.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--r25-border);
+    background: var(--r25-glass);
+    color: var(--r25-muted);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .r25-mobile-pill.is-active {
+    border-color: var(--r25-gold);
+    background: rgba(212, 163, 89, 0.14);
+    color: var(--r25-bone);
+  }
+
+  .r25-mobile-pill-code {
+    font-family: var(--r25-display);
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: var(--r25-gold);
+  }
+
+  .r25-mobile-pill strong {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+
+  .r25-mobile-mini-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0.55rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(9, 22, 16, 0.65);
+    border: 1px solid var(--r25-border);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--r25-muted);
+  }
+
+  .r25-mobile-mini-track .is-dest {
+    color: var(--r25-gold);
+  }
+
+  .r25-mini-line {
+    flex: 1 1 auto;
+    height: 2px;
+    border-radius: 999px;
+    background: rgba(212, 163, 89, 0.28);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .r25-mini-pulse {
+    position: absolute;
+    top: 0;
+    left: -35%;
+    width: 35%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #f5e6cc, transparent);
+    animation: r25MiniTravel 2s ease-in-out infinite;
+  }
+
+  .r25-mini-pulse.is-delayed {
+    animation-delay: 0.65s;
+  }
+
+  @keyframes r25MiniTravel {
+    from { left: -35%; }
+    to { left: 100%; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .r25-route-pulse,
+  .r25-hub-spin,
+  .r25-mini-pulse {
+    animation: none;
+  }
+}

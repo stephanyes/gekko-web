@@ -4,6 +4,7 @@ import { publicApi } from '../api/endpoints';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
 import asociarseV2Bg from '../assets/asociarse_v2_bg.webp';
 import './AsociarseV2.css';
 
@@ -179,7 +180,7 @@ export default function AsociarseV2() {
               <li className="av2-timeline-item">
                 <span className="av2-timeline-num">03</span>
                 <strong>Alta como socio</strong>
-                <p>Accedés al portal del club, a las variedades verificadas y a retiros en CABA.</p>
+                <p>Accedés al acompañamiento del club, a las variedades verificadas y a retiros en CABA.</p>
               </li>
             </ol>
 
@@ -374,6 +375,9 @@ export default function AsociarseV2() {
       </main>
 
       <footer className="av2-footer-bar">
+        <div className="av2-footer-bar-inner" style={{ marginBottom: '0.75rem' }}>
+          <LegalNoticeAccordion variant="dark" />
+        </div>
         <div className="av2-footer-bar-inner">
           <span>© 2026 Gekko Club Social · Asociación Civil (Ley 27.350)</span>
           <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>

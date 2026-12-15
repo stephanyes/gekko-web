@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { GekkoDropletIcon, InstagramGummyIcon, WhatsAppGummyIcon } from './GekkoIcons';
 import { useAdminOptional } from '../data/adminContext';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '../utils/siteConfig';
+import LegalNoticeAccordion from './LegalNoticeAccordion';
 
 export default function Footer() {
   const { pathname } = useLocation();
@@ -85,7 +86,6 @@ export default function Footer() {
                 <li><Link to="/#reprocann" className="footer-nav-link">REPROCANN</Link></li>
                 <li><Link to="/geneticas" className="footer-nav-link">Genéticas y Lotes</Link></li>
                 <li><Link to="/cultivos" className="footer-nav-link">Salas y Cultivo</Link></li>
-                <li><Link to="/portal/login" rel="nofollow" className="footer-nav-link">Portal Socios</Link></li>
               </ul>
             </div>
 
@@ -114,6 +114,8 @@ export default function Footer() {
             </div>
           </div>
         </div>
+
+        <LegalNoticeAccordion variant="dark" />
 
         {/* Sub-footer Bottom Bar */}
         <div className="footer-bottom-bar">

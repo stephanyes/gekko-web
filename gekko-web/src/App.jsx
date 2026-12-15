@@ -7,6 +7,9 @@ import ScrollToTop from './components/ScrollToTop';
 import RouteMeta from './components/RouteMeta';
 import RouteLoader from './components/RouteLoader';
 import RouteGuard from './components/RouteGuard';
+import AgeGateModal from './components/AgeGateModal';
+import SolicitudeDrawer from './components/SolicitudeDrawer';
+import { SolicitudeProvider } from './context/SolicitudeContext';
 
 import Home from './pages/Home';
 
@@ -21,11 +24,13 @@ const LandingV3 = lazy(() => import('./pages/LandingV3'));
 const LandingV4 = lazy(() => import('./pages/LandingV4'));
 const LandingV5 = lazy(() => import('./pages/LandingV5'));
 const LandingV6 = lazy(() => import('./pages/LandingV6'));
+const LandingV7 = lazy(() => import('./pages/LandingV7'));
 const AsociarseV2 = lazy(() => import('./pages/AsociarseV2'));
 const AsociarseV3 = lazy(() => import('./pages/AsociarseV3'));
 const AsociarseV4 = lazy(() => import('./pages/AsociarseV4'));
 const AsociarseV5 = lazy(() => import('./pages/AsociarseV5'));
 const AsociarseV6 = lazy(() => import('./pages/AsociarseV6'));
+const AsociarseV7 = lazy(() => import('./pages/AsociarseV7'));
 const VerificarQr = lazy(() => import('./pages/VerificarQr'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -76,8 +81,17 @@ function isPrivatePathname(pathname) {
   );
 }
 
+function isAgeGateExempt(pathname) {
+  return (
+    isPrivatePathname(pathname) ||
+    pathname === '/verificar' ||
+    pathname === '/404'
+  );
+}
+
 function AppShell() {
   const { pathname } = useLocation();
+  const showAgeGate = !isAgeGateExempt(pathname);
   const isV2Showcase =
     pathname === '/v2' ||
     pathname.startsWith('/v2/') ||
@@ -88,12 +102,16 @@ function AppShell() {
     pathname === '/v5' ||
     pathname.startsWith('/v5/') ||
     pathname === '/v6' ||
-    pathname.startsWith('/v6/');
+    pathname.startsWith('/v6/') ||
+    pathname === '/v7' ||
+    pathname.startsWith('/v7/');
 
   return (
     <>
       <RouteMeta />
       <ScrollToTop />
+      {showAgeGate && <AgeGateModal />}
+      {showAgeGate && <SolicitudeDrawer />}
       {!isV2Showcase && <Navbar />}
 
       <Suspense fallback={<RouteLoader />}>
@@ -104,11 +122,13 @@ function AppShell() {
           <Route path="/v4" element={<LandingV4 />} />
           <Route path="/v5" element={<LandingV5 />} />
           <Route path="/v6" element={<LandingV6 />} />
+          <Route path="/v7" element={<LandingV7 />} />
           <Route path="/v2/asociarse" element={<AsociarseV2 />} />
           <Route path="/v3/asociarse" element={<AsociarseV3 />} />
           <Route path="/v4/asociarse" element={<AsociarseV4 />} />
           <Route path="/v5/asociarse" element={<AsociarseV5 />} />
           <Route path="/v6/asociarse" element={<AsociarseV6 />} />
+          <Route path="/v7/asociarse" element={<AsociarseV7 />} />
           <Route path="/asociarse" element={<Asociarse />} />
           <Route path="/geneticas" element={<Geneticas />} />
           <Route path="/cultivos" element={<Cultivos />} />
@@ -421,13 +441,19 @@ export default function App() {
 
   if (storeActivated || needsStore) {
     return (
-      <Suspense fallback={<RouteLoader fullViewport label="Sincronizando panel..." />}>
-        <AdminProvider>
-          <AppShell />
-        </AdminProvider>
-      </Suspense>
+      <SolicitudeProvider>
+        <Suspense fallback={<RouteLoader fullViewport label="Sincronizando panel..." />}>
+          <AdminProvider>
+            <AppShell />
+          </AdminProvider>
+        </Suspense>
+      </SolicitudeProvider>
     );
   }
 
-  return <AppShell />;
+  return (
+    <SolicitudeProvider>
+      <AppShell />
+    </SolicitudeProvider>
+  );
 }

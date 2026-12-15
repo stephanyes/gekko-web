@@ -1,0 +1,1481 @@
+/* Botón Carrito/Solicitud de cabecera + Selector rápido + Drawer adaptativo (Warm/Dark Botanical) */
+.gekko-cart-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-family: var(--font-ui, "Plus Jakarta Sans", sans-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.gekko-cart-btn.is-warm,
+.gekko-cart-btn.is-auto {
+  border: 1px solid rgba(26, 56, 43, 0.24);
+  background: rgba(243, 239, 230, 0.88);
+  color: var(--ink, #1a382b);
+}
+
+.gekko-cart-btn.is-warm:hover,
+.gekko-cart-btn.is-auto:hover {
+  border-color: #1a382b;
+  background: rgba(26, 56, 43, 0.08);
+}
+
+.gekko-cart-btn.is-warm.has-items,
+.gekko-cart-btn.is-auto.has-items {
+  border-color: #1a382b;
+  background: rgba(26, 56, 43, 0.1);
+}
+
+.gekko-cart-btn.is-dark {
+  border: 1px solid rgba(212, 163, 89, 0.36);
+  background: rgba(19, 38, 30, 0.82);
+  color: #f8f9f6;
+}
+
+.gekko-cart-btn.is-dark:hover {
+  border-color: #d4a359;
+  background: rgba(212, 163, 89, 0.16);
+}
+
+.gekko-cart-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #d4a359;
+  color: #07120d;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+[data-theme="dark"] .gekko-cart-btn.is-auto {
+  border-color: rgba(212, 163, 89, 0.36);
+  background: rgba(19, 38, 30, 0.82);
+  color: #f8f9f6;
+}
+
+/* Selector en tarjetas */
+.gekko-sel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.gekko-sel-btn.is-dark {
+  border: 1px solid rgba(212, 163, 89, 0.45);
+  background: rgba(212, 163, 89, 0.14);
+  color: #f5e6cc;
+}
+
+.gekko-sel-btn.is-dark:hover {
+  background: #d4a359;
+  color: #07120d;
+}
+
+.gekko-sel-btn.is-warm,
+.gekko-sel-btn.is-auto {
+  border: 1px solid #1a382b;
+  background: #1a382b;
+  color: #f8f9f6;
+}
+
+.gekko-sel-btn.is-warm:hover,
+.gekko-sel-btn.is-auto:hover {
+  background: #0f241b;
+  transform: translateY(-1px);
+}
+
+.gekko-sel-stepper {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #d4a359;
+  background: rgba(212, 163, 89, 0.16);
+}
+
+.gekko-sel-stepper.is-warm,
+.gekko-sel-stepper.is-auto {
+  border-color: #1a382b;
+  background: rgba(26, 56, 43, 0.1);
+}
+
+.gekko-sel-step-btn,
+.gekko-sel-step-label {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gekko-sel-stepper.is-dark .gekko-sel-step-btn,
+.gekko-sel-stepper.is-dark .gekko-sel-step-label {
+  color: #f5e6cc;
+}
+
+.gekko-sel-stepper.is-warm .gekko-sel-step-btn,
+.gekko-sel-stepper.is-warm .gekko-sel-step-label,
+.gekko-sel-stepper.is-auto .gekko-sel-step-btn,
+.gekko-sel-stepper.is-auto .gekko-sel-step-label {
+  color: var(--ink, #1a382b);
+}
+
+.gekko-sel-step-btn {
+  padding: 8px 13px;
+  font-size: 0.95rem;
+}
+
+.gekko-sel-step-label {
+  padding: 8px 8px;
+  font-size: 0.78rem;
+  letter-spacing: 0.03em;
+}
+
+/* Toast accesible cuando alcanza el tope REPROCANN fuera del drawer */
+.gekko-sol-toast {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 960;
+  width: min(560px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-family: var(--font-ui, "Plus Jakarta Sans", sans-serif);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+}
+
+.gekko-sol-toast.is-warm {
+  background: #f3efe6;
+  color: #1a382b;
+  border: 1.5px solid #b07824;
+}
+
+.gekko-sol-toast.is-dark {
+  background: #13261e;
+  color: #f5e6cc;
+  border: 1.5px solid #d4a359;
+}
+
+.gekko-sol-toast-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gekko-sol-toast-link {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: #d4a359;
+  color: #07120d;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gekko-sol-toast-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Dialog nativo del Drawer — soporta is-warm y is-dark con alto fijo en desktop */
+.gekko-sol-dialog {
+  --sol-bg: #f4f0e8;
+  --sol-surface: rgba(26, 56, 43, 0.045);
+  --sol-surface-panel: rgba(26, 56, 43, 0.055);
+  --sol-hover: rgba(26, 56, 43, 0.045);
+  --sol-hairline: rgba(26, 56, 43, 0.09);
+  --sol-ink: #1a382b;
+  --sol-muted: #4b6358;
+  --sol-accent: #b07824;
+  --sol-accent-bg: #1a382b;
+  --sol-accent-ink: #f8f9f6;
+  --sol-border: rgba(26, 56, 43, 0.14);
+  --sol-input-bg: rgba(255, 255, 255, 0.78);
+  margin: auto;
+  padding: 0;
+  width: min(1020px, calc(100vw - 24px));
+  max-width: 1020px;
+  height: min(640px, 88dvh);
+  max-height: 88dvh;
+  border: 1px solid var(--sol-border);
+  border-radius: 22px;
+  background: var(--sol-bg);
+  color: var(--sol-ink);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+  font-family: var(--font-ui, "Plus Jakarta Sans", sans-serif);
+}
+
+.gekko-sol-dialog.is-dark {
+  --sol-bg: #0b1812;
+  --sol-surface: rgba(255, 255, 255, 0.03);
+  --sol-surface-panel: rgba(255, 255, 255, 0.035);
+  --sol-hover: rgba(255, 255, 255, 0.035);
+  --sol-hairline: rgba(255, 255, 255, 0.07);
+  --sol-ink: #f8f9f6;
+  --sol-muted: #9eb3a8;
+  --sol-accent: #d4a359;
+  --sol-accent-bg: #d4a359;
+  --sol-accent-ink: #07120d;
+  --sol-border: rgba(255, 255, 255, 0.1);
+  --sol-input-bg: rgba(255, 255, 255, 0.045);
+  box-shadow: 0 36px 100px rgba(0, 0, 0, 0.68);
+}
+
+.gekko-sol-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.gekko-sol-dialog::backdrop {
+  background: rgba(5, 13, 9, 0.72);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.gekko-sol-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.gekko-sol-shell {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px 22px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.gekko-sol-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sol-hairline);
+}
+
+.gekko-sol-eyebrow {
+  display: block;
+  color: var(--sol-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.gekko-sol-title {
+  margin: 4px 0 0;
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 700;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--sol-border);
+  background: var(--sol-surface);
+  color: var(--sol-ink);
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gekko-sol-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.14fr) minmax(320px, 0.86fr);
+  gap: 24px;
+  margin-top: 16px;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.gekko-sol-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.gekko-sol-steps {
+  flex: 0 0 auto;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.gekko-sol-steps li {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+}
+
+.gekko-sol-steps li:last-child {
+  flex: 0 0 auto;
+}
+
+.gekko-sol-steps li:not(:last-child)::after {
+  content: "";
+  flex: 1 1 18px;
+  height: 1px;
+  margin: 0 10px;
+  background: var(--sol-border);
+}
+
+.gekko-sol-steps li.is-done:not(:last-child)::after {
+  background: rgba(13, 138, 94, 0.55);
+}
+
+.gekko-sol-steps li button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--sol-muted);
+  padding: 4px 2px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gekko-sol-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid var(--sol-border);
+  background: var(--sol-surface);
+  color: var(--sol-muted);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 0.72rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.gekko-sol-steps li.is-active button {
+  color: var(--sol-ink);
+  font-weight: 700;
+}
+
+.gekko-sol-steps li.is-active .gekko-sol-step-num {
+  border-color: var(--sol-accent-bg);
+  background: var(--sol-accent-bg);
+  color: var(--sol-accent-ink);
+}
+
+.gekko-sol-steps li.is-done button {
+  color: #0d8a5e;
+}
+
+.gekko-sol-steps li.is-done .gekko-sol-step-num {
+  border-color: rgba(13, 138, 94, 0.5);
+  background: rgba(13, 138, 94, 0.14);
+  color: #0d8a5e;
+}
+
+.gekko-sol-dialog.is-dark .gekko-sol-steps li.is-done button,
+.gekko-sol-dialog.is-dark .gekko-sol-steps li.is-done .gekko-sol-step-num {
+  color: #a7f3d0;
+}
+
+.gekko-sol-form {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gekko-sol-step-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 163, 89, 0.28) transparent;
+}
+
+.gekko-sol-step-viewport::-webkit-scrollbar {
+  width: 4px;
+}
+
+.gekko-sol-step-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gekko-sol-step-viewport::-webkit-scrollbar-thumb {
+  background: rgba(212, 163, 89, 0.3);
+  border-radius: 999px;
+}
+
+.gekko-sol-dialog {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 163, 89, 0.3) transparent;
+}
+
+.gekko-sol-dialog::-webkit-scrollbar {
+  width: 4px;
+}
+
+.gekko-sol-dialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gekko-sol-dialog::-webkit-scrollbar-thumb {
+  background: rgba(212, 163, 89, 0.3);
+  border-radius: 999px;
+}
+
+.gekko-sol-step-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 10px;
+  animation: gekkoStepFade 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gekkoStepFade {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.gekko-sol-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.gekko-sol-form label > span,
+.gekko-sol-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-form input[type="text"],
+.gekko-sol-form input[type="tel"],
+.gekko-sol-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--sol-hairline);
+  background: var(--sol-input-bg);
+  color: var(--sol-ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.gekko-sol-form input[type="text"]:focus,
+.gekko-sol-form input[type="tel"]:focus,
+.gekko-sol-form textarea:focus {
+  outline: none;
+  border-color: var(--sol-accent);
+  box-shadow: 0 0 0 3px rgba(212, 163, 89, 0.16);
+}
+
+.gekko-sol-form input.is-invalid,
+.gekko-sol-form textarea.is-invalid {
+  border-color: rgba(248, 113, 113, 0.65);
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.14);
+}
+
+.gekko-sol-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sol-surface-panel);
+  border: 1px solid var(--sol-hairline);
+}
+
+.gekko-sol-seg-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sol-muted);
+  padding: 8px 6px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.gekko-sol-seg-btn:hover {
+  color: var(--sol-ink);
+}
+
+.gekko-sol-seg-btn.is-active {
+  background: rgba(212, 163, 89, 0.18);
+  border-color: rgba(212, 163, 89, 0.42);
+  color: var(--sol-ink);
+  font-weight: 700;
+}
+
+.gekko-sol-guide-box {
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--sol-hairline);
+  background: var(--sol-surface);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.gekko-sol-guide-box strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-guide-box ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--sol-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gekko-sol-radios {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gekko-sol-radios legend {
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--sol-border);
+  background: var(--sol-surface);
+  cursor: pointer;
+}
+
+.gekko-sol-radio-card.is-selected {
+  border-color: var(--sol-accent);
+  background: rgba(212, 163, 89, 0.14);
+}
+
+.gekko-sol-radio-card strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.gekko-sol-radio-card span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--sol-muted);
+}
+
+.gekko-sol-bank-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--sol-border);
+  background: var(--sol-surface);
+}
+
+.gekko-sol-bank-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-bottom: 12px;
+}
+
+.gekko-sol-bank-head span {
+  font-size: 0.76rem;
+  color: var(--sol-accent);
+  font-weight: 700;
+}
+
+.gekko-sol-bank-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.gekko-sol-bank-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gekko-sol-bank-list dt {
+  color: var(--sol-muted);
+}
+
+.gekko-sol-bank-list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.gekko-sol-bank-list dd.is-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gekko-sol-bank-list dd.is-copy button {
+  border: 1px solid var(--sol-border);
+  background: rgba(212, 163, 89, 0.18);
+  color: var(--sol-ink);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gekko-sol-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  margin: -4px -10px 0;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--sol-ink);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.gekko-sol-check.is-invalid {
+  border-color: rgba(248, 113, 113, 0.6);
+  background: rgba(248, 113, 113, 0.08);
+  animation: gekkoMicroShake 260ms ease;
+}
+
+@keyframes gekkoMicroShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+
+.gekko-sol-check input {
+  margin-top: 3px;
+  accent-color: #1a382b;
+}
+
+.gekko-sol-step-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--sol-hairline);
+}
+
+.gekko-sol-footer-spacer {
+  display: block;
+  width: 1px;
+  height: 1px;
+}
+
+.gekko-sol-step-actions .gekko-sol-btn-primary {
+  min-width: 226px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.gekko-sol-float-error {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: rgba(26, 12, 12, 0.92);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  backdrop-filter: blur(10px);
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  animation: gekkoFloatIn 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gekko-sol-dialog.is-warm .gekko-sol-float-error {
+  background: rgba(254, 242, 242, 0.96);
+  border-color: rgba(185, 28, 28, 0.35);
+  color: #991b1b;
+}
+
+.gekko-sol-float-error button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+@keyframes gekkoFloatIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.gekko-sol-step-actions.is-wrap {
+  flex-wrap: wrap;
+}
+
+.gekko-sol-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gekko-sol-btn.is-full {
+  width: 100%;
+}
+
+.gekko-sol-btn-primary {
+  border: 1px solid var(--sol-accent-bg);
+  background: var(--sol-accent-bg);
+  color: var(--sol-accent-ink);
+}
+
+.gekko-sol-btn-ghost {
+  border: 1px solid var(--sol-border);
+  background: transparent;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-btn-wa {
+  border: 1px solid #0d8a5e;
+  background: #0d8a5e;
+  color: #f8f9f6;
+}
+
+.gekko-sol-alert {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  margin-bottom: 10px;
+}
+
+.gekko-sol-alert.is-error {
+  background: rgba(185, 28, 28, 0.14);
+  border: 1px solid rgba(185, 28, 28, 0.4);
+  color: #991b1b;
+}
+
+.gekko-sol-dialog.is-dark .gekko-sol-alert.is-error {
+  color: #fecaca;
+}
+
+.gekko-sol-alert.is-warn {
+  background: rgba(212, 163, 89, 0.18);
+  border: 1px solid var(--sol-accent);
+  color: var(--sol-ink);
+}
+
+.gekko-sol-alert button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+/* Columna derecha: Resumen tonal de alto fijo (flex-col h-full) */
+.gekko-sol-summary {
+  padding: 16px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--sol-hairline);
+  background: var(--sol-surface-panel);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.gekko-sol-mobile-summary-toggle {
+  display: none;
+}
+
+.gekko-sol-summary-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 12px;
+}
+
+.gekko-sol-summary-top {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gekko-sol-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.gekko-sol-summary-head h3 {
+  margin: 0;
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 0.98rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gekko-sol-clear-link {
+  border: 0;
+  background: transparent;
+  color: var(--sol-muted);
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.78;
+  transition: opacity 0.16s ease, color 0.16s ease;
+}
+
+.gekko-sol-clear-link.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gekko-sol-clear-link:hover {
+  opacity: 1;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-receipt-ref {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(13, 138, 94, 0.14);
+  color: #0d8a5e;
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.gekko-sol-dialog.is-dark .gekko-sol-receipt-ref {
+  color: #a7f3d0;
+}
+
+.gekko-sol-receipt-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--sol-hairline);
+  font-size: 0.74rem;
+  color: var(--sol-muted);
+}
+
+.gekko-sol-qty-readonly {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--sol-surface);
+  border: 1px solid var(--sol-hairline);
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--sol-muted);
+  white-space: nowrap;
+}
+
+.gekko-sol-quota-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gekko-sol-quota-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--sol-muted);
+  font-weight: 600;
+}
+
+.gekko-sol-quota-pct {
+  color: var(--sol-accent);
+  font-weight: 700;
+}
+
+.gekko-sol-quota-pct.is-full {
+  color: #b91c1c;
+}
+
+.gekko-sol-dialog.is-dark .gekko-sol-quota-pct.is-full {
+  color: #fca5a5;
+}
+
+.gekko-sol-quota-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--sol-hairline);
+  overflow: hidden;
+}
+
+.gekko-sol-quota-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--sol-accent);
+  border-radius: 999px;
+  transition: width 0.22s ease;
+}
+
+.gekko-sol-quota-bar > span.is-full {
+  background: linear-gradient(90deg, var(--sol-accent), #d97706);
+}
+
+.gekko-sol-summary-center {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gekko-sol-summary-center.has-fade::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 6px;
+  bottom: 0;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--sol-bg));
+  opacity: 0.85;
+}
+
+.gekko-sol-empty-state {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px 14px;
+  gap: 6px;
+}
+
+.gekko-sol-empty-icon {
+  color: var(--sol-muted);
+  opacity: 0.4;
+  margin-bottom: 4px;
+}
+
+.gekko-sol-empty-state strong {
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-empty-state p {
+  margin: 0;
+  max-width: 240px;
+  font-size: 0.77rem;
+  line-height: 1.48;
+  color: var(--sol-muted);
+}
+
+.gekko-sol-items {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 0 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 163, 89, 0.3) transparent;
+}
+
+.gekko-sol-items::-webkit-scrollbar {
+  width: 4px;
+}
+
+.gekko-sol-items::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gekko-sol-items::-webkit-scrollbar-thumb {
+  background: rgba(212, 163, 89, 0.3);
+  border-radius: 999px;
+}
+
+.gekko-sol-item {
+  padding: 10px 6px;
+  border-radius: 8px;
+  border-bottom: 1px solid var(--sol-hairline);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: background-color 0.15s ease;
+}
+
+.gekko-sol-item:last-child {
+  border-bottom: 0;
+}
+
+.gekko-sol-item:hover {
+  background: var(--sol-hover);
+}
+
+.gekko-sol-item-info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gekko-sol-item-info strong {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--sol-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gekko-sol-item-lote {
+  display: block;
+  font-size: 0.69rem;
+  color: var(--sol-muted);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gekko-sol-item-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gekko-sol-stepper {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--sol-hairline);
+  background: var(--sol-surface);
+  overflow: hidden;
+}
+
+.gekko-sol-stepper button {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: var(--sol-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.gekko-sol-stepper button:hover:not(:disabled) {
+  background: rgba(212, 163, 89, 0.18);
+}
+
+.gekko-sol-stepper button:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.gekko-sol-stepper span {
+  min-width: 34px;
+  text-align: center;
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--sol-ink);
+}
+
+.gekko-sol-item-price {
+  min-width: 66px;
+  text-align: right;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--sol-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gekko-sol-item-remove {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--sol-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0.65;
+  transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.gekko-sol-item-remove:hover {
+  opacity: 1;
+  color: #b91c1c;
+  background: rgba(185, 28, 28, 0.12);
+}
+
+.gekko-sol-dialog.is-dark .gekko-sol-item-remove:hover {
+  color: #fca5a5;
+  background: rgba(248, 113, 113, 0.14);
+}
+
+.gekko-sol-summary-foot {
+  flex: 0 0 auto;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--sol-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gekko-sol-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gekko-sol-total-sub {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.77rem;
+  color: var(--sol-muted);
+}
+
+.gekko-sol-totals .is-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.gekko-sol-totals .is-total span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sol-muted);
+}
+
+.gekko-sol-totals .is-total strong {
+  font-family: var(--font-geom, "Outfit", sans-serif);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--sol-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gekko-sol-wa-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sol-hairline);
+  background: transparent;
+  color: var(--sol-muted);
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.gekko-sol-wa-ghost:hover {
+  border-color: rgba(13, 138, 94, 0.5);
+  background: rgba(13, 138, 94, 0.08);
+  color: var(--sol-ink);
+}
+
+.gekko-sol-success {
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(13, 138, 94, 0.35);
+  background: var(--sol-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gekko-sol-success-badge {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(13, 138, 94, 0.16);
+  color: #0d8a5e;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.gekko-sol-dialog.is-dark .gekko-sol-success-badge {
+  color: #a7f3d0;
+}
+
+.gekko-sol-success-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 767px) {
+  .gekko-sol-dialog {
+    height: auto;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+
+  .gekko-sol-shell {
+    height: auto;
+    overflow: visible;
+    padding: 16px 14px 18px;
+  }
+
+  .gekko-sol-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    overflow: visible;
+  }
+
+  .gekko-sol-main,
+  .gekko-sol-form,
+  .gekko-sol-step-viewport {
+    height: auto;
+    overflow: visible;
+  }
+
+  .gekko-sol-summary {
+    order: -1;
+    height: auto;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .gekko-sol-mobile-summary-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--sol-ink);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+
+  .gekko-sol-mobile-toggle-left strong {
+    display: block;
+    font-family: var(--font-geom, "Outfit", sans-serif);
+    font-size: 0.9rem;
+  }
+
+  .gekko-sol-mobile-toggle-left span {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--sol-muted);
+  }
+
+  .gekko-sol-mobile-toggle-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+  }
+
+  .gekko-sol-mobile-chevron {
+    color: var(--sol-accent);
+    font-size: 0.95rem;
+  }
+
+  .gekko-sol-summary-body {
+    display: none;
+    height: auto;
+    padding: 0 14px 14px;
+    border-top: 1px solid var(--sol-hairline);
+  }
+
+  .gekko-sol-summary.is-mobile-open .gekko-sol-summary-body {
+    display: flex;
+    padding-top: 12px;
+  }
+
+  .gekko-sol-summary-center {
+    overflow: visible;
+  }
+
+  .gekko-sol-items {
+    max-height: 220px;
+  }
+
+  .gekko-sol-steps {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .gekko-sol-steps li:not(:last-child)::after {
+    display: none;
+  }
+
+  .gekko-sol-row-2,
+  .gekko-sol-segmented {
+    grid-template-columns: 1fr;
+  }
+
+  .gekko-sol-step-actions .gekko-sol-btn-primary {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .gekko-sol-float-error {
+    position: static;
+    margin-top: 10px;
+  }
+
+  .gekko-cart-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gekko-sol-step-pane,
+  .gekko-sol-check.is-invalid,
+  .gekko-sol-float-error {
+    animation: none;
+  }
+}

@@ -8,7 +8,8 @@ import florSpotlightDark from '../assets/flor_spotlight_dark.webp';
 import salaFloracionGeneral from '../assets/sala_floracion_general.webp';
 import aceite from '../assets/aceite.webp';
 import { GEKKO_FAQS } from '../data/faqs';
-import { WHATSAPP_URL } from '../utils/siteConfig';
+import { WHATSAPP_URL, buildWhatsAppSolicitudeUrl } from '../utils/siteConfig';
+import { SolicitudeQuickButton } from '../components/SolicitudeDrawer';
 import {
   ShieldLegalIcon,
   FlaskLabIcon,
@@ -316,9 +317,21 @@ export default function Home() {
                           <span className="bd-lbl">TERPENOS</span>
                         </div>
                       </div>
-                      <Link to="/geneticas" className="batch-dock-link">
-                        VER FICHA Y ANÁLISIS DE LOTE ↗
-                      </Link>
+                      <div className="batch-dock-actions" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+                        <SolicitudeQuickButton
+                          variant="auto"
+                          item={{
+                            id: batch.title,
+                            name: batch.title,
+                            lote: batch.loteTag.split('•')[0].trim(),
+                            category: batch.title.toLowerCase().includes('aceite') ? 'aceites' : 'flores',
+                            img: batch.img,
+                          }}
+                        />
+                        <Link to="/geneticas" className="batch-dock-link">
+                          VER FICHA Y ANÁLISIS DE LOTE ↗
+                        </Link>
+                      </div>
                     </div>
                   </article>
               ))}
@@ -578,7 +591,7 @@ export default function Home() {
             <div className="process-outcomes">
               <article className="process-outcome-card">
                 <span className="process-outcome-tag is-gold">03 · ALTA DE SOCIO</span>
-                <h3 className="process-outcome-title">Portal de Socios y cuota social</h3>
+                <h3 className="process-outcome-title">Cuota social y acompañamiento</h3>
                 <p className="process-outcome-desc">
                   Acuerdo asociativo, credencial digital y acceso al seguimiento personalizado de tu plan.
                 </p>
@@ -707,9 +720,20 @@ export default function Home() {
               <p className="spotlight-pop-desc">
                 Explorá los perfiles terpénicos, ratios THC/CBD y la información de cada cosecha cultivada para nuestros socios en CABA.
               </p>
-              <Link to="/geneticas" className="pill-btn pill-primary spotlight-pop-cta">
-                Explorar genéticas y lotes ↗
-              </Link>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+                <Link to="/geneticas" className="pill-btn pill-primary spotlight-pop-cta">
+                  Explorar genéticas y lotes ↗
+                </Link>
+                <a
+                  href={buildWhatsAppSolicitudeUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pill-btn pill-secondary spotlight-pop-cta"
+                >
+                  <WhatsAppGummyIcon size={16} />
+                  <span>O escribinos por WhatsApp</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>

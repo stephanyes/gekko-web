@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AdminShell from '../../components/AdminShell';
 import AdminDialog from '../../components/AdminDialog';
@@ -6,6 +6,8 @@ import AdminPagination from '../../components/AdminPagination';
 import { useAdmin } from '../../data/adminContext';
 import { RES_1780_CHECKLIST } from '../../data/res1780Templates';
 import {
+  listGovernanceAuthorities,
+  listGovernanceDocuments,
   listGovernanceRes1780Checklist,
   toggleGovernanceRes1780ChecklistItem,
 } from '../../api/governance';
@@ -25,13 +27,37 @@ function readLegacyChecklistState() {
   }
 }
 
-const RES1780_TO_DOC_TYPE = {
-  'estatuto-ong': 'ESTATUTO',
-  'antecedentes-penales': 'ANTECEDENTES_PENALES',
-  'director-medico': 'DESIGNACION_DIRECTOR_MEDICO',
-  'responsable-cultivo': 'DESIGNACION_RESP_CULTIVO',
-  'geolocalizacion-predio': 'GEOLOCALIZACION_PREDIO',
-  'notificacion-municipal': 'NOTIFICACION_GCBA_CULTIVO',
+const RES1780_DOC_CONFIG = {
+  'estatuto-ong': {
+    docType: 'ESTATUTO',
+    uploadLabel: '+ Cargar estatuto',
+    manageLabel: 'Sumar / Ver estatuto',
+  },
+  'antecedentes-penales': {
+    docType: 'ANTECEDENTES_PENALES',
+    uploadLabel: '+ Cargar certificados / Drive',
+    manageLabel: '+ Sumar certificado / Ver',
+  },
+  'director-medico': {
+    docType: 'DESIGNACION_DIRECTOR_MEDICO',
+    uploadLabel: '+ Subir DDJJ firmada',
+    manageLabel: 'Actualizar DDJJ / Ver',
+  },
+  'responsable-cultivo': {
+    docType: 'DESIGNACION_RESP_CULTIVO',
+    uploadLabel: '+ Subir DDJJ firmada',
+    manageLabel: 'Actualizar DDJJ / Ver',
+  },
+  'geolocalizacion-predio': {
+    docType: 'GEOLOCALIZACION_PREDIO',
+    uploadLabel: '+ Cargar captura / Drive',
+    manageLabel: 'Actualizar captura / Ver',
+  },
+  'notificacion-municipal': {
+    docType: 'NOTIFICACION_GCBA_CULTIVO',
+    uploadLabel: '+ Cargar constancia',
+    manageLabel: 'Actualizar constancia / Ver',
+  },
 };
 
 const ESTADO_META = {
@@ -44,12 +70,14 @@ const ESTADO_META = {
 export default function AdminContratos() {
   const {
     socios,
+    lotes,
     contratosDelegaciones,
     generarDocumentoLegal,
     marcarDocumentoEnviado,
     subirFirmaDocumento,
     archivarDocumento,
     abrirContratoPdf,
+    abrirDocumentoS3,
     notify,
   } = useAdmin();
 
@@ -65,6 +93,31 @@ export default function AdminContratos() {
           : 'DOCUMENTOS';
   const [seccionActiva, setSeccionActiva] = useState(seccionInicial); // DOCUMENTOS | INSTITUCIONAL | ESTATUTO | RES_1780
   const [checklistEstado, setChecklistEstado] = useState({});
+  const [govDocuments, setGovDocuments] = useState([]);
+  const [govAuthoritiesCount, setGovAuthoritiesCount] = useState(0);
+
+  const refreshGovCompliance = useCallback(() => {
+    Promise.allSettled([listGovernanceDocuments(), listGovernanceAuthorities(false)]).then(
+      ([docsRes, authRes]) => {
+        if (docsRes.status === 'fulfilled' && Array.isArray(docsRes.value?.documents)) {
+          setGovDocuments(docsRes.value.documents);
+        }
+        if (authRes.status === 'fulfilled' && Array.isArray(authRes.value)) {
+          setGovAuthoritiesCount(authRes.value.length);
+        }
+      },
+    );
+  }, []);
+
+  useEffect(() => {
+    refreshGovCompliance();
+  }, [refreshGovCompliance]);
+
+  useEffect(() => {
+    if (seccionActiva === 'RES_1780') {
+      refreshGovCompliance();
+    }
+  }, [seccionActiva, refreshGovCompliance]);
 
   useEffect(() => {
     let active = true;
@@ -124,7 +177,14 @@ export default function AdminContratos() {
   const [activeDocModel, setActiveDocModel] = useState(null);
   const [preselectedOngDocType, setPreselectedOngDocType] = useState('');
 
-  const toggleRequisito = async (id) => {
+  const toggleRequisito = async (id, isAutoBacked) => {
+    if (isAutoBacked) {
+      notify(
+        'Este punto se respalda automáticamente con los documentos vigentes de Documentación Institucional ONG.',
+        'success',
+      );
+      return;
+    }
     const nextVal = !checklistEstado[id];
     setChecklistEstado((prev) => ({ ...prev, [id]: nextVal }));
     try {
@@ -135,7 +195,81 @@ export default function AdminContratos() {
     }
   };
 
-  const requisitosCompletos = RES_1780_CHECKLIST.filter((r) => Boolean(checklistEstado[r.id])).length;
+  const res1780StatusById = useMemo(() => {
+    const map = {};
+    for (const req of RES_1780_CHECKLIST) {
+      const cfg = RES1780_DOC_CONFIG[req.id];
+      if (!cfg) {
+        map[req.id] = {
+          cfg: null,
+          validDocs: [],
+          expiredDocs: [],
+          autoDone: false,
+          statusPill: null,
+        };
+        continue;
+      }
+
+      const docsOfType = govDocuments.filter((d) => d.type === cfg.docType);
+      const validDocs = docsOfType.filter((d) => !d.expired);
+      const expiredDocs = docsOfType.filter((d) => d.expired);
+
+      if (req.id === 'antecedentes-penales') {
+        const hasDriveFolder = validDocs.some(
+          (d) =>
+            /drive\.google\.com\/drive\/folders/i.test(d.fileUrl || '') ||
+            /carpeta|todos|autoridades/i.test(d.title || ''),
+        );
+        const expected = hasDriveFolder ? 1 : Math.max(1, govAuthoritiesCount || 0);
+        const autoDone = validDocs.length >= expected;
+        let statusPill = null;
+        if (autoDone) {
+          statusPill = {
+            cls: 'admin-pill-green',
+            label: hasDriveFolder
+              ? '✔ Carpeta / Respaldo vigente'
+              : govAuthoritiesCount > 0
+                ? `✔ ${validDocs.length}/${govAuthoritiesCount} vigentes`
+                : `✔ ${validDocs.length} cargados`,
+          };
+        } else if (validDocs.length > 0) {
+          statusPill = {
+            cls: 'admin-pill-warn',
+            label: `${validDocs.length}/${expected} cargados`,
+          };
+        } else if (expiredDocs.length > 0) {
+          statusPill = {
+            cls: 'admin-pill-danger',
+            label: 'Certificados vencidos',
+          };
+        }
+        map[req.id] = { cfg, validDocs, expiredDocs, autoDone, statusPill };
+      } else {
+        const autoDone = validDocs.length > 0;
+        let statusPill = null;
+        if (autoDone) {
+          statusPill = {
+            cls: 'admin-pill-green',
+            label:
+              validDocs.length > 1
+                ? `✔ ${validDocs.length} archivos vigentes`
+                : '✔ Respaldado en Repositorio',
+          };
+        } else if (expiredDocs.length > 0) {
+          statusPill = {
+            cls: 'admin-pill-danger',
+            label: 'Vencido en Repositorio',
+          };
+        }
+        map[req.id] = { cfg, validDocs, expiredDocs, autoDone, statusPill };
+      }
+    }
+    return map;
+  }, [govDocuments, govAuthoritiesCount]);
+
+  const requisitosCompletos = RES_1780_CHECKLIST.filter(
+    (r) => Boolean(checklistEstado[r.id]) || Boolean(res1780StatusById[r.id]?.autoDone),
+  ).length;
 
   const [genForm, setGenForm] = useState({
     socioId: socios[0]?.id || 'GK-0142',
@@ -281,6 +415,7 @@ export default function AdminContratos() {
           key={preselectedOngDocType || 'default'}
           embedded
           initialType={preselectedOngDocType}
+          onDocumentsChanged={refreshGovCompliance}
         />
       ) : seccionActiva === 'ESTATUTO' ? (
         <StatuteGuidePanel />
@@ -303,7 +438,18 @@ export default function AdminContratos() {
 
           <div className="admin-res1780-list">
             {RES_1780_CHECKLIST.map((req) => {
-              const checked = Boolean(checklistEstado[req.id]);
+              const info = res1780StatusById[req.id];
+              const autoDone = Boolean(info?.autoDone);
+              const checked = Boolean(checklistEstado[req.id]) || autoDone;
+              const cfg = info?.cfg;
+              const validDocs = info?.validDocs || [];
+              const liveHint =
+                req.id === 'nomina-pacientes'
+                  ? `Padrón actual: ${socios.length} socios registrados`
+                  : req.id === 'cromatografia-inase'
+                    ? `Stock actual: ${(lotes || []).length} lotes cargados`
+                    : null;
+
               return (
                 <article
                   key={req.id}
@@ -314,30 +460,81 @@ export default function AdminContratos() {
                       <input
                         type="checkbox"
                         checked={checked}
-                        onChange={() => toggleRequisito(req.id)}
+                        title={
+                          autoDone
+                            ? 'Respaldado automáticamente desde Documentación Institucional ONG'
+                            : 'Marcar manualmente este requisito'
+                        }
+                        onChange={() => toggleRequisito(req.id, autoDone)}
                       />
                       <span className="admin-res1780-num">{req.punto}</span>
                       <span className="admin-cell-main">{req.titulo}</span>
                     </label>
                     <div className="admin-res1780-badges">
+                      {info?.statusPill && (
+                        <span className={`admin-pill ${info.statusPill.cls}`}>
+                          {info.statusPill.label}
+                        </span>
+                      )}
+                      {liveHint && (
+                        <span className="admin-pill admin-pill-blue">{liveHint}</span>
+                      )}
                       <span className={`admin-pill ${req.badgeCls}`}>{req.responsable}</span>
                       <span className="admin-pill admin-pill-cream">{req.alcance}</span>
-                      {RES1780_TO_DOC_TYPE[req.id] && (
+                      {cfg && (
                         <button
                           type="button"
                           className="admin-btn admin-btn-outline admin-btn-sm"
                           onClick={() => {
-                            setPreselectedOngDocType(RES1780_TO_DOC_TYPE[req.id]);
+                            setPreselectedOngDocType(cfg.docType);
                             cambiarSeccion('INSTITUCIONAL');
                           }}
                         >
-                          + Subir firmado
+                          {validDocs.length > 0 ? cfg.manageLabel : cfg.uploadLabel}
                         </button>
                       )}
                     </div>
                   </div>
 
                   <p className="admin-res1780-desc">{req.descripcion}</p>
+
+                  {validDocs.length > 0 && (
+                    <div className="admin-res1780-templates">
+                      {validDocs.map((doc) => (
+                        <div key={doc.id} className="admin-res1780-tpl-card">
+                          <div className="admin-res1780-tpl-info">
+                            <span className="admin-cell-main" style={{ fontSize: '0.84rem' }}>
+                              {doc.title}
+                            </span>
+                            <span className="admin-cell-sub">
+                              Cargado en Repositorio ONG
+                              {doc.expiresAt ? ` · Vence ${doc.expiresAt}` : ' · Vigente'}
+                            </span>
+                          </div>
+                          <div className="admin-res1780-tpl-actions">
+                            {doc.fileUrl?.startsWith('doc:') ? (
+                              <button
+                                type="button"
+                                className="admin-btn admin-btn-outline admin-btn-sm"
+                                onClick={() => abrirDocumentoS3(doc.fileUrl.slice(4))}
+                              >
+                                Ver / Descargar
+                              </button>
+                            ) : (
+                              <a
+                                href={doc.fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="admin-btn admin-btn-outline admin-btn-sm"
+                              >
+                                Abrir enlace ↗
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {(() => {
                     const textModels = Object.values(LEGAL_DOC_MODELS).filter(

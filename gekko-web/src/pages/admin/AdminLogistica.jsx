@@ -12,9 +12,47 @@ const MOBILE_SECTIONS = [
   { id: 'INDICADORES', tabId: 'tab-indicadores', label: 'Indicadores' },
 ];
 
+const MONTH_NAMES_ES = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+function formatPeriodLabel(ym) {
+  if (!ym || ym === 'TODOS') return 'Todos los períodos';
+  const [y, m] = ym.split('-');
+  const idx = Number.parseInt(m, 10) - 1;
+  return `${MONTH_NAMES_ES[idx] || m} ${y}`;
+}
+
+function escapeCsvCell(raw) {
+  const str = raw == null ? '' : String(raw);
+  const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
+
+function escapeHtml(raw) {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export default function AdminLogistica() {
-  const { pedidos, lotes, socios, actualizarEstadoPedido, notify } = useAdmin();
-  const [remitoSeleccionado, setRemitoSeleccionado] = useState(pedidos[1]?.remito || pedidos[0]?.remito);
+  const { pedidos, lotes, socios, actualizarEstadoPedido, abrirRemitoPdf, notify } = useAdmin();
+  const [periodoFiltro, setPeriodoFiltro] = useState('TODOS');
+  const [remitoSeleccionado, setRemitoSeleccionado] = useState(pedidos[0]?.remito || '');
   const [isCompactLayout, setIsCompactLayout] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   );
@@ -46,15 +84,186 @@ export default function AdminLogistica() {
     return { cls: 'admin-pill-cream', label: `● ${estado}` };
   };
 
-  const pedidoActivo = pedidos.find((p) => p.remito === remitoSeleccionado) || pedidos[0];
-  const cuposTotales = 138 + socios.length;
-  const pendientesCount = pedidos.filter(isPedidoAbierto).length;
-  const pagRutaSegura = Math.min(paginaRuta, Math.max(1, Math.ceil(pedidos.length / LOGISTICA_PER_PAGE)));
-  const pedidosPaginados = pedidos.slice((pagRutaSegura - 1) * LOGISTICA_PER_PAGE, pagRutaSegura * LOGISTICA_PER_PAGE);
+  const periodosDisponibles = useMemo(() => {
+    const set = new Set([new Date().toISOString().slice(0, 7)]);
+    for (const p of pedidos) {
+      if (typeof p.createdAt === 'string' && /^\d{4}-\d{2}/.test(p.createdAt)) {
+        set.add(p.createdAt.slice(0, 7));
+      } else if (p.createdAt instanceof Date) {
+        set.add(p.createdAt.toISOString().slice(0, 7));
+      }
+    }
+    return [...set].sort((a, b) => b.localeCompare(a));
+  }, [pedidos]);
+
+  const pedidosFiltrados = useMemo(() => {
+    if (periodoFiltro === 'TODOS') return pedidos;
+    return pedidos.filter((p) => {
+      const ym =
+        typeof p.createdAt === 'string'
+          ? p.createdAt.slice(0, 7)
+          : p.createdAt instanceof Date
+            ? p.createdAt.toISOString().slice(0, 7)
+            : '';
+      return ym === periodoFiltro;
+    });
+  }, [pedidos, periodoFiltro]);
+
+  const periodoLabel = formatPeriodLabel(periodoFiltro);
+
+  const pedidoActivo =
+    pedidosFiltrados.find((p) => p.remito === remitoSeleccionado) || pedidosFiltrados[0] || null;
+  const pendientesCount = pedidosFiltrados.filter(isPedidoAbierto).length;
+  const pagRutaSegura = Math.min(
+    paginaRuta,
+    Math.max(1, Math.ceil(pedidosFiltrados.length / LOGISTICA_PER_PAGE)),
+  );
+  const pedidosPaginados = pedidosFiltrados.slice(
+    (pagRutaSegura - 1) * LOGISTICA_PER_PAGE,
+    pagRutaSegura * LOGISTICA_PER_PAGE,
+  );
+
+  const metrics = useMemo(() => {
+    const noCancelados = pedidosFiltrados.filter((p) => p.estado !== 'CANCELADO');
+    const entregados = noCancelados.filter((p) => p.estado === 'ENTREGADO').length;
+    const cancelados = pedidosFiltrados.length - noCancelados.length;
+    const gramosTotales = noCancelados.reduce(
+      (acc, p) => acc + (Number(p.totalGramos) || 0),
+      0,
+    );
+    const sociosConRetiros = new Set(noCancelados.map((p) => p.socioId).filter(Boolean)).size;
+    const promedioPorSocio =
+      sociosConRetiros > 0 ? Math.round(gramosTotales / sociosConRetiros) : 0;
+    const pctEntregados =
+      noCancelados.length > 0 ? Math.round((entregados / noCancelados.length) * 100) : 0;
+
+    const lotesConCoa = lotes.filter((l) => Boolean(l.informePdf)).length;
+    const pctCoa = lotes.length > 0 ? Math.round((lotesConCoa / lotes.length) * 100) : 0;
+    const reprocannVigentes = socios.filter((s) => s.reprocannEstado === 'APROBADO').length;
+
+    const refDate =
+      periodoFiltro !== 'TODOS' && /^\d{4}-\d{2}$/.test(periodoFiltro)
+        ? new Date(Number(periodoFiltro.slice(0, 4)), Number(periodoFiltro.slice(5, 7)), 0)
+        : new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0);
+    const cierreMesLabel = refDate.toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+
+    return {
+      noCanceladosCount: noCancelados.length,
+      entregados,
+      cancelados,
+      gramosTotales,
+      promedioPorSocio,
+      pctEntregados,
+      lotesConCoa,
+      pctCoa,
+      reprocannVigentes,
+      cierreMesLabel,
+    };
+  }, [pedidosFiltrados, lotes, socios, periodoFiltro]);
+
+  const exportarLibroDispensacionesCsv = () => {
+    const header =
+      'Remito,Fecha,SocioID,Socio,DNI,Estado,Modalidad,Barrio,Domicilio,Contenido,Lote,Precinto,Gramos,ExcedenteARS';
+    const rows = pedidosFiltrados.map((p) =>
+      [
+        escapeCsvCell(p.remito),
+        escapeCsvCell(p.fecha || ''),
+        escapeCsvCell(p.socioId || ''),
+        escapeCsvCell(p.socioNombre || ''),
+        escapeCsvCell(p.dni || ''),
+        escapeCsvCell(p.estado || ''),
+        escapeCsvCell(p.modalidad || ''),
+        escapeCsvCell(p.barrio || ''),
+        escapeCsvCell(p.domicilio || ''),
+        escapeCsvCell(p.contenido || ''),
+        escapeCsvCell(p.lote || ''),
+        escapeCsvCell(p.precinto || ''),
+        Number(p.totalGramos) || 0,
+        Number(p.excedenteArs) || 0,
+      ].join(','),
+    );
+    try {
+      const blob = new Blob([[header, ...rows].join('\n')], {
+        type: 'text/csv;charset=utf-8;',
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Gekko_Libro_Dispensaciones_${periodoFiltro}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      notify(`✔ Libro de dispensaciones exportado (${pedidosFiltrados.length} registros)`);
+    } catch {
+      notify('No se pudo descargar el CSV del libro de dispensaciones', 'error');
+    }
+  };
+
+  const imprimirHojaDeRuta = () => {
+    const win = window.open('', '_blank', 'width=960,height=720');
+    if (!win) {
+      notify('Permití las ventanas emergentes para imprimir la hoja de ruta', 'warning');
+      return;
+    }
+    const rowsHtml = pedidosFiltrados
+      .map(
+        (p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.remito)}</strong><br/><small>${escapeHtml(p.fecha)}</small></td>
+            <td>${escapeHtml(p.socioNombre)}<br/><small>DNI ${escapeHtml(p.dni)}</small></td>
+            <td>${escapeHtml(p.domicilio)}<br/><small>${escapeHtml(p.barrio)} · ${escapeHtml(p.franja)}</small></td>
+            <td>${escapeHtml(p.contenido)}<br/><small>Lote ${escapeHtml(p.lote)} · Precinto ${escapeHtml(p.precinto)}</small></td>
+            <td>${escapeHtml(p.estado)}</td>
+          </tr>`,
+      )
+      .join('');
+    win.document.write(`<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Hoja de Ruta — Gekko Club Social (${escapeHtml(periodoLabel)})</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #111827; padding: 24px; }
+    h1 { margin: 0 0 4px; font-size: 18px; }
+    p { margin: 0 0 16px; color: #4b5563; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border: 1px solid #d1d5db; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f3f4f6; font-weight: 700; }
+    @media print { body { padding: 0; } }
+  </style>
+</head>
+<body>
+  <h1>Gekko Club Social · Hoja de Ruta y Dispensaciones (${escapeHtml(periodoLabel)})</h1>
+  <p>${pedidosFiltrados.length} envíos/retiros · ${metrics.gramosTotales} g totales · Amparo Ley 27.350</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Remito</th>
+        <th>Asociado</th>
+        <th>Destino / Franja</th>
+        <th>Contenido &amp; Precinto</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml || '<tr><td colspan="5">Sin registros en este período.</td></tr>'}</tbody>
+  </table>
+  <script>window.onload = function(){ window.print(); };</script>
+</body>
+</html>`);
+    win.document.close();
+  };
 
   const pedidosCarousel = useMemo(
-    () => (mobileFiltro === 'PENDIENTES' ? pedidos.filter(isPedidoAbierto) : pedidos),
-    [pedidos, mobileFiltro]
+    () =>
+      mobileFiltro === 'PENDIENTES'
+        ? pedidosFiltrados.filter(isPedidoAbierto)
+        : pedidosFiltrados,
+    [pedidosFiltrados, mobileFiltro],
   );
 
   const activeCarouselIdx = useMemo(() => {
@@ -231,7 +440,10 @@ export default function AdminLogistica() {
   const handleMobileFilterChange = (nextFilter) => {
     setMobileFiltro(nextFilter);
     setPendingSlideIdx(null);
-    const nextList = nextFilter === 'PENDIENTES' ? pedidos.filter(isPedidoAbierto) : pedidos;
+    const nextList =
+      nextFilter === 'PENDIENTES'
+        ? pedidosFiltrados.filter(isPedidoAbierto)
+        : pedidosFiltrados;
     if (nextList[0]) {
       setRemitoSeleccionado(nextList[0].remito);
       settledIdxRef.current = 0;
@@ -245,25 +457,42 @@ export default function AdminLogistica() {
     <AdminShell>
       <section className="admin-banner">
         <div className="admin-banner-info">
-          <h1 className="admin-title">Envíos &amp; Auditoría</h1>
+          <h1 className="admin-title">Envíos &amp; Trazabilidad</h1>
           <p className="admin-subtitle">
-            Operativo Diario: {pedidos.length} Envíos en CABA • Cadete: M. Ríos (#CH-02)
+            {pedidosFiltrados.length} Envíos/Retiros ({periodoLabel}) • {pendientesCount} abiertos en curso
           </p>
         </div>
         <div className="admin-banner-actions">
+          <select
+            className="admin-select"
+            style={{ width: 'auto', minWidth: 165 }}
+            aria-label="Filtrar logística por período"
+            value={periodoFiltro}
+            onChange={(e) => {
+              setPeriodoFiltro(e.target.value);
+              setPaginaRuta(1);
+            }}
+          >
+            <option value="TODOS">Todos los períodos</option>
+            {periodosDisponibles.map((ym) => (
+              <option key={ym} value={ym}>
+                {formatPeriodLabel(ym)}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             className="admin-btn admin-btn-ghost-dark"
-            onClick={() => notify('Exportando Libro de Movimientos ONG (PDF)...')}
+            onClick={exportarLibroDispensacionesCsv}
           >
-            Exportar Libro ONG
+            Exportar Libro (CSV)
           </button>
           <button
             type="button"
             className="admin-btn admin-btn-gold"
-            onClick={() => notify(`Generando lote de ${pedidos.length} remitos QR para impresión`)}
+            onClick={imprimirHojaDeRuta}
           >
-            Imprimir Remitos ({pedidos.length})
+            Imprimir Hoja de Ruta ({pedidosFiltrados.length})
           </button>
         </div>
       </section>
@@ -272,7 +501,7 @@ export default function AdminLogistica() {
         <div className="admin-logistica-tablist" role="tablist" aria-label="Secciones de logística">
           {MOBILE_SECTIONS.map((sec, idx) => {
             const isSelected = mobileSection === sec.id;
-            const label = sec.id === 'LOGISTICA' ? `Entregas (${pedidos.length})` : sec.label;
+            const label = sec.id === 'LOGISTICA' ? `Entregas (${pedidosFiltrados.length})` : sec.label;
             return (
               <button
                 key={sec.id}
@@ -325,7 +554,7 @@ export default function AdminLogistica() {
                     aria-pressed={mobileFiltro === 'TODOS'}
                     onClick={() => handleMobileFilterChange('TODOS')}
                   >
-                    Todos ({pedidos.length})
+                    Todos ({pedidosFiltrados.length})
                   </button>
                   <button
                     type="button"
@@ -377,7 +606,7 @@ export default function AdminLogistica() {
                     className="admin-btn admin-btn-dark admin-btn-sm"
                     onClick={() => handleMobileFilterChange('TODOS')}
                   >
-                    Ver todas ({pedidos.length})
+                    Ver todas ({pedidosFiltrados.length})
                   </button>
                 </div>
               ) : (
@@ -561,7 +790,7 @@ export default function AdminLogistica() {
               </table>
             </div>
             <AdminPagination
-              totalItems={pedidos.length}
+              totalItems={pedidosFiltrados.length}
               pageSize={LOGISTICA_PER_PAGE}
               currentPage={pagRutaSegura}
               onPageChange={setPaginaRuta}
@@ -622,16 +851,16 @@ export default function AdminLogistica() {
               type="button"
               className="admin-btn admin-btn-gold"
               disabled={pedidoActivo.estado === 'CANCELADO'}
-              onClick={() => notify(`Imprimiendo Remito y Precinto ${pedidoActivo.remito}`)}
+              onClick={() => abrirRemitoPdf(pedidoActivo.remito, { inline: true })}
             >
               {pedidoActivo.estado === 'CANCELADO'
                 ? `Remito anulado (${pedidoActivo.remito})`
-                : `Imprimir Remito y Precinto (${pedidoActivo.remito})`}
+                : `Abrir / Imprimir Remito PDF (${pedidoActivo.remito})`}
             </button>
           </section>
         )}
 
-        {/* Fila 2 Columna 1: Auditoría Legal */}
+        {/* Fila 2 Columna 1: Respaldo & Trazabilidad Real */}
         <section
           className="admin-card"
           aria-labelledby={isCompactLayout ? 'tab-auditoria' : 'auditoria-title'}
@@ -640,46 +869,62 @@ export default function AdminLogistica() {
           hidden={isCompactLayout && mobileSection !== 'AUDITORIA'}
         >
           <div>
-            <p className="admin-eyebrow">2. Auditoría Legal (M.S.A. / INASE)</p>
+            <p className="admin-eyebrow">2. Respaldo &amp; Documentación Real (Ley 27.350)</p>
             <h2 id="auditoria-title" className="admin-card-title">
-              Documentación legal
+              Trazabilidad &amp; Padrón conectado
             </h2>
           </div>
 
           <div className="admin-logistica-docs">
             <div className="admin-row-card">
               <div>
-                <span className="admin-cell-main">Libro de Movimientos del Club (Noviembre 2026)</span>
-                <span className="admin-cell-sub">Dispensaciones firmadas digitalmente • Balance de gramos 100% conciliado</span>
+                <span className="admin-cell-main">
+                  Registro de Dispensaciones ({periodoLabel})
+                </span>
+                <span className="admin-cell-sub">
+                  {metrics.noCanceladosCount} remitos válidos • {metrics.gramosTotales.toLocaleString('es-AR')} g trazados
+                </span>
               </div>
               <button
                 type="button"
                 className="admin-btn admin-btn-dark admin-btn-sm"
-                onClick={() => notify('Descargando Libro_Movimientos_Club_Nov2026.pdf')}
+                onClick={exportarLibroDispensacionesCsv}
               >
-                Descargar PDF
+                Exportar CSV
               </button>
             </div>
 
             <div className="admin-row-card">
               <div>
-                <span className="admin-cell-main">Padrón Oficial de Pacientes Vinculados ({cuposTotales} / 150 Cupos)</span>
-                <span className="admin-cell-sub">Todos los certificados REPROCANN verificados ante el M.S.A.</span>
+                <span className="admin-cell-main">
+                  Padrón de Socios Vinculados ({socios.length} / 100 Cupos)
+                </span>
+                <span className="admin-cell-sub">
+                  {metrics.reprocannVigentes} con REPROCANN aprobado en padrón actual
+                </span>
               </div>
-              <span className="admin-pill admin-pill-green">✔ Auditado OK</span>
+              <Link to="/admin/reprocann" className="admin-btn admin-btn-outline admin-btn-sm">
+                Ver REPROCANN →
+              </Link>
             </div>
 
             <div className="admin-row-card">
               <div>
-                <span className="admin-cell-main">Registro de cultivo (INASE)</span>
-                <span className="admin-cell-sub">Sala 1 - Canning y Sala 2 - Catán con actas al día</span>
+                <span className="admin-cell-main">
+                  Stock &amp; Dossier Res. 1780/2025
+                </span>
+                <span className="admin-cell-sub">
+                  {lotes.length} lotes activos ({metrics.lotesConCoa} con análisis COA)
+                </span>
               </div>
-              <span className="admin-pill admin-pill-green">✔ Vigente 2026</span>
+              <Link to="/admin/contratos?tab=res1780" className="admin-btn admin-btn-outline admin-btn-sm">
+                Ver Dossier →
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* Fila 2 Columna 2: Métricas Auditoría */}
+        {/* Fila 2 Columna 2: Métricas Reales del Período */}
         <section
           className="admin-card"
           aria-labelledby={isCompactLayout ? 'tab-indicadores' : 'resumen-aud-title'}
@@ -688,40 +933,49 @@ export default function AdminLogistica() {
           hidden={isCompactLayout && mobileSection !== 'INDICADORES'}
         >
           <div>
-            <p className="admin-eyebrow">3. Indicadores de Cumplimiento &amp; Trazabilidad (Noviembre)</p>
+            <p className="admin-eyebrow">3. Indicadores de Cumplimiento ({periodoLabel})</p>
             <h2 id="resumen-aud-title" className="admin-card-title">
-              Estado General de la Asociación ante REPROCANN
+              Métricas en vivo de Dispensación &amp; Lotes
             </h2>
           </div>
 
           <div className="admin-subgrid-2">
             <div className="admin-info-box">
-              <span className="admin-info-lbl">Gramos Dispensados (Nov)</span>
+              <span className="admin-info-lbl">Gramos Dispensados</span>
               <span className="admin-info-val" style={{ fontSize: '1.25rem', fontFamily: 'var(--font-geom)' }}>
-                2.840 g
+                {metrics.gramosTotales.toLocaleString('es-AR')} g
               </span>
-              <span className="admin-info-sub">Promedio: 20 g / socio activo</span>
+              <span className="admin-info-sub">
+                Promedio: {metrics.promedioPorSocio} g / socio con retiros
+              </span>
             </div>
             <div className="admin-info-box">
-              <span className="admin-info-lbl">Remitos CABA Entregados</span>
+              <span className="admin-info-lbl">Remitos Entregados</span>
               <span className="admin-info-val" style={{ fontSize: '1.25rem', fontFamily: 'var(--font-geom)' }}>
-                118 / 118
+                {metrics.entregados} / {metrics.noCanceladosCount}
               </span>
-              <span className="admin-info-sub">100% sin incidencias legales</span>
+              <span className="admin-info-sub">
+                {metrics.pctEntregados}% completados
+                {metrics.cancelados > 0 ? ` • ${metrics.cancelados} cancelados` : ''}
+              </span>
             </div>
             <div className="admin-info-box">
               <span className="admin-info-lbl">Lotes con Informe Lab.</span>
               <span className="admin-info-val" style={{ fontSize: '1.25rem', fontFamily: 'var(--font-geom)' }}>
-                {lotes.length} / {lotes.length} Lotes
+                {metrics.lotesConCoa} / {lotes.length} Lotes
               </span>
-              <span className="admin-info-sub">100% analizados HPLC / GC-FID</span>
+              <span className="admin-info-sub">
+                {metrics.pctCoa}% con análisis COA adjunto
+              </span>
             </div>
             <div className="admin-info-box">
-              <span className="admin-info-lbl">Próxima Auditoría Interna</span>
+              <span className="admin-info-lbl">Envíos Abiertos en Curso</span>
               <span className="admin-info-val" style={{ fontSize: '1.25rem', fontFamily: 'var(--font-geom)' }}>
-                30 Nov 2026
+                {pendientesCount}
               </span>
-              <span className="admin-info-sub">Cierre mensual de stock del club</span>
+              <span className="admin-info-sub">
+                Cierre del período: {metrics.cierreMesLabel}
+              </span>
             </div>
           </div>
         </section>

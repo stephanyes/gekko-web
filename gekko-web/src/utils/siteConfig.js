@@ -26,8 +26,83 @@ export const API_BASE_URL = String(
 export const SITE_NAME = 'Gekko Club Social';
 export const INSTAGRAM_HANDLE = '@gekkosocialclub';
 export const INSTAGRAM_URL = 'https://instagram.com/gekkosocialclub';
-export const WHATSAPP_URL =
-  'https://wa.me/5491199999999?text=Hola%20Gekko%2C%20quiero%20recibir%20informaci%C3%B3n%20para%20asociarme';
+
+function getViteEnv(key, fallback) {
+  if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env[key]) {
+    return String(import.meta.env[key]).trim();
+  }
+  return fallback;
+}
+
+export const WHATSAPP_NUMBER = getViteEnv('VITE_WHATSAPP_NUMBER', '5491199999999').replace(/\D/g, '');
+export const WHATSAPP_DEFAULT_TEXT =
+  'Hola Gekko, quiero recibir información para asociarme';
+export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+  WHATSAPP_DEFAULT_TEXT
+)}`;
+
+export const INSTITUTIONAL_BANK_DATA = {
+  bankName: getViteEnv('VITE_BANK_NAME', 'Entidad bancaria institucional (a confirmar)'),
+  alias: getViteEnv('VITE_BANK_ALIAS', 'GEKKO.CLUB.ASOC'),
+  cbu: getViteEnv('VITE_BANK_CBU', '0000000000000000000000'),
+  holder: getViteEnv('VITE_BANK_HOLDER', 'Gekko Club Social Asociación Civil'),
+  cuit: getViteEnv('VITE_BANK_CUIT', '30-00000000-0'),
+};
+
+export const LOGISTICS_CONTRIBUTION_ARS = Number(
+  getViteEnv('VITE_LOGISTICS_CONTRIBUTION', '4500')
+) || 4500;
+
+const REPROCANN_LABELS = {
+  vigente: 'Vigente',
+  en_tramite: 'En trámite',
+  asesoramiento: 'Necesito asesoramiento',
+};
+
+const MODALITY_LABELS = {
+  retiro: 'Retiro en Sede Institucional (CABA)',
+  envio: 'Envío coordinado en CABA',
+};
+
+export function buildWhatsAppSolicitudeUrl({
+  items = [],
+  modality = 'retiro',
+  reprocannStatus = 'vigente',
+  notes = '',
+} = {}) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return WHATSAPP_URL;
+  }
+
+  const lines = items.map((item) => {
+    const qtyLabel =
+      item.unit === 'frasco'
+        ? `${item.quantity} ${item.quantity === 1 ? 'frasco' : 'frascos'}`
+        : `${item.quantity} g`;
+    const lotePart = item.lote ? ` (${item.lote})` : '';
+    return `• ${item.name}${lotePart} — ${qtyLabel}`;
+  });
+
+  const modalityLabel = MODALITY_LABELS[modality] || MODALITY_LABELS.retiro;
+  const reproLabel = REPROCANN_LABELS[reprocannStatus] || REPROCANN_LABELS.vigente;
+
+  const blocks = [
+    'Hola Gekko, quiero consultar disponibilidad y coordinar la siguiente solicitud (marco REPROCANN / Ley 27.350):',
+    '',
+    ...lines,
+    '',
+    `Modalidad preferida: ${modalityLabel}`,
+    `Estado REPROCANN: ${reproLabel}`,
+  ];
+
+  if (notes && String(notes).trim()) {
+    blocks.push(`Observaciones: ${String(notes).trim()}`);
+  }
+
+  blocks.push('', '¿Me confirman disponibilidad y los pasos para coordinar?');
+
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(blocks.join('\n'))}`;
+}
 
 export function buildCanonicalUrl(pathname, siteUrl = SITE_URL) {
   const base = normalizeSiteUrl(siteUrl);
@@ -146,6 +221,20 @@ export const PUBLIC_ROUTE_META = {
     ogType: 'website',
   },
   '/v6/asociarse': {
+    title: 'Admisión Paso a Paso · Gekko Club Social',
+    description:
+      'Completá tu solicitud de admisión paso a paso y coordiná tu vinculación REPROCANN con Gekko Club Social.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
+  '/v7': {
+    title: 'Gekko Club Social · Asociación Civil REPROCANN en CABA',
+    description:
+      'Asociación Civil sin fines de lucro bajo Ley 27.350 y REPROCANN. Catálogo trazado de flores y aceites, cultivo propio por etapas y acompañamiento médico.',
+    robots: 'index, follow',
+    ogType: 'website',
+  },
+  '/v7/asociarse': {
     title: 'Admisión Paso a Paso · Gekko Club Social',
     description:
       'Completá tu solicitud de admisión paso a paso y coordiná tu vinculación REPROCANN con Gekko Club Social.',

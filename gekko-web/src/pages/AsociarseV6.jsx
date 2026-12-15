@@ -4,6 +4,7 @@ import { publicApi } from '../api/endpoints';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
 import './AsociarseV6.css';
 
 function GekkoMark({ size = 19, color = '#D4A359' }) {
@@ -566,6 +567,8 @@ export default function AsociarseV6() {
               </form>
             )}
           </section>
+
+          <LegalNoticeAccordion variant="warm" />
 
           <footer className="av6-footer">
             <span>Asociación Civil sin fines de lucro · Ley 27.350 · REPROCANN</span>

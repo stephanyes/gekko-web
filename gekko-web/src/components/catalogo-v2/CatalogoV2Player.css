@@ -1,0 +1,819 @@
+/* ==========================================================================
+   CatalogoV2Player — Catálogo 2.5D Cinematográfico (Identidad Gekko)
+   Paleta: #1A382B (verde bosque) · #07120D (obsidiana) · #D4A359 (ámbar) · #F8F9F6 (hueso)
+   Tipografías: Outfit (display) · Plus Jakarta Sans (datos técnicos)
+   ========================================================================== */
+
+.c25-player-root {
+  --c25-pine: #1a382b;
+  --c25-obsidian: #07120d;
+  --c25-gold: #d4a359;
+  --c25-bone: #f8f9f6;
+  --c25-bone-muted: rgba(248, 249, 246, 0.74);
+  --c25-glass: rgba(12, 26, 20, 0.68);
+  --c25-border: rgba(212, 163, 89, 0.24);
+  --c25-display: "Outfit", "Outfit Fallback", sans-serif;
+  --c25-body: "Plus Jakarta Sans", "Plus Jakarta Sans Fallback", sans-serif;
+  --c25-hero-cx: 38.5%;
+
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: calc(100dvh - 118px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(155deg, #163125 0%, #0d2018 52%, #08150f 100%);
+  color: var(--c25-bone);
+  font-family: var(--c25-body);
+}
+
+/* ==========================================================================
+   CAPAS ESCENOGRÁFICAS (Z-0, Z-1, Z-1.5, Z-2, Z-2.5)
+   ========================================================================== */
+.c25-stage-layers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Z-0: Contraluz dinámico por cepa + haz diagonal + grano 0.03 */
+.c25-layer-z0 {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.c25-studio-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    128deg,
+    rgba(248, 249, 246, 0.05) 0%,
+    rgba(212, 163, 89, 0.025) 26%,
+    transparent 56%
+  );
+  pointer-events: none;
+}
+
+.c25-rim-glow-primary {
+  position: absolute;
+  left: var(--c25-hero-cx);
+  top: 50%;
+  width: min(700px, 72vw);
+  height: min(700px, 72vw);
+  margin-left: calc(min(700px, 72vw) / -2);
+  margin-top: calc(min(700px, 72vw) / -2);
+  border-radius: 50%;
+  filter: blur(44px);
+  will-change: transform;
+}
+
+.c25-rim-glow-secondary {
+  position: absolute;
+  inset: 0;
+  filter: blur(36px);
+  opacity: 0.75;
+}
+
+.c25-film-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Z-1: Retícula de microscopio / laboratorio botánico alineada al eje del producto */
+.c25-layer-reticle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.c25-lab-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(248, 249, 246, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 249, 246, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 62% 66% at var(--c25-hero-cx) 50%, #000 18%, transparent 74%);
+  mask-image: radial-gradient(ellipse 62% 66% at var(--c25-hero-cx) 50%, #000 18%, transparent 74%);
+}
+
+.c25-reticle-rig {
+  position: absolute;
+  left: var(--c25-hero-cx);
+  top: 50%;
+  width: min(560px, 48vw);
+  height: min(560px, 48vw);
+  margin-left: calc(min(560px, 48vw) / -2);
+  margin-top: calc(min(560px, 48vw) / -2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+.c25-reticle-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.c25-reticle-spin {
+  transform-origin: 300px 300px;
+  animation: c25ReticleOrbit 78s linear infinite;
+}
+
+@keyframes c25ReticleOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Z-1.5: Tipografía gigante de fondo alineada al nuevo centro del producto */
+.c25-layer-z1 {
+  position: absolute;
+  left: var(--c25-hero-cx);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+.c25-bg-wordmark {
+  font-family: var(--c25-display);
+  font-size: clamp(4.2rem, 11.2vw, 10.2rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0.04em;
+  color: rgba(248, 249, 246, 0.02);
+  -webkit-text-stroke: 1px rgba(248, 249, 246, 0.085);
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Z-2 / Z-2.5: Micro-partículas ambientales (atrás y bokeh delante de bordes) */
+.c25-particles-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.c25-particles-layer.is-back {
+  z-index: 3;
+}
+
+.c25-particles-layer.is-front {
+  z-index: 5;
+}
+
+.c25-particle {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform, opacity;
+  animation-name: c25ParticleDrift;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.c25-particle.is-bone {
+  background: rgba(248, 249, 246, 0.42);
+}
+
+.c25-particle.is-gold {
+  background: rgba(212, 163, 89, 0.48);
+}
+
+.c25-particles-layer.is-back .c25-particle {
+  opacity: 0.24;
+}
+
+.c25-particles-layer.is-front .c25-particle {
+  opacity: 0.26;
+  filter: blur(2px);
+}
+
+@keyframes c25ParticleDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.14;
+  }
+  50% {
+    transform: translate3d(10px, -18px, 0);
+    opacity: 0.34;
+  }
+}
+
+/* Z-2: Capa Hero / Cogollo o Gotero centrado en --c25-hero-cx */
+.c25-layer-z2 {
+  position: absolute;
+  left: var(--c25-hero-cx);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1200px;
+}
+
+.c25-hero-rig {
+  position: relative;
+  width: min(470px, 38vw);
+  height: min(410px, 58vh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+.c25-hero-rig.is-bottle-rig {
+  height: min(440px, 62vh);
+}
+
+.c25-dynamic-shadow {
+  position: absolute;
+  bottom: 4px;
+  width: 44%;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.48) 0%, transparent 72%);
+  filter: blur(14px);
+  transform: translateZ(-40px);
+}
+
+.c25-dynamic-shadow.is-bottle-shadow {
+  bottom: -2px;
+  width: 30%;
+  height: 22px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.62) 0%, transparent 72%);
+  filter: blur(10px);
+}
+
+.c25-float-carrier {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.c25-specimen-figure {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity, filter;
+}
+
+.c25-specimen-figure.is-feathered {
+  -webkit-mask-image: radial-gradient(ellipse 56% 64% at 50% 50%, #000 38%, transparent 82%);
+  mask-image: radial-gradient(ellipse 56% 64% at 50% 50%, #000 38%, transparent 82%);
+}
+
+.c25-specimen-figure.is-alpha {
+  padding: 6% 8%;
+}
+
+.c25-specimen-figure.is-bottle {
+  padding: 2% 24%;
+}
+
+.c25-specimen-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.44));
+}
+
+.c25-specimen-figure.is-feathered .c25-specimen-img {
+  object-fit: cover;
+}
+
+/* ==========================================================================
+   CAPA Z-3: HUD "PLAYER" PERSISTENTE
+   ========================================================================== */
+.c25-hud-shell {
+  position: relative;
+  z-index: 6;
+  width: min(1240px, calc(100% - 2.5rem));
+  margin-inline: auto;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1rem 0 0.9rem;
+  gap: 1rem;
+}
+
+.c25-hud-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.c25-topbar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.c25-cat-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c25-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--c25-border);
+  gap: 3px;
+}
+
+.c25-cat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  background: transparent;
+  color: var(--c25-bone-muted);
+  padding: 0.36rem 0.9rem;
+  border-radius: 999px;
+  font-family: var(--c25-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.c25-cat-btn.is-active {
+  background: var(--c25-gold);
+  color: var(--c25-obsidian);
+}
+
+.c25-cat-count {
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(248, 249, 246, 0.1);
+}
+
+.c25-cat-btn.is-active .c25-cat-count {
+  background: rgba(7, 18, 13, 0.18);
+  color: var(--c25-obsidian);
+}
+
+.c25-badge-proto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.34rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(212, 163, 89, 0.14);
+  border: 1px solid rgba(212, 163, 89, 0.36);
+  color: #f5e6cc;
+  font-family: var(--c25-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.c25-badge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c25-gold);
+}
+
+.c25-legal-micro {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--c25-bone-muted);
+}
+
+/* Zona central + flechas laterales + HUD derecho */
+.c25-hud-main {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(330px, 410px) 44px;
+  gap: 1rem;
+  align-items: center;
+}
+
+.c25-side-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--c25-border);
+  background: var(--c25-glass);
+  backdrop-filter: blur(12px);
+  color: var(--c25-bone);
+  font-size: 1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.c25-side-arrow:hover {
+  border-color: var(--c25-gold);
+  background: var(--c25-gold);
+  color: var(--c25-obsidian);
+  transform: scale(1.06);
+}
+
+.c25-center-aperture {
+  min-height: 360px;
+}
+
+/* Panel Glass HUD Persistente (altura estable entre Flores y Aceites) */
+.c25-hud-panel {
+  padding: 1.3rem 1.4rem;
+  border-radius: 24px;
+  background: var(--c25-glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--c25-border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.9rem;
+  min-height: 520px;
+}
+
+.c25-hud-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.c25-hud-index {
+  font-family: var(--c25-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--c25-gold);
+}
+
+.c25-hud-lote {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(212, 163, 89, 0.14);
+  border: 1px solid rgba(212, 163, 89, 0.28);
+  color: #f5e6cc;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.c25-hud-title-block h1 {
+  margin: 0;
+  font-family: var(--c25-display);
+  font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--c25-bone);
+}
+
+.c25-hud-orientation {
+  margin: 0.3rem 0 0.45rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--c25-gold);
+  text-transform: uppercase;
+}
+
+.c25-hud-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--c25-bone-muted);
+}
+
+.c25-hud-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(248, 249, 246, 0.08);
+}
+
+.c25-hud-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c25-gold);
+}
+
+.c25-cannabinoid-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.c25-oil-specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.c25-oil-spec-chip {
+  padding: 0.42rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(248, 249, 246, 0.045);
+  border: 1px solid rgba(248, 249, 246, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.c25-oil-spec-chip span {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c25-gold);
+}
+
+.c25-oil-spec-chip strong {
+  font-size: 0.74rem;
+  color: var(--c25-bone);
+}
+
+.c25-terp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+}
+
+.c25-stat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.c25-stat-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+}
+
+.c25-stat-meta strong {
+  color: var(--c25-bone);
+  font-weight: 700;
+}
+
+.c25-stat-meta span {
+  color: var(--c25-bone-muted);
+  font-size: 0.73rem;
+}
+
+.c25-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(248, 249, 246, 0.1);
+  overflow: hidden;
+}
+
+.c25-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.c25-bar-fill.is-gold {
+  background: linear-gradient(90deg, #b8873c, var(--c25-gold));
+}
+
+.c25-bar-fill.is-emerald {
+  background: linear-gradient(90deg, #0d8a5e, #34d399);
+}
+
+.c25-bar-fill.is-mixed {
+  background: linear-gradient(90deg, #10b981, var(--c25-gold));
+}
+
+.c25-aroma-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.c25-aroma-pill {
+  padding: 0.26rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(248, 249, 246, 0.06);
+  border: 1px solid rgba(212, 163, 89, 0.24);
+  color: #f5e6cc;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.c25-batch-note {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  color: var(--c25-bone-muted);
+}
+
+.c25-hud-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding-top: 0.2rem;
+}
+
+.c25-hud-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.c25-wa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.c25-trace-link {
+  border: 0;
+  background: transparent;
+  color: var(--c25-bone-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.15rem 0;
+  border-bottom: 1px solid rgba(212, 163, 89, 0.42);
+  cursor: pointer;
+}
+
+/* Dock Selector Inferior Persistente */
+.c25-bottom-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.c25-dock-pills {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--c25-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--c25-border);
+  gap: 4px;
+}
+
+.c25-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  background: transparent;
+  color: var(--c25-bone-muted);
+  padding: 0.42rem 0.95rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.c25-dock-btn.is-active {
+  background: var(--c25-gold);
+  color: var(--c25-obsidian);
+}
+
+.c25-dock-num {
+  font-family: var(--c25-display);
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+.c25-dock-hint {
+  font-size: 0.73rem;
+  color: var(--c25-bone-muted);
+}
+
+/* ==========================================================================
+   RESPONSIVE (Mobile: flor centrada arriba + swipe horizontal + HUD debajo)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .c25-player-root {
+    --c25-hero-cx: 50%;
+    min-height: auto;
+  }
+
+  .c25-layer-z0 .c25-rim-glow-primary {
+    left: 50%;
+    top: 215px;
+  }
+
+  .c25-reticle-rig {
+    left: 50%;
+    top: 215px;
+    width: min(370px, 86vw);
+    height: min(370px, 86vw);
+    margin-left: calc(min(370px, 86vw) / -2);
+    margin-top: calc(min(370px, 86vw) / -2);
+  }
+
+  .c25-lab-grid {
+    -webkit-mask-image: radial-gradient(ellipse 75% 42% at 50% 215px, #000 18%, transparent 72%);
+    mask-image: radial-gradient(ellipse 75% 42% at 50% 215px, #000 18%, transparent 72%);
+  }
+
+  .c25-particles-layer .c25-particle:nth-child(even) {
+    display: none;
+  }
+
+  .c25-layer-z1 {
+    left: 50%;
+    top: 215px;
+  }
+
+  .c25-layer-z2 {
+    left: 50%;
+    top: 215px;
+  }
+
+  .c25-hero-rig {
+    width: min(340px, 82vw);
+    height: 270px;
+  }
+
+  .c25-hero-rig.is-bottle-rig {
+    height: 280px;
+  }
+
+  .c25-hud-panel {
+    min-height: auto;
+  }
+
+  .c25-hud-shell {
+    width: calc(100% - 1.5rem);
+  }
+
+  .c25-hud-main {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .c25-side-arrow {
+    display: none;
+  }
+
+  .c25-center-aperture {
+    min-height: 270px;
+  }
+
+  .c25-dock-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c25-reticle-spin,
+  .c25-particle {
+    animation: none;
+  }
+}

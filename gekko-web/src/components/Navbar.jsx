@@ -4,6 +4,7 @@ import ThemeToggle from './ThemeToggle';
 import { AdminGlossaryDialog } from './AdminGlossary';
 import SidebarIcon from './SidebarIcon';
 import { useAdminOptional } from '../data/adminContext';
+import { SolicitudeCartButton } from './SolicitudeDrawer';
 
 function BrandWordmarkSvg() {
   return (
@@ -495,13 +496,7 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link
-                to="/portal/login"
-                rel="nofollow"
-                className={`pill-btn pill-secondary ${location.pathname.startsWith('/portal') ? 'active' : ''}`}
-              >
-                Portal Socios
-              </Link>
+              <SolicitudeCartButton variant="auto" />
               <Link
                 to="/asociarse"
                 className={`pill-btn pill-primary ${isActive('/asociarse') ? 'active' : ''}`}
@@ -635,9 +630,6 @@ export default function Navbar() {
             </Link>
 
             <div className="mobile-actions">
-              <Link to="/portal/login" rel="nofollow" className="pill-btn pill-secondary" onClick={closeMobileMenu}>
-                Portal Socios
-              </Link>
               <Link to="/asociarse" className="pill-btn pill-primary" onClick={closeMobileMenu}>
                 Asociarse
               </Link>

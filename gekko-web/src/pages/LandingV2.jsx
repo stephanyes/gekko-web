@@ -2,8 +2,10 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { publicApi } from '../api/endpoints';
 import { GEKKO_FAQS } from '../data/faqs';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, IS_API_ENABLED, WHATSAPP_URL, buildWhatsAppSolicitudeUrl } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
+import { SolicitudeCartButton, SolicitudeQuickButton } from '../components/SolicitudeDrawer';
 import landingV2Cover from '../assets/landing_v2_cover.webp';
 import landingV2Finale from '../assets/landing_v2_finale.webp';
 import aceiteV2Dark from '../assets/aceite_v2_dark.webp';
@@ -398,7 +400,8 @@ export default function LandingV2() {
             </button>
           </nav>
 
-          <div className="lv2-header-actions">
+          <div className="lv2-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <SolicitudeCartButton variant="dark" />
             <Link
               to="/v2/asociarse"
               className="lv2-btn-amber"
@@ -682,7 +685,8 @@ export default function LandingV2() {
                   </div>
                 </div>
 
-                <div className="lv2-stage-actions">
+                <div className="lv2-stage-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                  <SolicitudeQuickButton variant="dark" item={activeCatalogItem} />
                   <button
                     type="button"
                     className="lv2-btn-amber"
@@ -690,6 +694,23 @@ export default function LandingV2() {
                   >
                     Ver ficha completa →
                   </button>
+                  <a
+                    href={buildWhatsAppSolicitudeUrl({
+                      items: [
+                        {
+                          name: activeCatalogItem.name,
+                          lote: activeCatalogItem.lote,
+                          unit: activeCatalogItem.category === 'aceites' ? 'frasco' : 'g',
+                          quantity: activeCatalogItem.category === 'aceites' ? 1 : 5,
+                        },
+                      ],
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="lv2-btn-ghost"
+                  >
+                    O escribinos por WhatsApp ↗
+                  </a>
                 </div>
               </div>
             </div>
@@ -853,7 +874,6 @@ export default function LandingV2() {
               <h3>Accesos</h3>
               <ul className="lv2-footer-list">
                 <li><Link to="/v2/asociarse">Solicitar admisión</Link></li>
-                <li><Link to="/portal/login" rel="nofollow">Portal Socios</Link></li>
                 <li><Link to="/">Inicio clásico</Link></li>
                 <li><Link to="/cultivos">Salas (vista clásica)</Link></li>
               </ul>
@@ -868,6 +888,8 @@ export default function LandingV2() {
               </ul>
             </div>
           </div>
+
+          <LegalNoticeAccordion variant="dark" />
 
           <div className="lv2-footer-bottom">
             <span>© 2026 Gekko Club Social · Asociación Civil</span>
@@ -938,17 +960,27 @@ export default function LandingV2() {
                 ))}
               </div>
 
-              <div className="lv2-dialog-actions">
+              <div className="lv2-dialog-actions" style={{ flexWrap: 'wrap' }}>
+                <SolicitudeQuickButton variant="dark" item={selectedItem} />
                 <Link to="/v2/asociarse" className="lv2-btn-amber">
                   Solicitar admisión
                 </Link>
                 <a
-                  href={WHATSAPP_URL}
+                  href={buildWhatsAppSolicitudeUrl({
+                    items: [
+                      {
+                        name: selectedItem.name,
+                        lote: selectedItem.lote,
+                        unit: selectedItem.category === 'aceites' ? 'frasco' : 'g',
+                        quantity: selectedItem.category === 'aceites' ? 1 : 5,
+                      },
+                    ],
+                  })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="lv2-btn-ghost"
                 >
-                  WhatsApp ↗
+                  O escribinos por WhatsApp ↗
                 </a>
               </div>
 
@@ -1007,8 +1039,8 @@ export default function LandingV2() {
           <li>
             <strong>3. Acceso como socio</strong>
             <p>
-              Con la vinculación aprobada accedés al portal del club, a las variedades verificadas y
-              al retiro coordinado.
+              Con la vinculación aprobada accedés al acompañamiento del club, a las variedades
+              verificadas y al retiro coordinado.
             </p>
           </li>
         </ol>

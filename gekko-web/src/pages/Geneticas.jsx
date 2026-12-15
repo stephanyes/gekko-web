@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { publicApi } from '../api/endpoints';
-import { IS_API_ENABLED } from '../utils/siteConfig';
+import { IS_API_ENABLED, buildWhatsAppSolicitudeUrl } from '../utils/siteConfig';
+import { SolicitudeQuickButton } from '../components/SolicitudeDrawer';
+import { useSolicitude } from '../context/useSolicitude';
 import './Geneticas.css';
 import ImageLightbox from '../components/ImageLightbox';
 import florFrutilato from '../assets/flor_frutilato.webp';
@@ -188,6 +190,7 @@ function mapApiGeneticaToStrain(lote, idx) {
 }
 
 export default function Geneticas() {
+  const { openDrawer } = useSolicitude();
   const [liveStrains, setLiveStrains] = useState(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -405,13 +408,16 @@ export default function Geneticas() {
                     <span>{strain.usageNote}</span>
                   </div>
 
-                  <button
-                    type="button"
-                    className="strain-detail-btn"
-                    onClick={() => openStrainModal(strain)}
-                  >
-                    VER FICHA Y ANÁLISIS →
-                  </button>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'auto' }}>
+                    <SolicitudeQuickButton variant="auto" item={strain} />
+                    <button
+                      type="button"
+                      className="strain-detail-btn"
+                      onClick={() => openStrainModal(strain)}
+                    >
+                      VER FICHA Y ANÁLISIS →
+                    </button>
+                  </div>
                 </div>
               </article>
           ))}
@@ -505,18 +511,39 @@ export default function Geneticas() {
                 <div className="strain-dialog-legal">
                   <ShieldLegalIcon size={22} body="#D4A359" detail="#1A382B" />
                   <p>
-                    Uso exclusivo para socios con REPROCANN activo bajo Ley Nacional 27.350. La disponibilidad actual de lotes se consulta dentro del Portal de Socios.
+                    Uso exclusivo para socios con REPROCANN activo bajo Ley Nacional 27.350. La disponibilidad actual de lotes se coordina exclusivamente por los canales institucionales autorizados.
                   </p>
                 </div>
 
-                <div className="strain-dialog-actions">
-                  <Link
-                    to="/portal/login"
+                <div className="strain-dialog-actions" style={{ flexWrap: 'wrap' }}>
+                  <SolicitudeQuickButton variant="auto" item={selectedStrain} />
+                  <button
+                    type="button"
                     className="pill-btn pill-primary"
-                    onClick={() => dialogRef.current?.close()}
+                    onClick={() => {
+                      dialogRef.current?.close();
+                      openDrawer();
+                    }}
                   >
-                    Ingresar al Portal Socios ↗
-                  </Link>
+                    Coordinar solicitud →
+                  </button>
+                  <a
+                    href={buildWhatsAppSolicitudeUrl({
+                      items: [
+                        {
+                          name: selectedStrain.name,
+                          lote: selectedStrain.lote,
+                          unit: selectedStrain.category === 'aceites' ? 'frasco' : 'g',
+                          quantity: selectedStrain.category === 'aceites' ? 1 : 5,
+                        },
+                      ],
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pill-btn pill-secondary"
+                  >
+                    O escribinos por WhatsApp ↗
+                  </a>
                   <Link
                     to="/asociarse"
                     className="pill-btn pill-secondary"

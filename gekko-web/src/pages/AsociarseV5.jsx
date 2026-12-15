@@ -4,6 +4,7 @@ import { publicApi } from '../api/endpoints';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
 import './AsociarseV5.css';
 
 function GekkoMark({ size = 20, color = '#D4A359' }) {
@@ -427,6 +428,7 @@ export default function AsociarseV5() {
                   </a>
                 </div>
               </div>
+              <LegalNoticeAccordion variant="warm" />
             </aside>
           </div>
         </div>

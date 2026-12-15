@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '../utils/siteConfig';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL, buildWhatsAppSolicitudeUrl } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
+import { SolicitudeCartButton, SolicitudeQuickButton } from '../components/SolicitudeDrawer';
 import './LandingV5.css';
 
 import florFrutilato from '../assets/flor_frutilato.webp';
@@ -551,7 +553,8 @@ export default function LandingV5() {
             <a href="#reprocann">REPROCANN</a>
           </nav>
 
-          <div className="v5-header-actions">
+          <div className="v5-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <SolicitudeCartButton variant="warm" />
             <Link to="/v5/asociarse" className="v5-btn-primary v5-nav-cta">
               Asociarme
             </Link>
@@ -762,6 +765,30 @@ export default function LandingV5() {
                             {t.name}
                           </span>
                         ))}
+                      </div>
+
+                      <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                        <SolicitudeQuickButton
+                          variant="warm"
+                          item={{ ...item, lote: item.lotRef }}
+                        />
+                        <a
+                          href={buildWhatsAppSolicitudeUrl({
+                            items: [
+                              {
+                                name: item.name,
+                                lote: item.lotRef,
+                                unit: item.category === 'aceite' || /aceite/i.test(item.name) ? 'frasco' : 'g',
+                                quantity: item.category === 'aceite' || /aceite/i.test(item.name) ? 1 : 5,
+                              },
+                            ],
+                          })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="v5-link-btn"
+                        >
+                          WhatsApp ↗
+                        </a>
                       </div>
 
                       <div className="v5-variety-foot">
@@ -1003,6 +1030,8 @@ export default function LandingV5() {
             Actividad regulada bajo Ley Nacional 27.350 y programa REPROCANN (Argentina). Prohibida
             la venta al público general. Datos protegidos bajo Ley 25.326.
           </p>
+
+          <LegalNoticeAccordion variant="dark" />
         </div>
       </footer>
 

@@ -3,6 +3,7 @@ import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import { SolicitudeProvider } from './context/SolicitudeContext';
 import Home from './pages/Home';
 import Geneticas from './pages/Geneticas';
 import Cultivos from './pages/Cultivos';
@@ -81,11 +82,13 @@ export function renderPublicRoute(routePath, { basePath = '/', siteUrl, extraSty
   const appHtml = renderToString(
     <React.StrictMode>
       <StaticRouter basename={basePath} location={fullLocation}>
-        <Navbar />
-        <React.Suspense fallback={null}>
-          <PageComponent />
-        </React.Suspense>
-        <Footer />
+        <SolicitudeProvider>
+          <Navbar />
+          <React.Suspense fallback={null}>
+            <PageComponent />
+          </React.Suspense>
+          <Footer />
+        </SolicitudeProvider>
       </StaticRouter>
     </React.StrictMode>
   );

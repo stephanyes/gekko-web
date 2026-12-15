@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL } from '../utils/siteConfig';
+import { INSTAGRAM_HANDLE, INSTAGRAM_URL, WHATSAPP_URL, buildWhatsAppSolicitudeUrl } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
+import { SolicitudeCartButton, SolicitudeQuickButton } from '../components/SolicitudeDrawer';
 import './LandingV3.css';
 
 import heroBotanical from '../assets/v3/v3_hero_botanical.webp';
@@ -448,7 +450,8 @@ export default function LandingV3() {
             <a href="#sumarte">Cómo sumarte</a>
           </nav>
 
-          <div className="v3-header-actions">
+          <div className="v3-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <SolicitudeCartButton variant="warm" />
             <Link to="/v3/asociarse" className="v3-btn v3-btn-primary">
               Asociarme
             </Link>
@@ -645,6 +648,26 @@ export default function LandingV3() {
                     <span>Origen y trazabilidad</span>
                     <strong>{activeItem.origin}</strong>
                   </div>
+                </div>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginTop: '14px' }}>
+                  <SolicitudeQuickButton variant="warm" item={activeItem} />
+                  <a
+                    href={buildWhatsAppSolicitudeUrl({
+                      items: [
+                        {
+                          name: activeItem.name,
+                          unit: /aceite/i.test(activeItem.name) ? 'frasco' : 'g',
+                          quantity: /aceite/i.test(activeItem.name) ? 1 : 5,
+                        },
+                      ],
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="v3-btn v3-btn-secondary"
+                  >
+                    O escribinos por WhatsApp ↗
+                  </a>
                 </div>
 
                 <p className="v3-cat-note">
@@ -881,6 +904,8 @@ export default function LandingV3() {
               </ul>
             </div>
           </div>
+
+          <LegalNoticeAccordion variant="dark" />
 
           <div className="v3-footer-bottom">
             <span>

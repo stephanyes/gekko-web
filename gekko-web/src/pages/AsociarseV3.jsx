@@ -4,6 +4,7 @@ import { publicApi } from '../api/endpoints';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, IS_API_ENABLED, WHATSAPP_URL } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
+import LegalNoticeAccordion from '../components/LegalNoticeAccordion';
 import './AsociarseV3.css';
 
 function GekkoDropletMark({ size = 20 }) {
@@ -486,6 +487,9 @@ export default function AsociarseV3() {
       </main>
 
       <footer className="av3-footer">
+        <div className="av3-header-container" style={{ marginBottom: '0.85rem' }}>
+          <LegalNoticeAccordion variant="dark" />
+        </div>
         <div className="av3-header-container av3-footer-inner">
           <span>Gekko Club Social · Asociación Civil sin fines de lucro (Ley 27.350)</span>
           <span>Datos protegidos bajo Ley 25.326 · CABA</span>

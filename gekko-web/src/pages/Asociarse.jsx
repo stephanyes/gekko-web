@@ -248,7 +248,7 @@ export default function Asociarse() {
                 </div>
                 <div className="step-content">
                   <h3>03 · Alta como socio y acceso en CABA</h3>
-                  <p>Vinculación formal bajo Ley 27.350, acceso al Portal de Socios y entregas seguras en CABA.</p>
+                  <p>Vinculación formal bajo Ley 27.350, acceso exclusivo a variedades trazadas y entregas seguras en CABA.</p>
                 </div>
               </div>
             </div>

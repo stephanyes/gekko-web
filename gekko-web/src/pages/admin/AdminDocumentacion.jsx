@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AdminShell from '../../components/AdminShell';
 import AdminDialog from '../../components/AdminDialog';
 import { uploadBinaryDocument } from '../../api/client';
@@ -26,7 +26,11 @@ const DOC_TYPE_LABELS = {
   OTRO: 'Otro',
 };
 
-export function DocumentacionOngPanel({ embedded = false, initialType = '' }) {
+export function DocumentacionOngPanel({
+  embedded = false,
+  initialType = '',
+  onDocumentsChanged,
+}) {
   const { abrirDocumentoS3 } = useAdmin();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -34,6 +38,7 @@ export function DocumentacionOngPanel({ embedded = false, initialType = '' }) {
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(Boolean(initialType));
   const [selectedFile, setSelectedFile] = useState(null);
+  const fileInputRef = useRef(null);
   const [deleteModalDoc, setDeleteModalDoc] = useState(null);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
   const [form, setForm] = useState({
@@ -111,8 +116,10 @@ export function DocumentacionOngPanel({ embedded = false, initialType = '' }) {
       });
       setForm({ type: 'ESTATUTO', title: '', fileUrl: '', validFrom: '', expiresAt: '' });
       setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setShowForm(false);
       refresh();
+      onDocumentsChanged?.();
     } catch (err) {
       setError(err?.message || 'No se pudo registrar el documento.');
     } finally {
@@ -128,6 +135,7 @@ export function DocumentacionOngPanel({ embedded = false, initialType = '' }) {
       await deleteGovernanceDocument(deleteModalDoc.id);
       setDeleteModalDoc(null);
       refresh();
+      onDocumentsChanged?.();
     } catch (err) {
       setError(err?.message || 'No se pudo eliminar el documento.');
     } finally {
@@ -200,35 +208,61 @@ export function DocumentacionOngPanel({ embedded = false, initialType = '' }) {
                 />
               </div>
               <div className="gov-field">
-                <label>Subir archivo PDF o imagen (máx. 10 MB)</label>
+                <label>Subir archivo PDF o imagen desde tu PC (máx. 10 MB)</label>
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
                   onChange={(e) => {
                     const file = e.target.files?.[0] || null;
                     setSelectedFile(file);
-                    if (file && !form.title.trim()) {
+                    if (file) {
                       setForm((prev) => ({
                         ...prev,
-                        title: file.name.replace(/\.[^.]+$/, ''),
+                        fileUrl: '',
+                        title: prev.title.trim() ? prev.title : file.name.replace(/\.[^.]+$/, ''),
                       }));
                     }
                   }}
                 />
                 {selectedFile && (
-                  <span className="gov-kpi-note">
-                    Archivo listo: {selectedFile.name} ({Math.max(1, Math.round(selectedFile.size / 1024))} KB)
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <span className="gov-kpi-note">
+                      Archivo listo: {selectedFile.name} ({Math.max(1, Math.round(selectedFile.size / 1024))} KB)
+                    </span>
+                    <button
+                      type="button"
+                      className="gov-btn gov-btn-sm"
+                      onClick={() => {
+                        setSelectedFile(null);
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                    >
+                      Quitar archivo
+                    </button>
+                  </div>
                 )}
               </div>
               <div className="gov-field">
-                <label>O pegar URL externa (Google Drive / Storage)</label>
+                <label htmlFor="gov-doc-url">O pegar URL externa (Google Drive / Storage)</label>
                 <input
+                  id="gov-doc-url"
+                  type="url"
+                  autoComplete="off"
                   placeholder="https://drive.google.com/... (opcional si subiste archivo)"
                   value={form.fileUrl}
-                  disabled={Boolean(selectedFile)}
-                  onChange={(e) => setForm({ ...form, fileUrl: e.target.value })}
+                  onChange={(e) => {
+                    const nextUrl = e.target.value;
+                    if (nextUrl && selectedFile) {
+                      setSelectedFile(null);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }
+                    setForm((prev) => ({ ...prev, fileUrl: nextUrl }));
+                  }}
                 />
+                <span className="gov-kpi-note">
+                  Si pegás un enlace de Drive, se guarda el acceso directo (no lo descarga desde tu PC).
+                </span>
               </div>
               <div className="gov-field">
                 <label>Vigente desde</label>

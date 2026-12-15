@@ -4068,6 +4068,35 @@ export function AdminProvider({ children }) {
     }
   };
 
+  const abrirRemitoPdf = async (remito, { inline = true } = {}) => {
+    if (!remito) return null;
+    if (!IS_API_ENABLED) {
+      notify('Remito PDF con QR S3 disponible con backend activo');
+      return null;
+    }
+    try {
+      const res =
+        authSession?.role === 'SOCIO'
+          ? await socioApi.getRemitoPdf(remito)
+          : await adminApi.getRemitoPdf(remito, { inline });
+      const targetUrl = res?.url || res?.downloadUrl;
+      if (!targetUrl) {
+        notify('El servidor no devolvió el enlace del remito PDF', 'error');
+        return null;
+      }
+      triggerPresignedDownload(targetUrl);
+      notify(
+        inline
+          ? `✔ Abriendo PDF del remito ${remito} desde S3 privado`
+          : `✔ Descargando PDF del remito ${remito} desde S3 privado`,
+      );
+      return res;
+    } catch (err) {
+      notify(err?.message || 'No se pudo obtener el PDF del remito', 'error');
+      return null;
+    }
+  };
+
   const habilitarCuentaWebSocio = async (socioId, { email, password }) => {
     if (!IS_API_ENABLED) {
       notify('Habilitación de cuenta web solo disponible con backend activo');
@@ -4217,6 +4246,7 @@ export function AdminProvider({ children }) {
         subirDocumentoS3,
         abrirDocumentoS3,
         abrirContratoPdf,
+        abrirRemitoPdf,
         habilitarCuentaWebSocio,
         loadSocioBitacora,
         loadPacienteHce,

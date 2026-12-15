@@ -148,6 +148,10 @@ export const adminApi = {
       body: payload,
     }),
   listPedidos: () => apiFetch('/admin/pedidos'),
+  getRemitoPdf: (remito, { inline = false } = {}) =>
+    apiFetch(`/admin/pedidos/${encodeURIComponent(remito)}/remito`, {
+      query: inline ? { inline: '1' } : undefined,
+    }),
   createPedidoAsistido: (payload) =>
     apiFetch('/admin/pedidos/asistido', { method: 'POST', body: payload }),
   actualizarEstadoPedido: (remito, estado) =>
