@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/v4_hero_darkroom-CrpJp9of.webp`;export{e as t};

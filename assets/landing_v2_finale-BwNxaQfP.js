@@ -1,0 +1,1 @@
+var e=`/gekko-web/assets/landing_v2_finale-DjxThWUR.webp`;export{e as t};
