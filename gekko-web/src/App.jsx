@@ -31,6 +31,13 @@ const AsociarseV4 = lazy(() => import('./pages/AsociarseV4'));
 const AsociarseV5 = lazy(() => import('./pages/AsociarseV5'));
 const AsociarseV6 = lazy(() => import('./pages/AsociarseV6'));
 const AsociarseV7 = lazy(() => import('./pages/AsociarseV7'));
+const AsociarseV7V2 = lazy(() => import('./pages/AsociarseV7V2'));
+const AsociarseV7V3 = lazy(() => import('./pages/AsociarseV7V3'));
+const AsociarseV7V4 = lazy(() => import('./pages/AsociarseV7V4'));
+const AsociarseV7V5 = lazy(() => import('./pages/AsociarseV7V5'));
+const AsociarseV7V6 = lazy(() => import('./pages/AsociarseV7V6'));
+const AsociarseV7Terpenos = lazy(() => import('./pages/AsociarseV7Terpenos'));
+const AsociarseV7V8 = lazy(() => import('./pages/AsociarseV7V8'));
 const VerificarQr = lazy(() => import('./pages/VerificarQr'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -128,7 +135,15 @@ function AppShell() {
           <Route path="/v4/asociarse" element={<AsociarseV4 />} />
           <Route path="/v5/asociarse" element={<AsociarseV5 />} />
           <Route path="/v6/asociarse" element={<AsociarseV6 />} />
-          <Route path="/v7/asociarse" element={<AsociarseV7 />} />
+          <Route path="/v7/asociarse" element={<AsociarseV7V8 />} />
+          <Route path="/v7/asociarse-v1" element={<AsociarseV7 />} />
+          <Route path="/v7/asociarse-v2" element={<AsociarseV7V2 />} />
+          <Route path="/v7/asociarse-v3" element={<AsociarseV7V3 />} />
+          <Route path="/v7/asociarse-v4" element={<AsociarseV7V4 />} />
+          <Route path="/v7/asociarse-v5" element={<AsociarseV7V5 />} />
+          <Route path="/v7/asociarse-v6" element={<AsociarseV7V6 />} />
+          <Route path="/v7/asociarse-v7" element={<AsociarseV7Terpenos />} />
+          <Route path="/v7/asociarse-v8" element={<AsociarseV7V8 />} />
           <Route path="/asociarse" element={<Asociarse />} />
           <Route path="/geneticas" element={<Geneticas />} />
           <Route path="/cultivos" element={<Cultivos />} />

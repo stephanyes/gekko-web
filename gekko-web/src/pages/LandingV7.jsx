@@ -592,13 +592,22 @@ export default function LandingV7() {
     document.title = 'Gekko Club Social · Asociación Civil REPROCANN (CABA)';
   }, []);
 
-  const handleViewChange = useCallback((viewId) => {
+  const handleViewChange = useCallback((viewId, { smooth = false } = {}) => {
     setActiveView(viewId);
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', `#${viewId}`);
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'instant' });
     }
   }, []);
+
+  const hasSectionPrimaryCta = [
+    'inicio',
+    'catalogo',
+    'catalogo-v2',
+    'cultivo',
+    'reprocann',
+    'preguntas',
+  ].includes(activeView);
 
   const handleCategoryChange = (nextCategory) => {
     setCategory(nextCategory);
@@ -693,7 +702,10 @@ export default function LandingV7() {
 
           <div className="v7-header-actions">
             <SolicitudeCartButton variant="dark" />
-            <Link to={`/v7/asociarse?estado=${activeRouteId}`} className="v7-header-cta">
+            <Link
+              to={`/v7/asociarse?estado=${activeRouteId}`}
+              className={`v7-header-cta ${hasSectionPrimaryCta ? 'is-ghost' : ''}`}
+            >
               Asociarme
             </Link>
           </div>
@@ -1063,7 +1075,7 @@ export default function LandingV7() {
                 title: 'Cómo trazamos cada ciclo',
               })
             }
-            onGoToReprocann={() => handleViewChange('reprocann')}
+            onGoToReprocann={() => handleViewChange('reprocann', { smooth: true })}
             onOpenLightbox={openStageLightbox}
           />
         )}

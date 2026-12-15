@@ -387,16 +387,16 @@ export default function CultivoPlayer25D({
               <button
                 type="button"
                 className="cl25-btn-gold"
-                onClick={onOpenTraceabilityDrawer}
+                onClick={onGoToReprocann}
               >
-                Cómo trazamos cada ciclo →
+                Ver proceso REPROCANN ↓
               </button>
               <button
                 type="button"
                 className="cl25-btn-ghost"
-                onClick={onGoToReprocann}
+                onClick={onOpenTraceabilityDrawer}
               >
-                Ver proceso REPROCANN
+                Cómo trazamos cada ciclo →
               </button>
             </div>
           </aside>

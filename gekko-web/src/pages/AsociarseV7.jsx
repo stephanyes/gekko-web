@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { publicApi } from '../api/endpoints';
 import { queuePendingAlta, useAdminOptional } from '../data/adminContext';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../utils/siteConfig';
 import { InstagramGummyIcon, WhatsAppGummyIcon } from '../components/GekkoIcons';
 import { LegalNoticeModalTrigger } from '../components/LegalNoticeAccordion';
+import AsociarseV7Switcher from '../components/AsociarseV7Switcher';
 import './AsociarseV7.css';
 
 function GekkoMark({ size = 20, color = '#D4A359' }) {
@@ -61,13 +62,16 @@ const WIZARD_STEPS = [
 
 export default function AsociarseV7() {
   const admin = useAdminOptional();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const rawEstado = searchParams.get('estado');
-  const validInitialEstado = ['aprobado', 'en_curso', 'sin_tramite'].includes(rawEstado)
-    ? rawEstado
-    : 'aprobado';
+  const rawEstado = location.state?.preselectedRoute || searchParams.get('estado');
+  const hasValidPreselected = ['aprobado', 'en_curso', 'sin_tramite'].includes(rawEstado);
+  const validInitialEstado = hasValidPreselected ? rawEstado : 'aprobado';
 
-  const [step, setStep] = useState(1);
+  const rawStep = Number(location.state?.initialStep || searchParams.get('paso'));
+  const initialStep = hasValidPreselected && rawStep === 2 ? 2 : 1;
+
+  const [step, setStep] = useState(initialStep);
   const [formData, setFormData] = useState({
     reprocann: validInitialEstado,
     nombre: '',
@@ -245,6 +249,8 @@ export default function AsociarseV7() {
               <span>Admisión institucional · Ley 27.350 · CABA</span>
             </span>
           </Link>
+
+          <AsociarseV7Switcher active="v1" />
 
           <Link to="/v7" className="av7-back-link">
             ← Volver al inicio

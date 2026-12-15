@@ -656,6 +656,16 @@
   gap: 0.5rem;
 }
 
+.c25-hud-actions-row .gekko-sel-btn.is-dark {
+  border-color: var(--c25-gold);
+  background: var(--c25-gold);
+  color: var(--c25-obsidian);
+}
+
+.c25-hud-actions-row .gekko-sel-btn.is-dark:hover {
+  filter: brightness(1.06);
+}
+
 .c25-wa-btn {
   display: inline-flex;
   align-items: center;

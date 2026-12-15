@@ -125,10 +125,11 @@ export default function ReprocannPlayer25D({ activeRouteId, onSelectRoute }) {
               </p>
               <div className="r25-foot-actions">
                 <Link
-                  to={`/v7/asociarse?estado=${activeRoute.id}`}
+                  to={`/v7/asociarse?estado=${activeRoute.id}&paso=2`}
+                  state={{ preselectedRoute: activeRoute.id, initialStep: 2 }}
                   className="r25-btn-gold"
                 >
-                  Iniciar admisión con esta ruta →
+                  Seguir con {activeRoute.code.replace('RUTA', 'Ruta')} →
                 </Link>
                 <a
                   href={WHATSAPP_URL}
